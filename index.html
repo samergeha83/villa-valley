@@ -157,6 +157,9 @@ const ITEMS={
   coffee:{name:'Coffee table',cost:40,cat:'living',kind:'furn'},
   plant:{name:'House plant',cost:10,cat:'living',kind:'furn'},
   piano:{name:'Piano',cost:300,cat:'living',kind:'furn',unlock:2},
+  shelves:{name:'Shelves',cost:60,cat:'shop',kind:'furn'},
+  cashier:{name:'Cashier desk',cost:120,cat:'shop',kind:'furn'},
+  display:{name:'Display desk',cost:90,cat:'shop',kind:'furn'},
   tree:{name:'Tree',cost:15,cat:'garden',kind:'garden'},
   flowers:{name:'Flowers',cost:5,cat:'garden',kind:'garden'},
   bush:{name:'Bush',cost:8,cat:'garden',kind:'garden'},
@@ -170,8 +173,8 @@ const KITS={ // Easy mode: one tap places a set
   kit_kitchen:{name:'Kitchen set',cat:'kitchen',items:['counter','stove','fridge']},
   kit_living:{name:'Living set',cat:'living',items:['sofa','tv','coffee']}
 };
-const CATS=[['build','Walls and floors'],['bedroom','Bedroom'],['bathroom','Bathroom'],['kitchen','Kitchen'],['living','Living room'],['garden','Garden']];
-const ROOMTYPES={bathroom:{name:'Bathroom',bonus:300,has:['toilet','shower','bathtub','basin']},kitchen:{name:'Kitchen',bonus:400,has:['stove','fridge','counter']},bedroom:{name:'Bedroom',bonus:400,has:['bed','single','king','kidbed']},living:{name:'Living room',bonus:300,has:['sofa','tv','piano','coffee']}};
+const CATS=[['build','Walls and floors'],['bedroom','Bedroom'],['bathroom','Bathroom'],['kitchen','Kitchen'],['living','Living room'],['shop','Shop'],['garden','Garden']];
+const ROOMTYPES={bathroom:{name:'Bathroom',bonus:300,has:['toilet','shower','bathtub','basin']},kitchen:{name:'Kitchen',bonus:400,has:['stove','fridge','counter']},bedroom:{name:'Bedroom',bonus:400,has:['bed','single','king','kidbed']},living:{name:'Living room',bonus:300,has:['sofa','tv','piano','coffee']},shop:{name:'Shop',bonus:400,has:['cashier','shelves','display']}};
 const ROOF={tiles:{name:'Red tile roof',cost:600},slate:{name:'Grey slate roof',cost:700,unlock:1},flat:{name:'Flat modern roof',cost:450}};
 const FACADE={plaster:{name:'White plaster',cost:0,col:'#f4efe6'},yellow:{name:'Sunny yellow',cost:150,col:'#f6d77a'},brick:{name:'Red brick',cost:400},stone:{name:'Natural stone',cost:600,unlock:1}};
 const SHELL_VALUE=2500;
@@ -624,6 +627,12 @@ function furn(t){const g=new THREE.Group();const C=CS*.92;
   case 'dining6':{B(g,'#7a5230',0,.74,0,2.1,.06,1.0);[[-.95,-.42],[.95,-.42],[-.95,.42],[.95,.42]].forEach(([x,z])=>B(g,'#4a3020',x,0,z,.07,.74,.07));
     const ch=(x,z,ry)=>{const c=new THREE.Group();B(c,'#c8945a',0,.45,0,.42,.05,.42);B(c,'#c8945a',0,.45,-.19,.42,.5,.04);[[-.18,-.18],[.18,-.18],[-.18,.18],[.18,.18]].forEach(([a,b])=>B(c,'#5a3a1c',a,0,b,.04,.45,.04));c.position.set(x,0,z);c.rotation.y=ry;g.add(c)};
     [-.6,.6].forEach(x=>{ch(x,-.75,0);ch(x,.75,Math.PI)});ch(-1.35,0,-Math.PI/2);ch(1.35,0,Math.PI/2);break}
+  case 'shelves':{const w=1.4,d=.45,z=-.75+d/2;[-w/2+.03,w/2-.03].forEach(x=>B(g,'#8a96a8',x,0,z,.05,1.9,d));B(g,'#8a96a8',0,1.88,z,w,.04,d);
+    const goods=['#ff6b35','#4c8dff','#ffd23f','#22a447','#ff7eb6','#b388ff'];for(let r=0;r<4;r++){const y=.1+r*.45;B(g,'#dfe4ea',0,y,z,w-.06,.04,d);for(let q=0;q<5;q++){const c=goods[(q+r*2)%6],h=.18+((q*7+r*3)%3)*.05;B(g,c,-w/2+.2+q*.25,y+.04,z+.02,.17,h,.22)}}break}
+  case 'cashier':{B(g,'#1d3557',0,0,-.2,1.4,.95,.6);B(g,'#e9e6dc',0,.95,-.2,1.5,.05,.7);B(g,'#ffd23f',0,.4,.105,1.4,.12,.01,false);
+    B(g,'#222',.35,1,-.3,.4,.12,.3);B(g,'#333',.35,1.12,-.42,.36,.28,.04);B(g,'#4cc3ff',.35,1.14,-.395,.3,.22,.01,false);B(g,'#888',-.4,1,-.15,.3,.04,.3);break}
+  case 'display':{B(g,'#c8945a',0,0,0,1.3,.7,.7);B(g,MT.glass,0,.7,0,1.3,.35,.7,false);B(g,'#5a3a1c',0,.7,0,1.32,.03,.72);
+    [['#ff6b35',-.4],['#ffd23f',-.1],['#4c8dff',.2],['#ff7eb6',.45]].forEach(([c,x])=>B(g,c,x,.73,0,.18,.15,.18));break}
   case 'sofa':B(g,'#2e7d6b',0,0,0,C,.42,.8);B(g,'#2e7d6b',0,.42,-.32,C,.45,.18);B(g,'#276b5c',-C/2+.1,.42,0,.2,.22,.8);B(g,'#276b5c',C/2-.1,.42,0,.2,.22,.8);B(g,'#ffd23f',-.3,.45,-.15,.3,.3,.1);break;
   case 'tv':B(g,'#5a3a1c',0,0,-.4,1.3,.45,.4);B(g,'#111',0,.5,-.42,1.15,.68,.05);B(g,'#1d3557',0,.53,-.395,1.08,.62,.01,false);break;
   case 'coffee':B(g,'#9a6a3c',0,.38,0,.9,.05,.55);[[-.4,-.22],[.4,-.22],[-.4,.22],[.4,.22]].forEach(([x,z])=>B(g,'#5a3a1c',x,0,z,.05,.38,.05));B(g,'#ff6b35',.2,.43,0,.15,.1,.15);break;
