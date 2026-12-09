@@ -83,6 +83,12 @@ input.name{width:100%;font:600 18px Fredoka,sans-serif;padding:12px;border:3px s
 .err{color:#c0392b;font-weight:700}.lbl{display:block;margin-top:10px;font-weight:600}
 @media(max-width:600px){#eng{top:calc(max(10px,env(safe-area-inset-top)) + 96px)}#engCard{width:66px}#engPic svg{width:56px;height:56px}#bub{font-size:14px}}
 @media(max-height:500px){#eng{top:60px}#engCard{width:60px}#engPic svg{width:50px;height:50px}}
+#start .card.wide{width:min(720px,100%);text-align:left}#start .card.wide img{width:150px;margin:-8px auto 0}#start .card.wide h2,#start .card.wide h3{text-align:center}
+.wmap{width:100%;display:block;border:3px solid var(--ink);border-radius:18px;margin:6px 0;cursor:pointer;touch-action:manipulation}
+.clist{display:grid;gap:8px}.citem{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;gap:2px}.citem small{font-weight:500;font-size:13px}
+.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(max-width:520px){.forms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.form{border:3px solid var(--ink);border-radius:14px;background:#f3f9ff;padding:6px;font:600 14px Fredoka,sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.form.on{background:var(--sun)}.form canvas{width:100%;height:auto;border-radius:10px;background:#4cc3ff}.form small{font-weight:500;font-size:11px;text-align:center}
+.err{color:#c0392b;font-weight:600}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
@@ -163,7 +169,7 @@ const FAMILIES=['Okafor','Mensah','Garcia','Haddad','Nguyen','Smith','Diallo','R
 const START_PLOT=[1,2];
 const plotMult=(i,j)=>j===0?1.5:j===3?1.3:1;
 const plotPlace=(i,j)=>j===0?'Hill view':j===3?'River side':'Valley';
-const plotPrice=(i,j)=>(i===START_PLOT[0]&&j===START_PLOT[1])?0:1500+1000*(Math.abs(i-START_PLOT[0])+Math.abs(j-START_PLOT[1]));
+const PLOT_PRICE=500;const plotPrice=()=>S&&S.plots.some(p=>p.by===USER)?PLOT_PRICE:0;
 
 // ready-made interior designs for the 8x8 shell. walls: ['v',x,z0,z1] or ['h',z,x0,x1]
 const W=(...a)=>a;
@@ -253,16 +259,69 @@ const B=(p,m,x,y,z,sx,sy,sz,cast=true)=>{const o=mk(G.box,m,x,y+sy/2,z,sx,sy,sz,
 
 // ================= world =================
 const world=new THREE.Group();scene.add(world);
-{const g=mk(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({map:TX.grass,roughness:1}),0,0,0,1,1,1,false);g.rotation.x=-Math.PI/2;world.add(g)}
-{const r=mk(new THREE.PlaneGeometry(900,12),MT.water,0,.05,HALF+16,1,1,1,false);r.rotation.x=-Math.PI/2;world.add(r);
- const bank=mk(new THREE.PlaneGeometry(900,16),mat('#d9c48f'),0,.03,HALF+16,1,1,1,false);bank.rotation.x=-Math.PI/2;world.add(bank)}
 {const a=new THREE.MeshStandardMaterial({map:TX.asphalt,roughness:.95});const r=mk(G.box,a,0,.02,0,SPAN,.04,SPAN,false);world.add(r);
  for(let k=0;k<=PLOTS;k++){const p=-HALF+GAPW/2+k*(PW+GAPW);for(let s=-HALF+2;s<HALF-2;s+=4){world.add(mk(G.box,'#f4f1e6',p,.05,s,.18,.02,1.8,false));world.add(mk(G.box,'#f4f1e6',s,.05,p,1.8,.02,.18,false))}}}
-for(let k=0;k<30;k++){const a=k/30*Math.PI*2,r=150+Math.sin(k*2.7)*20;world.add(mk(G.ico,k%2?'#6fbf4d':'#5aac3f',Math.cos(a)*r,0,Math.sin(a)*r*.85,70+(k%3)*20,30+(k%4)*12,60,false))}
 const rnd=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647})();
 function tree(p,x,z,s=1,seed=0){const t=new THREE.Group();t.add(mk(G.cyl,'#7a5230',0,.9*s,0,.22*s,1.8*s,.22*s));const cols=['#3f9b3a','#4fae3f','#368a33','#5cbc45'];for(let q=0;q<3;q++){const o=mk(G.ico,cols[(q+seed)%4],(q-1)*.45*s,(2.2+q%2*.5)*s,((q*7+seed)%3-1)*.35*s,1.8*s,1.6*s,1.8*s);t.add(o)}t.position.set(x,0,z);p.add(t);return t}
-for(let k=0;k<160;k++){const a=rnd()*Math.PI*2,r=HALF+8+rnd()*60;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(z-(HALF+16))<10)continue;if(x<-HALF-2&&x>-HALF-26&&Math.abs(z)<36)continue;tree(world,x,z,1+rnd()*.8,k)}
 const clouds=[];for(let k=0;k<8;k++){const g=new THREE.Group();for(let q=0;q<4;q++)g.add(mk(G.ico,'#ffffff',q*4-6,(q%2)*1.2,(q%3)*1.5,7,4,5,false));g.position.set(rnd()*300-150,75+rnd()*20,-120-rnd()*80);clouds.push(g);scene.add(g)}
+// ================= city forms: every city has its own land =================
+const SHAPES={
+  valley:{name:'Green Valley',desc:'Rolling hills and a river',mask:[],ground:'grass',trees:'leafy',river:true,hills:['#6fbf4d','#5aac3f'],map:'#7ed957'},
+  island:{name:'Sunny Island',desc:'Sea and beaches all around',mask:[0,3,12,15],feature:'palms',ground:'sea',trees:'palm',hills:null,map:'#ffe08a'},
+  lake:{name:'Lake Town',desc:'Houses around a big lake',mask:[5,6,9,10],feature:'water',ground:'grass',trees:'leafy',hills:['#6fbf4d','#5aac3f'],map:'#5ccf6a'},
+  river:{name:'River Bend',desc:'A wide river with fish',mask:[3,7,11,15],feature:'water',ground:'grass',trees:'leafy',hills:['#7cc55a','#62b046'],map:'#8fe07a'},
+  desert:{name:'Desert Oasis',desc:'Golden sand and palm trees',mask:[15],feature:'oasis',ground:'sand',trees:'desert',hills:['#e8c27a','#d9ad5e'],map:'#f2c66d'},
+  snow:{name:'Snowy Peaks',desc:'Snow, pines and mountains',mask:[0,3],feature:'rock',ground:'snow',trees:'pine',hills:['#f4f8ff','#dfe9f5'],map:'#e9f3ff'}};
+const SHAPE_KEYS=Object.keys(SHAPES);
+let SHAPE=SHAPES.valley;
+const terrain=new THREE.Group();world.add(terrain);
+const GROUND_TX={};
+function groundTex(k){if(GROUND_TX[k])return GROUND_TX[k];
+  const d={grass:['#6cc24a',['#5bb23c','#7fd35a','#4fa534','#8ad964']],sand:['#ecd08c',['#e2c278','#f4dca0','#d8b56a','#f8e6b5']],snow:['#f3f7fc',['#e4ecf6','#ffffff','#dbe5f1','#eef4fb']],sea:['#3fa9e6',['#4bb6ef','#329bd9','#5cc0f2','#2f8fd0']]}[k];
+  return GROUND_TX[k]=ctex(256,256,(x,w,h)=>noise(x,w,h,d[0],d[1],9000,3),[60,60])}
+function palm(p,x,z,s=1,seed=0){const t=new THREE.Group();for(let q=0;q<5;q++)t.add(mk(G.cyl,'#9b7448',q*.12*s,(.5+q)*s,0,.28*s,1.05*s,.28*s));
+  for(let q=0;q<6;q++){const a=q/6*Math.PI*2+seed;const l=mk(G.ball,q%2?'#3fa34a':'#4fbf55',Math.cos(a)*1.1*s+.6*s,5.2*s,Math.sin(a)*1.1*s,2.6*s,.35*s,.9*s);l.rotation.y=-a;t.add(l)}
+  t.add(mk(G.ball,'#7a5230',.6*s,4.9*s,0,.5*s,.5*s,.5*s));t.position.set(x,0,z);p.add(t);return t}
+const CONE=new THREE.ConeGeometry(.5,1,10);
+function pine(p,x,z,s=1){const t=new THREE.Group();t.add(mk(G.cyl,'#6b4a2b',0,.5*s,0,.3*s,1*s,.3*s));[[2.6,1.8],[2,2.9],[1.4,3.9]].forEach(([w,y],q)=>{t.add(mk(CONE,'#2f7d4a',0,y*s,0,w*s,1.8*s,w*s));t.add(mk(CONE,'#ffffff',0,(y+.55)*s,0,w*.55*s,.7*s,w*.55*s))});t.position.set(x,0,z);p.add(t);return t}
+function cactus(p,x,z,s=1){const t=new THREE.Group();t.add(mk(G.cyl,'#4f9a4a',0,1.2*s,0,.6*s,2.4*s,.6*s));t.add(mk(G.cyl,'#4f9a4a',.5*s,1.4*s,0,.4*s,.25*s,.4*s));t.add(mk(G.cyl,'#4f9a4a',.65*s,1.8*s,0,.35*s,.9*s,.35*s));t.add(mk(G.cyl,'#4f9a4a',-.5*s,1.1*s,0,.35*s,.7*s,.35*s));t.position.set(x,0,z);p.add(t);return t}
+function plant(p,kind,x,z,s,k){if(kind==='palm')return palm(p,x,z,s*.8,k);if(kind==='pine')return pine(p,x,z,s);if(kind==='desert')return k%3?cactus(p,x,z,s*.8):palm(p,x,z,s*.8,k);return tree(p,x,z,s,k)}
+function buildTerrain(key){SHAPE=SHAPES[key]||SHAPES.valley;terrain.clear();const sh=SHAPE;
+  const g=mk(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({map:groundTex(sh.ground),roughness:sh.ground==='sea'?.35:1}),0,0,0,1,1,1,false);g.rotation.x=-Math.PI/2;terrain.add(g);
+  let R=HALF+68;
+  if(sh.ground==='sea'){R=HALF+30;const s=mk(new THREE.CircleGeometry(HALF+46,64),mat('#f1d999'),0,.01,0,1,1,1,false);s.rotation.x=-Math.PI/2;terrain.add(s);
+    const gr=mk(new THREE.CircleGeometry(HALF+36,64),new THREE.MeshStandardMaterial({map:groundTex('grass'),roughness:1}),0,.015,0,1,1,1,false);gr.rotation.x=-Math.PI/2;terrain.add(gr);
+    for(let k=0;k<5;k++){const a=k*1.3+.4,d=HALF+110+k*14;const isl=mk(G.ico,'#f1d999',Math.cos(a)*d,-3,Math.sin(a)*d,24,8,20,false);terrain.add(isl);palm(terrain,Math.cos(a)*d,Math.sin(a)*d,1.2,k)}}
+  if(sh.river){const r=mk(new THREE.PlaneGeometry(900,12),MT.water,0,.05,HALF+16,1,1,1,false);r.rotation.x=-Math.PI/2;terrain.add(r);const bank=mk(new THREE.PlaneGeometry(900,16),mat('#d9c48f'),0,.03,HALF+16,1,1,1,false);bank.rotation.x=-Math.PI/2;terrain.add(bank)}
+  if(sh.hills)for(let k=0;k<30;k++){const a=k/30*Math.PI*2,r=150+Math.sin(k*2.7)*20;terrain.add(mk(G.ico,sh.hills[k%2],Math.cos(a)*r,0,Math.sin(a)*r*.85,70+(k%3)*20,30+(k%4)*12,60,false))}
+  if(sh.ground==='snow')for(let k=0;k<7;k++){const a=k/7*Math.PI*2+.3,r=175;const m=new THREE.Group();m.add(mk(CONE,'#8a96a8',0,30,0,80,60,80,false));m.add(mk(CONE,'#ffffff',0,48,0,36,26,36,false));m.position.set(Math.cos(a)*r,0,Math.sin(a)*r*.85);terrain.add(m)}
+  let rs=7;const rr=()=>(rs=(rs*16807)%2147483647)/2147483647;
+  for(let k=0;k<150;k++){const a=rr()*Math.PI*2,r=HALF+8+rr()*(R-HALF-8);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(sh.river&&Math.abs(z-(HALF+16))<10)continue;if(x<-HALF-2&&x>-HALF-36&&Math.abs(z)<36)continue;plant(terrain,sh.trees,x,z,1+rr()*.8,k)}
+  terrain.traverse(o=>{if(o.isMesh)o.castShadow=false});
+}
+const isMasked=k=>SHAPE.mask.includes(k);
+// the special land that replaces some plots (lake, river, rocks, palms)
+function plotFeature(g,Pl){const sh=SHAPE,f=sh.feature,E=PW+GAPW,c=PW/2;
+  if(f==='water'||f==='oasis'){const w=f==='oasis'?PW*.8:E+.2;const rim=mk(G.box,mat(f==='oasis'?'#e9cf8d':'#d9c48f'),c,.04,c,w+1.6,.06,w+1.6,false);g.add(rim);const wa=mk(G.box,MT.water,c,.08,c,w,.04,w,false);g.add(wa);
+    if(f==='oasis')for(let q=0;q<5;q++){const a=q/5*Math.PI*2;palm(g,c+Math.cos(a)*(w/2+1.6),c+Math.sin(a)*(w/2+1.6),.9,q)}
+    else for(let q=0;q<3;q++){const lp=mk(G.cyl,'#3fa34a',c-4+q*4,.11,c+(q%2?3:-2),1.2,.03,1.2,false);g.add(lp)}
+    if(f==='water'&&plotIdx(Pl)===sh.mask[0]){const boat=new THREE.Group();B(boat,'#c0392b',0,0,0,1.4,.45,3);B(boat,'#ffffff',0,.45,0,.08,2.2,.08);const sail=mk(G.box,'#ffffff',.5,1.6,0,.9,1.6,.05);boat.add(sail);boat.position.set(c+2,.1,c-1);g.add(boat)}}
+  else if(f==='rock'){B(g,mat('#e8eef6'),c,0,c,PW+.6,.12,PW+.6,false);const m=new THREE.Group();m.add(mk(CONE,'#8a96a8',0,6,0,16,12,16));m.add(mk(CONE,'#ffffff',0,10,0,7,5,7));m.position.set(c,0,c);g.add(m);pine(g,c-7,c+6,.9);pine(g,c+7,c+5,1)}
+  else{B(g,mat('#f1d999'),c,0,c,PW+.6,.1,PW+.6,false);for(let q=0;q<4;q++)palm(g,c-5+q*3.4,c+(q%2?4:-4),1,q);const um=new THREE.Group();um.add(mk(G.cyl,'#ffffff',0,1.1,0,.1,2.2,.1));um.add(mk(CONE,'#ff6b35',0,2.3,0,3,.8,3));um.position.set(c,0,c);g.add(um)}}
+function inMaskedArea(x,z){for(const k of SHAPE.mask){const i=k%PLOTS,j=k/PLOTS|0;const[ox,oz]=plotOrigin(i,j);if(x>ox-GAPW/2-.5&&x<ox+PW+GAPW/2+.5&&z>oz-GAPW/2-.5&&z<oz+PW+GAPW/2+.5&&SHAPE.feature==='water')return true}return false}
+// 2D picture of a city form for the world map
+function drawCityForm(x,cx,cy,r,key,level,houses,sel){const sh=SHAPES[key]||SHAPES.valley;x.save();x.translate(cx,cy);
+  x.fillStyle='rgba(29,53,87,.18)';x.beginPath();x.ellipse(0,r*.95,r*1.05,r*.28,0,0,7);x.fill();
+  x.lineWidth=sel?5:3;x.strokeStyle='#1d3557';x.fillStyle=sh.map;x.beginPath();
+  if(key==='island'){x.ellipse(0,0,r,r*.82,0,0,7)}else if(key==='snow'){x.moveTo(-r,r*.6);x.lineTo(-r*.5,-r*.7);x.lineTo(0,-r*.2);x.lineTo(r*.45,-r*.85);x.lineTo(r,r*.6);x.closePath()}else{x.roundRect(-r,-r*.75,r*2,r*1.5,r*.45)}
+  x.fill();x.stroke();
+  if(key==='lake'||key==='desert'){x.fillStyle='#4cc3ff';x.beginPath();x.ellipse(key==='desert'?r*.45:0,key==='desert'?r*.25:0,r*.32,r*.22,0,0,7);x.fill()}
+  if(key==='river'||key==='valley'){x.strokeStyle='#4cc3ff';x.lineWidth=r*.16;x.beginPath();if(key==='river'){x.moveTo(r*.5,-r*.75);x.quadraticCurveTo(r*.2,0,r*.6,r*.75)}else{x.moveTo(-r,r*.55);x.quadraticCurveTo(0,r*.35,r,r*.6)}x.stroke()}
+  if(key==='island'){x.fillStyle='#7ed957';x.beginPath();x.ellipse(0,0,r*.72,r*.55,0,0,7);x.fill()}
+  if(key==='snow'){x.fillStyle='#fff';x.beginPath();x.moveTo(-r*.62,-r*.45);x.lineTo(-r*.5,-r*.7);x.lineTo(-r*.36,-r*.45);x.fill();x.beginPath();x.moveTo(r*.32,-r*.6);x.lineTo(r*.45,-r*.85);x.lineTo(r*.58,-r*.6);x.fill()}
+  const n=Math.min(12,houses);for(let q=0;q<n;q++){const hx=-r*.55+(q%4)*r*.32,hy=-r*.25+(q/4|0)*r*.3;x.fillStyle=['#ff6b35','#ffd23f','#4c8dff','#ff4f7b'][q%4];x.fillRect(hx-r*.08,hy-r*.04,r*.16,r*.12);x.fillStyle='#a83d27';x.beginPath();x.moveTo(hx-r*.11,hy-r*.04);x.lineTo(hx,hy-r*.14);x.lineTo(hx+r*.11,hy-r*.04);x.fill()}
+  x.restore()}
+
 
 // labels
 function label(text,bg='#ffd23f',w=6){const c=document.createElement('canvas');c.width=320;c.height=110;const x=c.getContext('2d');x.font='700 46px Fredoka, sans-serif';const tw=Math.min(300,x.measureText(text).width+50);x.fillStyle=bg;x.strokeStyle='#1d3557';x.lineWidth=8;x.beginPath();x.roundRect(160-tw/2,8,tw,90,40);x.fill();x.stroke();x.fillStyle='#1d3557';x.textAlign='center';x.textBaseline='middle';x.fillText(text,160,55);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(w,w*110/320,1);s.renderOrder=10;return s}
@@ -308,21 +367,48 @@ function avatarSVG(a,size=96){const s=a.skin,h=a.hair;
  <path d="M27 38 Q28 16 50 15 Q72 16 73 38Z" fill="${a.hat}" stroke="#1d3557" stroke-width="2"/><rect x="22" y="35" width="56" height="7" rx="3.5" fill="${a.hat}" stroke="#1d3557" stroke-width="2"/><rect x="46" y="15" width="8" height="21" rx="3" fill="#fff" opacity=".5"/></svg>`}
 
 // ================= accounts and state =================
-const ACC_KEY='villaValley.accounts.v3';
-let ACC=null, USER=null, S=null;
-function loadAcc(){try{ACC=JSON.parse(localStorage.getItem(ACC_KEY))}catch(e){ACC=null}
-  if(!ACC||!ACC.users)ACC={users:{},market:[]};
-  // default family accounts
-  if(!ACC.users.naya)ACC.users.naya={pw:'123456',display:'Naya',avatar:null,game:null,mode:'architect'};
-  if(!ACC.users.sami)ACC.users.sami={pw:'123456',display:'Sami',avatar:null,game:null,mode:'easy'};
-  if(!ACC.market)ACC.market=[];saveAcc()}
-function saveAcc(){try{localStorage.setItem(ACC_KEY,JSON.stringify(ACC))}catch(e){}}
-const save=()=>{if(USER){ACC.users[USER].game=S;saveAcc()}};
+// ================= online store (Firebase Realtime Database over REST, or this device only) =================
+const FB_URL='https://villa-valley-family-default-rtdb.europe-west1.firebasedatabase.app';           // filled in at build time; empty = this device only
+const ROOT='vv1';
+const ONLINE=/^https:/.test(FB_URL);
+const DB=(()=>{
+  const subs=[];             // {path, cb, cache, es}
+  const split=p=>p.split('/').filter(Boolean);
+  const getIn=(o,p)=>{for(const k of split(p)){if(o==null||typeof o!=='object')return null;o=o[k]}return o??null};
+  const setIn=(o,p,v)=>{const ks=split(p);if(!ks.length)return v;let r=o&&typeof o==='object'?o:{};const root=r;for(let q=0;q<ks.length-1;q++){if(r[ks[q]]==null||typeof r[ks[q]]!=='object')r[ks[q]]={};r=r[ks[q]]}if(v==null)delete r[ks.at(-1)];else r[ks.at(-1)]=v;return root};
+  if(!ONLINE){
+    const KEY='villaValley.db.v4';
+    let T;try{T=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){T={}}
+    const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(T))}catch(e){}};
+    const notify=()=>subs.forEach(s=>s.cb(JSON.parse(JSON.stringify(getIn(T,s.path)))));
+    addEventListener('storage',e=>{if(e.key===KEY){try{T=JSON.parse(e.newValue)||{}}catch(x){}notify()}});
+    return {online:false,
+      get:async p=>JSON.parse(JSON.stringify(getIn(T,p))),
+      set:async(p,v)=>{T=setIn(T,p,v==null?null:JSON.parse(JSON.stringify(v)));persist();notify()},
+      update:async obj=>{for(const[k,v]of Object.entries(obj))T=setIn(T,k,v==null?null:JSON.parse(JSON.stringify(v)));persist();notify()},
+      listen:(p,cb)=>{const s={path:p,cb};subs.push(s);setTimeout(()=>cb(JSON.parse(JSON.stringify(getIn(T,p)))),0);return()=>subs.splice(subs.indexOf(s),1)}};
+  }
+  const url=p=>{const ks=split(p).map(encodeURIComponent);return `${FB_URL.replace(/\/$/,'')}/${ROOT}${ks.length?'/'+ks.join('/'):''}.json`};
+  const req=async(method,p,body)=>{const r=await fetch(url(p),{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error('Server '+r.status);return r.json()};
+  return {online:true,
+    get:p=>req('GET',p),
+    set:(p,v)=>v==null?req('DELETE',p):req('PUT',p,v),
+    update:obj=>req('PATCH','',obj),
+    listen:(p,cb)=>{let cache=null,es=null,closed=false;
+      const open=()=>{es=new EventSource(url(p));
+        es.addEventListener('put',e=>{const d=JSON.parse(e.data);cache=d.path==='/'?d.data:setIn(cache,d.path,d.data);cb(JSON.parse(JSON.stringify(cache)))});
+        es.addEventListener('patch',e=>{const d=JSON.parse(e.data);for(const[k,v]of Object.entries(d.data||{}))cache=setIn(cache,d.path+'/'+k,v);cb(JSON.parse(JSON.stringify(cache)))});
+        es.onerror=()=>{if(closed)return;es.close();setTimeout(()=>{if(!closed)open()},3000)}};
+      open();return()=>{closed=true;es&&es.close()}}};
+})();
+async function pwHash(u,p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('villa-valley:'+u+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let USER=null, ME=null, S=null, CITY=null, CDATA=null;
 const emptyLevel=(first)=>({e:first?{'h:3:8':'door'}:{},f:{},fl:{}});
-const newPlot=(i,j)=>({i,j,owned:false,sold:false,lv:[emptyLevel(true)],parking:false,g:{},roof:null,facade:'plaster',fence:'none',design:null,family:null,owner:null});
-function newGame(name,mode){S={v:3,name,mode,money:10000,sold:0,pop:0,plots:[]};for(let j=0;j<PLOTS;j++)for(let i=0;i<PLOTS;i++)S.plots.push(newPlot(i,j));getPlot(...START_PLOT).owned=true}
+const newPlot=(i,j)=>({i,j,owned:false,sold:false,lv:[emptyLevel(true)],parking:false,g:{},roof:null,facade:'plaster',fence:'none',design:null,family:null,owner:null,by:null});
 const getPlot=(i,j)=>S.plots[j*PLOTS+i];
-const stageIdx=()=>{let k=0;STAGES.forEach((s,i)=>{if(S.sold>=s.at)k=i});return k};
+const stageIdx=()=>{if(!S)return 0;const n=citySold();let k=0;STAGES.forEach((s,i)=>{if(n>=s.at)k=i});return k};
 const unlocked=it=>S.sold>=(it.unlock||0);
 let cl=0; // current floor being edited
 const LV=()=>cur.lv[cl];
@@ -342,11 +428,12 @@ function renderPlot(Pl){
   if(g){for(let q=walkers.length-1;q>=0;q--)if(walkers[q].g===g){world.remove(walkers[q].p);walkers.splice(q,1)}g.traverse(o=>{if(o.userData.own)o.geometry.dispose()});world.remove(g)}
   g=new THREE.Group();plotGroups[idx]=g;world.add(g);
   const [ox,oz]=plotOrigin(Pl.i,Pl.j);g.position.set(ox,0,oz);
+  if(Pl.x){plotFeature(g,Pl);return}
   B(g,mat('#d7d2c6'),PW/2,0,PW/2,PW+.6,.12,PW+.6,false);
   B(g,MT.lawn,PW/2,.12,PW/2,PW,.06,PW,false);
   // driveway to the front door
   B(g,mat('#cfc8b8'),(HO+3.5)*CS,.13,(HO+H)*CS+(P_-HO-H)*CS/2,CS*1.2,.06,(P_-HO-H)*CS,false);
-  if(!Pl.owned){const s=label('$'+fmt(plotPrice(Pl.i,Pl.j)),'#ffd23f',7);s.position.set(PW/2,2.6,PW/2);s.visible=view!=='build';g.userData.label=s;g.add(s);B(g,'#7a5230',PW/2,0,PW/2,.18,1.6,.18);return}
+  if(!Pl.by){const pp=plotPrice();const s=label(pp?'$'+fmt(pp):'FREE',pp?'#ffd23f':'#7ed957',7);s.position.set(PW/2,2.6,PW/2);s.visible=view!=='build';g.userData.label=s;g.add(s);B(g,'#7a5230',PW/2,0,PW/2,.18,1.6,.18);return}
   const editing=view==='build'&&Pl===cur, n=Pl.lv.length;
   if(Pl.parking)renderParking(g,Pl,editing);
   for(let L=0;L<n;L++){
@@ -357,8 +444,9 @@ function renderPlot(Pl){
   if(Pl.roof&&!editing){const r=new THREE.Group();r.position.set(HO*CS,.18+levelBase(Pl,n-1),HO*CS);g.add(r);roof(r,Pl.roof)}
   if(Pl.fence&&Pl.fence!=='none')renderFence(g,Pl.fence);
   Object.entries(Pl.g).forEach(([k,v])=>{const x=(k%P_+.5)*CS,z=((k/P_|0)+.5)*CS;gardenItem(g,v.t,x,z,+k)});
+  if(!Pl.sold&&Pl.by&&Pl.by!==USER){const l=label(memberName(Pl.by)+"'s plot",'#cfe9ff',7);l.position.set(PW/2,levelBase(Pl,n-1)+WALL_H+(Pl.roof?6.5:4),PW/2);l.visible=view!=='build';g.userData.label=l;g.add(l)}
   if(Pl.listed){const l=label('Offered to '+Pl.listed,'#ffd23f',7);l.position.set(PW/2,levelBase(Pl,n-1)+WALL_H+5,PW/2);g.add(l)}
-  if(Pl.sold){addWalkers(g,Pl);const top=levelBase(Pl,n-1)+WALL_H+(Pl.roof==='flat'?3.5:6.5);const l=label((Pl.owner?Pl.owner+"'s":'The '+Pl.family)+' home','#ffffff',7);l.position.set(PW/2,top,PW/2);g.add(l)}
+  if(Pl.sold){addWalkers(g,Pl);const top=levelBase(Pl,n-1)+WALL_H+(Pl.roof==='flat'?3.5:6.5);const l=label((Pl.owner?Pl.owner+"'s":'The '+Pl.family)+' home','#ffffff',7);l.visible=view!=='build';g.userData.label=l;l.position.set(PW/2,top,PW/2);g.add(l)}
 }
 function renderLevel(house,Pl,Lv,L,cut){
   const wh=cut?1.05:WALL_H;
@@ -410,7 +498,7 @@ const roadLine=k=>-HALF+GAPW/2+k*(PW+GAPW);
     traffic.push({o:p,type:'walk',axis,line:roadLine(k)+side*(GAPW/2-.55),dir,pos:-HALF+((q*53)%SPAN),speed:1.1+(q%4)*.15})}})();
 function moveTraffic(dt){traffic.forEach(t=>{t.pos+=t.dir*t.speed*dt;if(t.pos>HALF)t.pos=-HALF;if(t.pos<-HALF)t.pos=HALF;
   const bob=t.type==='walk'?Math.abs(Math.sin(t.pos*6))*.07:0;
-  if(t.axis===0){t.o.position.set(t.pos,.05+bob,t.line);t.o.rotation.y=t.dir>0?Math.PI/2:-Math.PI/2}else{t.o.position.set(t.line,.05+bob,t.pos);t.o.rotation.y=t.dir>0?0:Math.PI}})}
+  if(t.axis===0){t.o.position.set(t.pos,.05+bob,t.line);t.o.rotation.y=t.dir>0?Math.PI/2:-Math.PI/2}else{t.o.position.set(t.line,.05+bob,t.pos);t.o.rotation.y=t.dir>0?0:Math.PI}t.o.visible=!inMaskedArea(t.o.position.x,t.o.position.z)})}
 
 // ================= value =================
 function levelRooms(Lv){const seen=new Uint8Array(H*H),rooms=[];
@@ -483,8 +571,8 @@ function gardenItem(p,t,x,z,seed){
 let view='city',cur=null,tool=null,cat='build',undo=[];
 let hintT;
 function hint(t,ms=3200){const b=$('bub');b.textContent=t;b.classList.add('show');clearTimeout(hintT);if(ms)hintT=setTimeout(()=>b.classList.remove('show'),ms)}
-function hud(){$('mv').textContent=fmt(S.money);$('pv').textContent=fmt(S.pop);const k=stageIdx(),nx=STAGES[k+1];$('sv').textContent=S.name+': '+STAGES[k].n+(nx?` (${S.sold}/${nx.at} sold)`:'');$('sb').style.width=(nx?Math.min(100,(S.sold-STAGES[k].at)/(nx.at-STAGES[k].at)*100):100)+'%'}
-function engUI(){const u=ACC.users[USER];$('eng').style.display='';$('engPic').innerHTML=avatarSVG(AVATARS[u.avatar??0],76);$('engName').textContent=''}
+function hud(){$('mv').textContent=fmt(S.money);$('pv').textContent=fmt(S.pop);const k=stageIdx(),nx=STAGES[k+1];const cs=citySold();$('sv').textContent=S.name+': '+STAGES[k].n+(nx?` (${cs}/${nx.at} sold)`:'');$('sb').style.width=(nx?Math.min(100,(cs-STAGES[k].at)/(nx.at-STAGES[k].at)*100):100)+'%'}
+function engUI(){$('eng').style.display='';$('engPic').innerHTML=avatarSVG(AVATARS[ME.avatar??0],76);$('engName').textContent=''}
 function modal(html,bind){$('mc').innerHTML=html;$('modal').classList.add('show');bind&&bind($('mc'))}
 const closeModal=()=>$('modal').classList.remove('show');
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -637,72 +725,13 @@ function designsMenu(){
 }
 
 
-// ================= selling: to a family or to another player =================
-const inbox=()=>ACC.market.filter(m=>m.to===USER);
-function sellMenu(){
-  const Pl=cur,a=analyse(Pl);
-  const no=m=>modal(`<h2>Not ready yet</h2><p>${m}</p><div class="btns"><button class="btn go" id="ok">OK</button></div>`,()=>$('ok').onclick=closeModal);
-  if(!a.hasBed)return no('A family needs somewhere to sleep. Add at least one bed.');
-  if(!Pl.roof)return no('Add a roof so the family stays dry. Tap the Outside button.');
-  const tl=a.typed.map(r=>ROOMTYPES[r.type].name);const others=Object.entries(ACC.users).filter(([k])=>k!==USER);
-  modal(`<h2>Your house is worth $${fmt(a.offer)}</h2>
-  <div class="row"><span>House shell</span><b>$${fmt(SHELL_VALUE)}</b></div>
-  <div class="row"><span>Everything you added ($${fmt(a.spent)} x 1.5)</span><b>+$${fmt(a.spent*1.5)}</b></div>
-  <div class="row"><span>${tl.length?tl.length+' furnished room'+(tl.length>1?'s':''):'No separate rooms yet'}</span><b>+$${fmt(a.roomBonus)}</b></div>
-  ${a.extras?`<div class="row"><span>Garden, parking and fence</span><b>+$${fmt(a.extras)}</b></div>`:''}
-  <div class="row"><span>${plotPlace(Pl.i,Pl.j)} location</span><b>x${a.mult}</b></div>
-  ${a.style?`<div class="row"><span>${a.styleName} style</span><b>+${Math.round(a.style*100)}%</b></div>`:''}
-  <div class="row total"><span>Family offer</span><b>$${fmt(a.offer)}</b></div>
-  <div class="btns"><button class="btn sell" id="acc">Sell to a family for $${fmt(a.offer)}</button></div>
-  ${others.length?`<h3>Or sell to another player</h3><p><small>Players who log in on this phone or tablet. They will see your offer next time they play.</small></p>
-   <div class="btns">${others.map(([k,u])=>`<button class="btn pl" data-u="${esc(k)}"><span class="mini">${avatarSVG(AVATARS[u.avatar??0],34)}</span>${esc(u.display)}</button>`).join('')}</div>
-   <label class="lbl">Your price<input class="name" id="price" type="number" inputmode="numeric" min="0" step="100" value="${a.offer}"></label>`:''}
-  <div class="btns"><button class="btn" id="keep">Keep building</button></div>`,el=>{
-    $('keep').onclick=closeModal;
-    $('acc').onclick=()=>{const before=stageIdx();S.money+=a.offer;S.sold++;S.pop+=Math.max(2,a.typed.filter(r=>r.type==='bedroom').length*2+1);Pl.sold=true;Pl.family=FAMILIES[(S.sold-1)%FAMILIES.length];closeModal();save();goCity();hud();celebrate(before,'The '+Pl.family+' family',a.offer)};
-    el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const to=b.dataset.u,price=Math.max(0,Math.round(+$('price').value||0));
-      ACC.market.push({id:Date.now(),from:USER,fromName:ACC.users[USER].display,to,price,value:a.offer,plot:Pl.j*PLOTS+Pl.i,snap:JSON.parse(JSON.stringify({lv:Pl.lv,parking:Pl.parking,g:Pl.g,roof:Pl.roof,facade:Pl.facade,fence:Pl.fence,design:Pl.design}))});
-      Pl.listed=ACC.users[to].display;closeModal();save();goCity();hint(`Offer sent! ${ACC.users[to].display} will see it next time they log in`,4500)});
-  });
-}
-function celebrate(before,who,price){const after=stageIdx(),newItems=[...Object.values(ITEMS),...Object.values(ROOF),...Object.values(FACADE),...Object.values(FENCES)].filter(it=>it.unlock===S.sold).map(it=>it.name);
-  if(after>before){buildGifts();modal(`<h2>${esc(S.name)} is now a ${STAGES[after].n}!</h2><p>${esc(who)} moved in, and a new ${STAGES[after].gift} was built for everyone.</p>${newItems.length?`<p>New in the shop: ${newItems.join(', ')}</p>`:''}<div class="btns"><button class="btn go" id="ok">Hooray!</button></div>`,()=>$('ok').onclick=closeModal)}
-  else hint(`Sold to ${who} for $${fmt(price)}!${newItems.length?' New in the shop: '+newItems.join(', '):''}`,5000)}
-function showInbox(){
-  const list=inbox(),notes=ACC.users[USER].notes||[];
-  if(!list.length&&!notes.length)return hint('No messages');
-  modal(`<h2>Messages</h2>${notes.map(n=>`<p>${esc(n)}</p>`).join('')}${list.map(m=>`<div class="dz" style="grid-template-columns:48px minmax(0,1fr)"><span>${avatarSVG(AVATARS[ACC.users[m.from]?.avatar??0],48)}</span><div><b>${esc(m.fromName)} wants to sell you a house</b><br><small>Price $${fmt(m.price)}. A family would pay $${fmt(m.value)} for it. It moves to a free plot in your valley.</small><div class="btns"><button class="btn" data-no="${m.id}">No thanks</button><button class="btn sell" data-yes="${m.id}">Buy $${fmt(m.price)}</button></div></div></div>`).join('')}<div class="btns"><button class="btn" id="ic">Close</button></div>`,el=>{
-    ACC.users[USER].notes=[];saveAcc();
-    $('ic').onclick=()=>{closeModal();actUI()};
-    el.querySelectorAll('[data-yes]').forEach(b=>b.onclick=()=>{const m=ACC.market.find(x=>x.id==b.dataset.yes);if(!m)return;
-      if(S.money<m.price)return hint(`You need $${fmt(m.price-S.money)} more to buy it`);
-      const free=S.plots.find(p=>!p.owned);if(!free)return hint('You have no free plot left for this house');
-      Object.assign(free,JSON.parse(JSON.stringify(m.snap)),{owned:true,sold:false,listed:null,boughtFrom:m.fromName});S.money-=m.price;
-      const seller=ACC.users[m.from]&&ACC.users[m.from].game;if(seller){const sp=seller.plots[m.plot];sp.sold=true;sp.listed=null;sp.owner=ACC.users[USER].display;seller.money+=m.price;seller.sold++;seller.pop+=3;(ACC.users[m.from].notes=ACC.users[m.from].notes||[]).push(`${ACC.users[USER].display} bought your house for $${fmt(m.price)}!`)}
-      ACC.market=ACC.market.filter(x=>x!==m);save();renderPlot(free);hud();closeModal();actUI();hint(`You bought ${m.fromName}'s house! It is on a new plot. Keep it, improve it, or sell it`,5000)});
-    el.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const m=ACC.market.find(x=>x.id==b.dataset.no);if(!m)return;const seller=ACC.users[m.from]&&ACC.users[m.from].game;if(seller){seller.plots[m.plot].listed=null;(ACC.users[m.from].notes=ACC.users[m.from].notes||[]).push(`${ACC.users[USER].display} said no thanks to your house. You can keep building or sell it again.`)}ACC.market=ACC.market.filter(x=>x!==m);saveAcc();closeModal();actUI();hint('Offer declined')});
-  });
-}
-function buyPlot(Pl){const price=plotPrice(Pl.i,Pl.j);
-  modal(`<h2>Buy this plot?</h2><p>It comes with an empty square house shell, ready for you to divide and furnish.</p><div class="row"><span>Location</span><b>${plotPlace(Pl.i,Pl.j)}</b></div><div class="row"><span>Houses here sell for</span><b>x${plotMult(Pl.i,Pl.j)}</b></div><div class="row total"><span>Price</span><b>$${fmt(price)}</b></div><div class="btns"><button class="btn" id="no">Not now</button><button class="btn go" id="yes">Buy</button></div>`,()=>{
-    $('no').onclick=closeModal;$('yes').onclick=()=>{if(!pay(price))return;S.money-=price;Pl.owned=true;closeModal();hud();save();goBuild(Pl)}})}
-function menu(){const u=ACC.users[USER];
-  modal(`<h2>${esc(S.name)}</h2><p>Player: ${esc(u.display)}. Mode: ${S.mode==='easy'?'Easy (ready room sets)':'Architect (every item yourself)'}</p>
-  <div class="btns"><button class="btn go" id="mi">Messages${inbox().length?' ('+inbox().length+')':''}</button><button class="btn" id="me">Change engineer</button></div>
-  <div class="btns"><button class="btn" id="mm">Switch to ${S.mode==='easy'?'Architect':'Easy'} mode</button><button class="btn" id="lo">Log out</button></div>
-  <div class="btns"><button class="btn hot" id="ng">Start a new valley</button><button class="btn" id="cl">Close</button></div>`,()=>{
-    $('cl').onclick=closeModal;$('mi').onclick=showInbox;$('me').onclick=()=>pickAvatar(()=>{engUI();closeModal()});
-    $('mm').onclick=()=>{S.mode=S.mode==='easy'?'architect':'easy';save();closeModal();hint('Mode changed')};
-    $('lo').onclick=()=>{save();try{sessionStorage.removeItem('vvUser')}catch(e){}location.reload()};
-    $('ng').onclick=()=>modal(`<h2>Start again?</h2><p>Your whole ${esc(S.name)} will be removed.</p><div class="btns"><button class="btn" id="n1">Keep playing</button><button class="btn hot" id="n2">Yes, start again</button></div>`,()=>{$('n1').onclick=closeModal;$('n2').onclick=()=>{ACC.users[USER].game=null;saveAcc();location.reload()}})})}
-
 // ================= views =================
 let camGoal=null;
 function flyTo(t,p){camGoal={t:new THREE.Vector3(...t),p:new THREE.Vector3(...p)};controls.enabled=false}
 function showLabels(v){plotGroups.forEach(g=>{if(g&&g.userData.label)g.userData.label.visible=v})}
 function goCity(){const was=cur;view='city';cur=null;tool=null;undo=[];peeking=false;showLabels(true);if(was)renderPlot(was);const k=camera.aspect<1?.95/camera.aspect:1;flyTo([0,0,4],[0,82*k,92*k]);toolsUI();actUI();hint('Tap a plot: build on yours, or buy a new one')}
 function goBuild(Pl){
-  if(Pl.listed)return modal(`<h2>Waiting for ${esc(Pl.listed)}</h2><p>You offered this house to ${esc(Pl.listed)}. Wait for an answer, or take the offer back.</p><div class="btns"><button class="btn" id="w1">Wait</button><button class="btn hot" id="w2">Take it back</button></div>`,()=>{$('w1').onclick=closeModal;$('w2').onclick=()=>{ACC.market=ACC.market.filter(m=>!(m.from===USER&&m.plot===Pl.j*PLOTS+Pl.i));Pl.listed=null;save();closeModal();renderPlot(Pl);hint('Offer taken back')}});
+  if(Pl.listed)return modal(`<h2>Waiting for ${esc(Pl.listed)}</h2><p>You offered this house to ${esc(Pl.listed)}. Wait for an answer, or take the offer back.</p><div class="btns"><button class="btn" id="w1">Wait</button><button class="btn hot" id="w2">Take it back</button></div>`,()=>{$('w1').onclick=closeModal;$('w2').onclick=()=>{Object.entries(CDATA?.offers||{}).forEach(([id,m])=>{if(m.from===USER&&m.plot===plotIdx(Pl))DB.set(`cities/${CITY}/offers/${id}`,null).catch(netErr)});Pl.listed=null;save();closeModal();renderPlot(Pl);hint('Offer taken back')}});
   const was=cur;view='build';cur=Pl;cl=0;tool=null;undo=[];peeking=false;showLabels(false);if(was&&was!==Pl)renderPlot(was);renderPlot(Pl);const[ox,oz]=plotOrigin(Pl.i,Pl.j),cx=ox+PW/2,cz=oz+PW/2;const k=camera.aspect<1?.85/camera.aspect:1;flyTo([cx,0,cz+1],[cx,17*k,cz+15*k]);toolsUI();actUI();hint(S.mode==='easy'?'Pick a tab, then a room set, and tap inside the house':'Start with Walls and floors: tap grid lines inside the house to divide it',4500)}
 
 // ================= input =================
@@ -718,7 +747,9 @@ function tap(x,y){
   if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y0),hitP))return;
   for(const Pl of S.plots){const[ox,oz]=plotOrigin(Pl.i,Pl.j);const lx=hitP.x-ox,lz=hitP.z-oz;if(lx>=0&&lz>=0&&lx<PW&&lz<PW){
     if(view==='build'){if(Pl===cur)placeAt(lx,lz);else hint('Go back to the City to visit other plots');return}
-    if(Pl.sold)return hint(Pl.owner?`${Pl.owner} bought this house from you`:`The ${Pl.family} family lives here`);
+    if(Pl.x)return;
+    if(Pl.sold)return hint(Pl.owner?`${Pl.owner} bought this house`:`The ${Pl.family} family lives here`+(Pl.by&&Pl.by!==USER?`. ${memberName(Pl.by)} built it`:''));
+    if(Pl.by&&Pl.by!==USER)return hint(`This is ${memberName(Pl.by)}'s plot`);
     if(Pl.owned)return goBuild(Pl);
     return buyPlot(Pl)}}
 }
@@ -735,47 +766,226 @@ function loop(){const dt=Math.min(clock.getDelta(),.05);
   moveTraffic(dt);
   renderer.render(scene,camera);requestAnimationFrame(loop)}
 
-// ================= login, engineer and village =================
-function loginScreen(msg=''){
-  $('startBody').innerHTML=`<p>Log in to your valley</p>${msg?`<p class="err">${esc(msg)}</p>`:''}
+// ================= selling: to a family or to a player in your city =================
+const memberName=u=>(CDATA?.members?.[u]?.display)||u;
+const memberAv=u=>CDATA?.members?.[u]?.avatar??0;
+const inbox=()=>Object.entries(CDATA?.offers||{}).filter(([,m])=>m.to===USER).map(([id,m])=>({id,...m}));
+const myNotes=()=>Object.entries(CDATA?.notes?.[USER]||{});
+const plotIdx=Pl=>Pl.j*PLOTS+Pl.i;
+function sellMenu(){
+  const Pl=cur,a=analyse(Pl);
+  const no=m=>modal(`<h2>Not ready yet</h2><p>${m}</p><div class="btns"><button class="btn go" id="ok">OK</button></div>`,()=>$('ok').onclick=closeModal);
+  if(!a.hasBed)return no('A family needs somewhere to sleep. Add at least one bed.');
+  if(!Pl.roof)return no('Add a roof so the family stays dry. Tap the Outside button.');
+  const tl=a.typed.map(r=>ROOMTYPES[r.type].name);const others=Object.keys(CDATA?.members||{}).filter(k=>k!==USER);
+  modal(`<h2>Your house is worth $${fmt(a.offer)}</h2>
+  <div class="row"><span>House shell</span><b>$${fmt(SHELL_VALUE)}</b></div>
+  <div class="row"><span>Everything you added ($${fmt(a.spent)} x 1.5)</span><b>+$${fmt(a.spent*1.5)}</b></div>
+  <div class="row"><span>${tl.length?tl.length+' furnished room'+(tl.length>1?'s':''):'No separate rooms yet'}</span><b>+$${fmt(a.roomBonus)}</b></div>
+  ${a.extras?`<div class="row"><span>Garden, parking and fence</span><b>+$${fmt(a.extras)}</b></div>`:''}
+  <div class="row"><span>${plotPlace(Pl.i,Pl.j)} location</span><b>x${a.mult}</b></div>
+  ${a.style?`<div class="row"><span>${a.styleName} style</span><b>+${Math.round(a.style*100)}%</b></div>`:''}
+  <div class="row total"><span>Family offer</span><b>$${fmt(a.offer)}</b></div>
+  <div class="btns"><button class="btn sell" id="acc">Sell to a family for $${fmt(a.offer)}</button></div>
+  ${others.length?`<h3>Or sell to a neighbour in ${esc(S.name)}</h3><p><small>They get a message, on their own phone too.</small></p>
+   <div class="btns">${others.map(k=>`<button class="btn pl" data-u="${esc(k)}"><span class="mini">${avatarSVG(AVATARS[memberAv(k)],34)}</span>${esc(memberName(k))}</button>`).join('')}</div>
+   <label class="lbl">Your price<input class="name" id="price" type="number" inputmode="numeric" min="0" step="100" value="${a.offer}"></label>`:''}
+  <div class="btns"><button class="btn" id="keep">Keep building</button></div>`,el=>{
+    $('keep').onclick=closeModal;
+    $('acc').onclick=()=>{const before=stageIdx();S.money+=a.offer;S.sold++;S.pop+=Math.max(2,a.typed.filter(r=>r.type==='bedroom').length*2+1);Pl.sold=true;Pl.family=FAMILIES[(citySold()-1+FAMILIES.length)%FAMILIES.length];closeModal();save();goCity();hud();celebrate(before,'The '+Pl.family+' family',a.offer)};
+    el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const to=b.dataset.u,price=Math.max(0,Math.round(+$('price').value||0));
+      DB.set(`cities/${CITY}/offers/${uid()}`,{from:USER,fromName:ME.display,to,toName:memberName(to),price,value:a.offer,plot:plotIdx(Pl)}).catch(netErr);
+      Pl.listed=memberName(to);closeModal();save();goCity();hint(`Offer sent! ${memberName(to)} will get a message`,4500)});
+  });
+}
+function celebrate(before,who,price){const after=stageIdx(),newItems=[...Object.values(ITEMS),...Object.values(ROOF),...Object.values(FACADE),...Object.values(FENCES)].filter(it=>it.unlock===S.sold).map(it=>it.name);
+  if(after>before){buildGifts();modal(`<h2>${esc(S.name)} is now a ${STAGES[after].n}!</h2><p>${esc(who)} moved in, and a new ${STAGES[after].gift} was built for everyone in the city.</p>${newItems.length?`<p>New in the shop: ${newItems.join(', ')}</p>`:''}<div class="btns"><button class="btn go" id="ok">Hooray!</button></div>`,()=>$('ok').onclick=closeModal)}
+  else hint(`Sold to ${who} for $${fmt(price)}!${newItems.length?' New in the shop: '+newItems.join(', '):''}`,5000)}
+function showInbox(){
+  const list=inbox(),notes=myNotes();
+  if(!list.length&&!notes.length)return hint('No messages');
+  modal(`<h2>Messages</h2>${notes.map(([,n])=>`<p>${esc(n)}</p>`).join('')}${list.map(m=>`<div class="dz" style="grid-template-columns:48px minmax(0,1fr)"><span>${avatarSVG(AVATARS[memberAv(m.from)],48)}</span><div><b>${esc(m.fromName)} wants to sell you a house</b><br><small>Price $${fmt(m.price)}. A family would pay $${fmt(m.value)} for it. The house and its plot become yours.</small><div class="btns"><button class="btn" data-no="${m.id}">No thanks</button><button class="btn sell" data-yes="${m.id}">Buy $${fmt(m.price)}</button></div></div></div>`).join('')}<div class="btns"><button class="btn" id="ic">Close</button></div>`,el=>{
+    if(notes.length)DB.set(`cities/${CITY}/notes/${USER}`,null).catch(netErr);
+    $('ic').onclick=()=>{closeModal();actUI()};
+    el.querySelectorAll('[data-yes]').forEach(b=>b.onclick=async()=>{const m=list.find(x=>x.id===b.dataset.yes);if(!m)return;
+      if(S.money<m.price)return hint(`You need $${fmt(m.price-S.money)} more to buy it`);
+      const Pl=S.plots[m.plot];if(!Pl||Pl.by!==m.from)return hint('That house is no longer for sale');
+      try{const sm=await DB.get(`cities/${CITY}/members/${m.from}`)||{};
+        Pl.by=USER;Pl.owned=true;Pl.listed=null;Pl.sold=false;Pl.boughtFrom=m.fromName;S.money-=m.price;
+        await DB.update({[`cities/${CITY}/offers/${m.id}`]:null,[`cities/${CITY}/members/${m.from}/money`]:(sm.money||0)+m.price,[`cities/${CITY}/members/${m.from}/sold`]:(sm.sold||0)+1,[`cities/${CITY}/members/${m.from}/pop`]:(sm.pop||0)+3,[`cities/${CITY}/notes/${m.from}/${uid()}`]:`${ME.display} bought your house for $${fmt(m.price)}!`});
+        save();renderPlot(Pl);hud();closeModal();actUI();hint(`You bought ${m.fromName}'s house! Keep it, improve it, or sell it`,5000)}catch(e){netErr(e)}});
+    el.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const m=list.find(x=>x.id===b.dataset.no);if(!m)return;const Pl=S.plots[m.plot];if(Pl&&Pl.by===m.from)Pl.listed=null;
+      DB.update({[`cities/${CITY}/offers/${m.id}`]:null,[`cities/${CITY}/notes/${m.from}/${uid()}`]:`${ME.display} said no thanks to your house. You can keep building or sell it again.`}).catch(netErr);save();closeModal();actUI()});
+  });
+}
+async function buyPlot(Pl){const price=plotPrice();
+  modal(`<h2>${price?'Buy this plot?':'Take your free plot?'}</h2><p>${price?'Every new plot costs $500.':'Your first plot in '+esc(S.name)+' is free!'} It comes with an empty square house shell, ready for you to divide and furnish.</p><div class="row"><span>Location</span><b>${plotPlace(Pl.i,Pl.j)}</b></div><div class="row"><span>Houses here sell for</span><b>x${plotMult(Pl.i,Pl.j)}</b></div><div class="row total"><span>Price</span><b>${price?'$'+fmt(price):'FREE'}</b></div><div class="btns"><button class="btn" id="no">Not now</button><button class="btn go" id="yes">${price?'Buy':'Take it'}</button></div>`,()=>{
+    $('no').onclick=closeModal;$('yes').onclick=async()=>{if(!pay(price))return;
+      try{const j=await DB.get(`cities/${CITY}/plots/${plotIdx(Pl)}`);if(j){const o=JSON.parse(j);if(o.by&&o.by!==USER){closeModal();return hint(`${memberName(o.by)} just took this plot. Pick another one`)}}}catch(e){}
+      S.money-=price;Pl.by=USER;Pl.owned=true;closeModal();hud();save();S.plots.forEach(p=>{if(!p.by&&!p.x)renderPlot(p)});goBuild(Pl)}})}
+function menu(){
+  modal(`<h2>${esc(S.name)}</h2><p>Player: ${esc(ME.display)}. Mode: ${S.mode==='easy'?'Easy (ready room sets)':'Architect (every item yourself)'}</p>
+  <div class="btns"><button class="btn go" id="mi">Messages${inbox().length+myNotes().length?' ('+(inbox().length+myNotes().length)+')':''}</button><button class="btn go" id="mc2">Community</button></div>
+  <div class="btns"><button class="btn" id="me">Change engineer</button><button class="btn" id="mm">Switch to ${S.mode==='easy'?'Architect':'Easy'} mode</button></div>
+  <div class="btns"><button class="btn" id="mw">World map</button><button class="btn" id="lo">Log out</button><button class="btn" id="cl">Close</button></div>`,()=>{
+    $('cl').onclick=closeModal;$('mi').onclick=showInbox;$('mc2').onclick=communityMenu;$('me').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
+    $('mm').onclick=()=>{S.mode=S.mode==='easy'?'architect':'easy';save();closeModal();hint('Mode changed')};
+    $('mw').onclick=()=>{closeModal();leaveCity()};
+    $('lo').onclick=()=>{save();forget();location.reload()}})}
+
+// ================= community: one admin plus up to 3 friends build one city together =================
+const MAX_MEMBERS=4;
+function communityMenu(){const mem=CDATA?.members||{},isAdmin=CDATA?.admin===USER,n=Object.keys(mem).length;
+  const houses=u=>S.plots.filter(p=>p.by===u).length;
+  modal(`<h2>${esc(S.name)} community</h2><p>${esc(SHAPE.name)}. Up to ${MAX_MEMBERS} builders share this city, each with their own money and plots.</p>
+   ${Object.entries(mem).map(([u,m])=>`<div class="row"><span style="display:flex;align-items:center;gap:8px"><span class="mini">${avatarSVG(AVATARS[m.avatar??0],34)}</span>${esc(m.display)}${u===CDATA.admin?' <small>(admin)</small>':''}${u===USER?' <small>(you)</small>':''}</span><b>${houses(u)} plot${houses(u)===1?'':'s'}${isAdmin&&u!==USER?` <button class="btn hot" data-rm="${esc(u)}" style="padding:4px 10px;font-size:14px">Remove</button>`:''}</b></div>`).join('')}
+   ${isAdmin?(n<MAX_MEMBERS?`<h3>Add a builder (${MAX_MEMBERS-n} place${MAX_MEMBERS-n===1?'':'s'} left)</h3><p><small>Type their username. They make one with "New player" on the login screen.</small></p><input class="name" id="addU" autocapitalize="none" placeholder="Username, e.g. sami"><p class="err" id="addE"></p><div class="btns"><button class="btn go" id="addB">Add to my city</button></div>`:`<p><b>This city is full: ${MAX_MEMBERS} builders.</b></p>`):`<p><small>Only the admin, ${esc(memberName(CDATA?.admin))}, can add or remove builders.</small></p><div class="btns"><button class="btn hot" id="leave">Leave this city</button></div>`}
+   <div class="btns"><button class="btn" id="cc">Close</button></div>`,el=>{
+    $('cc').onclick=closeModal;
+    if($('addB'))$('addB').onclick=async()=>{const k=$('addU').value.trim().toLowerCase();const err=t=>$('addE').textContent=t;
+      if(!k)return err('Type a username first.');if(mem[k])return err('They are already in this city.');
+      try{const rec=await DB.get(`users/${k}`);if(!rec)return err(`There is no player called "${k}" yet. Ask them to make one with New player.`);
+        const cur2=await DB.get(`cities/${CITY}/members`)||{};if(Object.keys(cur2).length>=MAX_MEMBERS)return err('This city is already full.');
+        await DB.update({[`cities/${CITY}/members/${k}`]:{display:rec.display,avatar:rec.avatar??0,money:START_MONEY,sold:0,pop:0,mode:rec.mode||'easy'},[`users/${k}/cities/${CITY}`]:true,[`cityIndex/${CITY}/members/${k}`]:rec.display,[`cities/${CITY}/notes/${k}/${uid()}`]:`${ME.display} added you to ${S.name}! Pick any free plot: your first one is free.`});
+        closeModal();hint(`${rec.display} is now a builder in ${S.name}!`,4000)}catch(e){netErr(e)}};
+    el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;modal(`<h2>Remove ${esc(memberName(k))}?</h2><p>Their houses stay in the city, but they can't build here any more.</p><div class="btns"><button class="btn" id="r1">Cancel</button><button class="btn hot" id="r2">Remove</button></div>`,()=>{$('r1').onclick=communityMenu;
+      $('r2').onclick=()=>{DB.update({[`cities/${CITY}/members/${k}`]:null,[`users/${k}/cities/${CITY}`]:null,[`cityIndex/${CITY}/members/${k}`]:null}).catch(netErr);closeModal();hint(memberName(k)+' was removed')}})});
+    if($('leave'))$('leave').onclick=()=>modal(`<h2>Leave ${esc(S.name)}?</h2><p>Your houses stay in the city. The admin can add you again later.</p><div class="btns"><button class="btn" id="l1">Stay</button><button class="btn hot" id="l2">Leave</button></div>`,()=>{$('l1').onclick=communityMenu;
+      $('l2').onclick=async()=>{const c=CITY;closeModal();await DB.update({[`cities/${c}/members/${USER}`]:null,[`users/${USER}/cities/${c}`]:null,[`cityIndex/${c}/members/${USER}`]:null}).catch(netErr);if(ME.cities)delete ME.cities[c];leaveCity(true)}});
+  })}
+
+// ================= live city: everyone sees everyone's houses =================
+const synced={};let unsub=null,seenOffers=new Set();
+const sent=[];const markSent=v=>{sent.push(v);if(sent.length>300)sent.shift()};const wasSent=v=>sent.includes(v);
+const canon=o=>JSON.stringify(o,Object.keys(o||{}).sort());
+const START_MONEY=10000;
+function plotJSON(Pl){const o={...Pl};delete o.owned;delete o.x;return JSON.stringify(o)}
+function memberRec(){return {display:ME.display,avatar:ME.avatar??0,money:S.money,sold:S.sold,pop:S.pop,mode:S.mode}}
+function netErr(e){console.warn(e);hint(DB.online?'No internet right now. Your changes will be saved when you are back online':'Could not save',4000)}
+let pending=null;
+function save(){if(!CITY||!S)return;const upd={};
+  S.plots.forEach((Pl,k)=>{if(Pl.x)return;if(!Pl.by&&!synced[k])return;const j=plotJSON(Pl);if(j!==synced[k]){synced[k]=j;markSent(j);upd[`cities/${CITY}/plots/${k}`]=j}});
+  const m=memberRec(),mj=canon(m);if(mj!==synced.me){synced.me=mj;markSent(mj);upd[`cities/${CITY}/members/${USER}`]=m}
+  if(!Object.keys(upd).length)return;
+  upd[`cityIndex/${CITY}/sold`]=citySold();upd[`cityIndex/${CITY}/houses`]=S.plots.filter(p=>p.by).length;
+  pending={...(pending||{}),...upd};const send=pending;pending=null;DB.update(send).catch(e=>{pending={...send,...(pending||{})};netErr(e);setTimeout(()=>{if(pending){const p=pending;pending=null;DB.update(p).catch(()=>{pending={...p,...(pending||{})}})}},8000)})}
+function saveAcc(){if(USER)DB.update({[`users/${USER}/avatar`]:ME.avatar??0,[`users/${USER}/mode`]:ME.mode||'easy'}).catch(netErr)}
+function citySold(){let s=0;for(const[u,m]of Object.entries(CDATA?.members||{}))s+=u===USER?S.sold:(m.sold||0);if(!CDATA?.members?.[USER])s+=S?.sold||0;return s}
+function loadPlots(d){const out=[];for(let j=0;j<PLOTS;j++)for(let i=0;i<PLOTS;i++){const k=j*PLOTS+i;let Pl=newPlot(i,j);const raw=d.plots?.[k];if(raw){try{Pl=Object.assign(newPlot(i,j),JSON.parse(raw),{i,j})}catch(e){}synced[k]=raw}else delete synced[k];
+  if(isMasked(k))Pl.x=true;Pl.owned=!!Pl.by&&Pl.by===USER;out.push(Pl)}return out}
+function applyCity(d){if(!d||!S)return;const before=stageIdx();CDATA=d;
+  if(!d.members||!d.members[USER]){hint('You are no longer a builder in this city');setTimeout(()=>leaveCity(true),1500);return}
+  for(let k=0;k<S.plots.length;k++){const raw=d.plots?.[k];if(!raw||raw===synced[k]||wasSent(raw))continue;if(view==='build'&&cur===S.plots[k])continue;
+    try{const o=JSON.parse(raw);const Pl=S.plots[k];for(const key of Object.keys(Pl))if(!(key in o)&&key!=='i'&&key!=='j'&&key!=='x')delete Pl[key];Object.assign(Pl,o,{i:Pl.i,j:Pl.j});Pl.owned=Pl.by===USER;synced[k]=raw;renderPlot(Pl)}catch(e){}}
+  const m=d.members[USER],mj=canon(m);if(mj!==synced.me&&!wasSent(mj)){synced.me=mj;S.money=m.money??S.money;S.sold=m.sold??S.sold;S.pop=m.pop??S.pop}
+  const offers=inbox();offers.forEach(o=>{if(!seenOffers.has(o.id)){seenOffers.add(o.id);hint(`New message: ${o.fromName} wants to sell you a house. Open Menu`,5000)}});
+  if(myNotes().length&&view==='city')hint('You have a new message. Open Menu',4000);
+  if(stageIdx()!==before)buildGifts();hud();if(view==='city')actUI()}
+async function enterCity(cid){const d=await DB.get(`cities/${cid}`);if(!d||!d.members||!d.members[USER])return worldMap('That city is not open to you.');
+  CITY=cid;CDATA=d;const m=d.members[USER];for(const k in synced)delete synced[k];seenOffers=new Set(inbox().map(o=>o.id));
+  buildTerrain(d.shape);
+  S={name:d.name,shape:d.shape,mode:m.mode||ME.mode||'easy',money:m.money??START_MONEY,sold:m.sold||0,pop:m.pop||0,plots:loadPlots(d)};synced.me=canon(m);
+  try{localStorage.setItem('villaValley.lastCity.'+USER,cid)}catch(e){}
+  $('start').style.display='none';clearCity();renderAll();hud();engUI();goCity();
+  unsub=DB.listen(`cities/${cid}`,applyCity);
+  const n=inbox().length+myNotes().length;const mine=S.plots.some(p=>p.by===USER);
+  if(n)setTimeout(showInbox,900);else if(!mine)hint(`Welcome to ${S.name}, ${ME.display}! Pick any plot with a sign: your first one is free`,6000);else hint(`Welcome back, ${ME.display}!`)}
+function clearCity(){plotGroups.forEach(g=>{if(g)world.remove(g)});plotGroups.length=0;for(let q=walkers.length-1;q>=0;q--){world.remove(walkers[q].p);walkers.splice(q,1)}gifts.clear()}
+function leaveCity(silent){if(!silent)save();if(unsub)unsub();unsub=null;CITY=null;CDATA=null;S=null;view='city';cur=null;closeModal();clearCity();$('eng').style.display='none';$('act').innerHTML='';$('tools').innerHTML='';$('tabs').innerHTML='';$('start').style.display='';worldMap()}
+
+// ================= world map =================
+let MAPDATA={};
+async function loadMap(){try{MAPDATA=await DB.get('cityIndex')||{}}catch(e){MAPDATA={}}return MAPDATA}
+const levelOf=c=>{let k=0;STAGES.forEach((s,i)=>{if((c.sold||0)>=s.at)k=i});return k};
+function mapLayout(ids){const pos={};const cols=Math.max(3,Math.ceil(Math.sqrt(ids.length*1.6)));ids.forEach((id,n)=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const c=n%cols,r=n/cols|0;pos[id]=[(c+.5)/cols+((h%100)/100-.5)*.12/cols*2,r,(h>>8)%1000/1000]});return {pos,rows:Math.ceil(ids.length/cols)||1}}
+function drawMap(cv,opts={}){const ids=Object.keys(MAPDATA).sort((a,b)=>(MAPDATA[a].created||0)-(MAPDATA[b].created||0));
+  const W=cv.clientWidth||320,{pos,rows}=mapLayout(ids),RH=opts.small?118:150,H=Math.max(opts.small?150:220,rows*RH+30);
+  const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';const x=cv.getContext('2d');x.scale(dpr,dpr);
+  const sea=x.createLinearGradient(0,0,0,H);sea.addColorStop(0,'#4cc3ff');sea.addColorStop(1,'#2f9be8');x.fillStyle=sea;x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;for(let k=0;k<14;k++){const wx=(k*97)%W,wy=(k*53)%H;x.beginPath();x.arc(wx,wy,7,Math.PI*1.1,Math.PI*1.9);x.stroke()}
+  cv._hits=[];
+  if(!ids.length){x.fillStyle='#fff';x.font='600 16px Fredoka,sans-serif';x.textAlign='center';x.fillText('No cities yet. Be the first to build one!',W/2,H/2);return}
+  ids.forEach(id=>{const c=MAPDATA[id],[px,row]=pos[id],cx=px*W,cy=26+row*RH+RH*.42,r=Math.min(W/6.5,opts.small?36:46),mine=opts.mine&&opts.mine[id],lvl=levelOf(c);
+    drawCityForm(x,cx,cy,r,c.shape,lvl,c.houses||0,mine);
+    x.textAlign='center';x.font=`700 ${opts.small?12:14}px Fredoka,sans-serif`;const t=c.name||'City';const tw=x.measureText(t).width+16;x.fillStyle=mine?'#ffd23f':'#fff';x.strokeStyle='#1d3557';x.lineWidth=2.5;x.beginPath();x.roundRect(cx-tw/2,cy+r*.78,tw,20,10);x.fill();x.stroke();x.fillStyle='#1d3557';x.fillText(t,cx,cy+r*.78+14.5);
+    x.font=`600 ${opts.small?10:12}px Fredoka,sans-serif`;x.fillStyle='#fff';x.fillText('★'.repeat(lvl+1)+'☆'.repeat(4-lvl)+'  '+STAGES[lvl].n,cx,cy+r*.78+33);
+    cv._hits.push({id,cx,cy,r})});}
+function mapTapHandler(cv,fn){cv.onclick=e=>{const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;const h=(cv._hits||[]).find(h=>Math.hypot(mx-h.cx,my-h.cy)<h.r*1.15);if(h)fn(h.id)}}
+async function worldMap(msg=''){const body=$('startBody');$('start').querySelector('.card').classList.add('wide');
+  ME=await DB.get(`users/${USER}`).catch(()=>ME)||ME;await loadMap();const mine=ME.cities||{};
+  const myIds=Object.keys(mine).filter(id=>MAPDATA[id]);
+  body.innerHTML=`<h2 style="margin-top:4px">World map</h2>${msg?`<p class="err">${esc(msg)}</p>`:''}<p><small>Every city has its own land. Yellow names are your cities. Tap a city to see it.</small></p>
+   <canvas id="wm" class="wmap"></canvas>
+   <h3>Your cities</h3>${myIds.length?`<div class="clist">${myIds.map(id=>{const c=MAPDATA[id],l=levelOf(c);return `<button class="btn citem" data-c="${id}"><b>${esc(c.name)}</b><small>${esc((SHAPES[c.shape]||SHAPES.valley).name)} · ${STAGES[l].n} · ${Object.keys(c.members||{}).length}/${MAX_MEMBERS} builders${c.admin===USER?' · you are admin':''}</small></button>`}).join('')}</div>`:`<p><small>You are not in a city yet. Make your own, or ask a friend who is an admin to add you (your username is <b>${esc(USER)}</b>).</small></p>`}
+   <div class="btns"><button class="btn go" id="mkC">Make a new city</button><button class="btn" id="wLo">Log out</button></div>`;
+  const cv=$('wm');const draw=()=>drawMap(cv,{mine});requestAnimationFrame(draw);
+  mapTapHandler(cv,id=>{const c=MAPDATA[id];if(mine[id])return enterCity(id);const mem=Object.values(c.members||{});
+    modal(`<h2>${esc(c.name)}</h2><p>${esc((SHAPES[c.shape]||SHAPES.valley).name)}: ${esc((SHAPES[c.shape]||SHAPES.valley).desc)}.</p><div class="row"><span>Level</span><b>${STAGES[levelOf(c)].n}</b></div><div class="row"><span>Houses</span><b>${c.houses||0}</b></div><div class="row"><span>Builders</span><b>${esc(mem.join(', '))}</b></div><p><small>${mem.length>=MAX_MEMBERS?'This city is full.':`Want to build here? Ask the admin, ${esc(c.adminName||c.admin)}, to add your username "${esc(USER)}".`}</small></p><div class="btns"><button class="btn go" id="ok">OK</button></div>`,()=>$('ok').onclick=closeModal)});
+  body.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>enterCity(b.dataset.c));
+  $('mkC').onclick=newCity;$('wLo').onclick=()=>{forget();location.reload()};
+  if(!DB.online)body.insertAdjacentHTML('beforeend','<p><small>Playing on this device only.</small></p>')}
+function newCity(){let shape='valley';const body=$('startBody');
+  body.innerHTML=`<h2 style="margin-top:4px">Make a new city</h2><p><small>You will be the admin. You can add up to 3 friends to build with you.</small></p>
+   <input class="name" id="cn" maxlength="18" value="${esc(ME.display)}'s City">
+   <h3>Choose the land</h3><div class="forms">${SHAPE_KEYS.map(k=>`<button class="form ${k===shape?'on':''}" data-s="${k}"><canvas width="120" height="84"></canvas><b>${SHAPES[k].name}</b><small>${SHAPES[k].desc}</small></button>`).join('')}</div>
+   <h3>How do you like to build?</h3><div class="modes"><div class="mode ${ME.mode!=='architect'?'on':''}" data-m="easy">Easy<span>Ready room sets. Ages 6 to 10</span></div><div class="mode ${ME.mode==='architect'?'on':''}" data-m="architect">Architect<span>Place every item yourself. Ages 11 to 16</span></div></div>
+   <div class="btns"><button class="btn" id="cb">Back</button><button class="btn go" id="cgo">Make my city</button></div>`;
+  body.querySelectorAll('.form').forEach(b=>{const cv=b.querySelector('canvas'),x=cv.getContext('2d');drawCityForm(x,60,40,30,b.dataset.s,0,3,false);b.onclick=()=>{shape=b.dataset.s;body.querySelectorAll('.form').forEach(o=>o.classList.toggle('on',o===b))}});
+  let mode=ME.mode==='architect'?'architect':'easy';body.querySelectorAll('.mode').forEach(m=>m.onclick=()=>{mode=m.dataset.m;body.querySelectorAll('.mode').forEach(o=>o.classList.toggle('on',o===m))});
+  $('cb').onclick=()=>worldMap();
+  $('cgo').onclick=async()=>{const name=$('cn').value.trim()||'Sunny City';const cid=uid();ME.mode=mode;
+    try{await DB.update({[`cities/${cid}`]:{name,shape,admin:USER,created:Date.now(),members:{[USER]:{display:ME.display,avatar:ME.avatar??0,money:START_MONEY,sold:0,pop:0,mode}}},[`cityIndex/${cid}`]:{name,shape,admin:USER,adminName:ME.display,created:Date.now(),members:{[USER]:ME.display},sold:0,houses:0},[`users/${USER}/cities/${cid}`]:true,[`users/${USER}/mode`]:mode});
+      (ME.cities=ME.cities||{})[cid]=true;enterCity(cid)}catch(e){worldMap('Could not make the city. Check the internet and try again.')}}}
+
+// ================= login, remember me, engineer =================
+const REM_KEY='villaValley.remember';
+const remember=(u,h)=>{try{localStorage.setItem(REM_KEY,JSON.stringify({u,h}))}catch(e){}};
+const forget=()=>{try{localStorage.removeItem(REM_KEY)}catch(e){}};
+async function seedUsers(){for(const [k,d,mode] of [['naya','Naya','architect'],['sami','Sami','easy']]){try{if(!await DB.get(`users/${k}/pw`))await DB.set(`users/${k}`,{display:d,pw:await pwHash(k,'123456'),avatar:null,mode})}catch(e){}}}
+async function loginScreen(msg=''){$('start').querySelector('.card').classList.remove('wide');
+  $('startBody').innerHTML=`<canvas id="lm" class="wmap small"></canvas><p style="margin-top:8px">Log in to your city</p>${msg?`<p class="err">${esc(msg)}</p>`:''}
    <input class="name" id="lu" autocomplete="username" autocapitalize="none" placeholder="Username">
    <input class="name" id="lp" type="password" autocomplete="current-password" placeholder="Password">
    <button class="btn go" id="lgo" style="width:100%;font-size:19px;margin-top:6px">Log in</button>
-   <div class="who">${Object.entries(ACC.users).map(([k,u])=>`<button class="chip" data-k="${esc(k)}"><span class="mini">${avatarSVG(AVATARS[u.avatar??0],30)}</span>${esc(u.display)}</button>`).join('')}</div>
-   <button class="btn" id="lnew" style="width:100%;margin-top:10px">New player</button>`;
-  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('lu').value=c.dataset.k;$('lp').focus()});
-  const go=()=>{const k=$('lu').value.trim().toLowerCase(),u=ACC.users[k];if(!u||u.pw!==$('lp').value)return loginScreen('Wrong username or password. Try again.');USER=k;try{sessionStorage.setItem('vvUser',k)}catch(e){}afterLogin()};
+   <p><small>You stay logged in on this phone until you log out.</small></p>
+   <button class="btn" id="lnew" style="width:100%;margin-top:4px">New player</button>`;
+  const go=async()=>{const k=$('lu').value.trim().toLowerCase(),p=$('lp').value;if(!k||!p)return loginScreen('Type your username and password.');$('lgo').disabled=true;$('lgo').textContent='Opening...';
+    try{const h=await pwHash(k,p),rec=await DB.get(`users/${k}`);if(!rec||rec.pw!==h)return loginScreen('Wrong username or password. Try again.');USER=k;ME=rec;remember(k,h);afterLogin()}catch(e){loginScreen('No internet connection. Try again in a moment.')}};
   $('lgo').onclick=go;$('lp').onkeydown=e=>{if(e.key==='Enter')go()};
-  $('lnew').onclick=newPlayer;
-}
+  $('lnew').onclick=()=>newPlayer();
+  loadMap().then(()=>{const cv=$('lm');if(cv)drawMap(cv,{small:true})})}
 function newPlayer(msg=''){
   $('startBody').innerHTML=`<p>Make a new player</p>${msg?`<p class="err">${esc(msg)}</p>`:''}<input class="name" id="nd" maxlength="16" placeholder="Your name"><input class="name" id="nu" maxlength="16" autocapitalize="none" placeholder="Username"><input class="name" id="np" type="password" placeholder="Password (at least 4 characters)">
    <div class="btns"><button class="btn" id="nb">Back</button><button class="btn go" id="nc">Create</button></div>`;
   $('nb').onclick=()=>loginScreen();
-  $('nc').onclick=()=>{const d=$('nd').value.trim(),k=$('nu').value.trim().toLowerCase(),p=$('np').value;if(!d||!k)return newPlayer('Please fill in your name and a username.');if(!/^[a-z0-9_]{2,16}$/.test(k))return newPlayer('Use only letters and numbers in the username.');if(ACC.users[k])return newPlayer('That username is taken.');if(p.length<4)return newPlayer('The password needs at least 4 characters.');
-    ACC.users[k]={pw:p,display:d,avatar:null,game:null,mode:'easy'};saveAcc();USER=k;afterLogin()};
+  $('nc').onclick=async()=>{const d=$('nd').value.trim(),k=$('nu').value.trim().toLowerCase(),p=$('np').value;if(!d||!k)return newPlayer('Please fill in your name and a username.');if(!/^[a-z0-9_]{2,16}$/.test(k))return newPlayer('Use only letters and numbers in the username.');if(p.length<4)return newPlayer('The password needs at least 4 characters.');
+    try{if(await DB.get(`users/${k}/pw`))return newPlayer('That username is taken. Try another one.');const h=await pwHash(k,p);ME={display:d,pw:h,avatar:null,mode:'easy'};await DB.set(`users/${k}`,ME);USER=k;remember(k,h);afterLogin()}catch(e){newPlayer('No internet connection. Try again in a moment.')}};
 }
-function pickAvatar(done){const u=ACC.users[USER];let sel=u.avatar??0;
+function pickAvatar(done){let sel=ME.avatar??0;
   const html=`<h2>Choose your engineer</h2><p>Your engineer stays with you and gives you tips while you build.</p><div class="avs">${AVATARS.map((a,i)=>`<button class="av ${i===sel?'on':''}" data-i="${i}">${avatarSVG(a,72)}</button>`).join('')}</div><div class="btns"><button class="btn go" id="avok">This one!</button></div>`;
-  const bind=el=>{el.querySelectorAll('.av').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;el.querySelectorAll('.av').forEach(x=>x.classList.toggle('on',x===b))});$('avok').onclick=()=>{u.avatar=sel;saveAcc();done()}};
-  if($('start'))$('startBody').innerHTML=html,bind($('startBody'));else modal(html,bind)}
-function afterLogin(){const u=ACC.users[USER];
-  if(u.avatar==null)return pickAvatar(afterLogin);
-  if(!u.game){$('startBody').innerHTML=`<p>Hi ${esc(u.display)}! Name your village and pick how you want to build. You start with $10,000.</p><input class="name" id="vname" maxlength="18" value="${esc(u.display)}'s Valley">
-     <div class="modes"><div class="mode ${u.mode!=='architect'?'on':''}" data-m="easy">Easy<span>Ready room sets. Ages 6 to 10</span></div><div class="mode ${u.mode==='architect'?'on':''}" data-m="architect">Architect<span>Place every item yourself. Ages 11 to 16</span></div></div>
-     <button class="btn go" id="new" style="width:100%;font-size:19px">Start building</button>`;
-    let mode=u.mode==='architect'?'architect':'easy';document.querySelectorAll('.mode').forEach(m=>m.onclick=()=>{mode=m.dataset.m;document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('on',x===m))});
-    $('new').onclick=()=>{newGame($('vname').value.trim()||'Sunny Valley',mode);save();begin()};return}
-  S=u.game;begin()}
-function begin(){$('start').remove();renderAll();hud();engUI();goCity();
-  const n=inbox().length+((ACC.users[USER].notes||[]).length);
-  if(n)setTimeout(showInbox,900);else if(!S.sold)hint(`Hi ${ACC.users[USER].display}! Tap your plot with the empty house to start`,5000);else hint(`Welcome back, ${ACC.users[USER].display}!`)}
+  const bind=el=>{el.querySelectorAll('.av').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;el.querySelectorAll('.av').forEach(x=>x.classList.toggle('on',x===b))});$('avok').onclick=()=>{ME.avatar=sel;saveAcc();done()}};
+  if($('start').style.display!=='none')$('startBody').innerHTML=html,bind($('startBody'));else modal(html,bind)}
+// bring a valley from the old version on this phone into the new world as a city
+async function importOld(){if(ME.imported)return;let old=null;try{old=JSON.parse(localStorage.getItem('villaValley.accounts.v3'))?.users?.[USER]?.game}catch(e){}
+  if(!old||!old.plots||!old.plots.some(p=>p.owned&&(p.sold||Object.keys(p.lv?.[0]?.e||{}).length>1)))return;
+  const cid=uid(),plots={};old.plots.forEach((p,k)=>{if(p.owned){const o={...p,by:USER};delete o.owned;plots[k]=JSON.stringify(o)}});
+  try{await DB.update({[`cities/${cid}`]:{name:old.name||ME.display+"'s Valley",shape:'valley',admin:USER,created:Date.now(),plots,members:{[USER]:{display:ME.display,avatar:ME.avatar??0,money:old.money??START_MONEY,sold:old.sold||0,pop:old.pop||0,mode:old.mode||'easy'}}},[`cityIndex/${cid}`]:{name:old.name||ME.display+"'s Valley",shape:'valley',admin:USER,adminName:ME.display,created:Date.now(),members:{[USER]:ME.display},sold:old.sold||0,houses:Object.keys(plots).length},[`users/${USER}/cities/${cid}`]:true,[`users/${USER}/imported`]:true});
+    ME.imported=true;(ME.cities=ME.cities||{})[cid]=true}catch(e){}}
+async function afterLogin(){
+  if(ME.avatar==null)return pickAvatar(afterLogin);
+  await importOld();
+  let last=null;try{last=localStorage.getItem('villaValley.lastCity.'+USER)}catch(e){}
+  if(last&&ME.cities&&ME.cities[last])return enterCity(last);
+  worldMap()}
 const renderAll=()=>{S.plots.forEach(renderPlot);buildGifts()};
 
-window.__vv={get S(){return S},get ACC(){return ACC},login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;toolsUI()},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()}};
-loadAcc();
-{let u=null;try{u=sessionStorage.getItem('vvUser')}catch(e){}if(u&&ACC.users[u]){USER=u;afterLogin()}else loginScreen()}
+window.__vv={get S(){return S},buy:k=>buyPlot(S.plots[k]),tap:k=>{const Pl=S.plots[k];const[ox,oz]=plotOrigin(Pl.i,Pl.j);return Pl},get CDATA(){return CDATA},DB,login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;toolsUI()},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()}};
+buildTerrain('valley');
+(async()=>{await seedUsers();let r=null;try{r=JSON.parse(localStorage.getItem(REM_KEY))}catch(e){}
+  if(r&&r.u&&r.h){$('startBody').innerHTML='<p>Opening your city...</p>';try{const rec=await DB.get(`users/${r.u}`);if(rec&&rec.pw===r.h){USER=r.u;ME=rec;return afterLogin()}}catch(e){return loginScreen('No internet connection. Check it and try again.')}forget()}
+  loginScreen()})();
 loop();
 }
+
 </script>
 </body></html>
