@@ -128,7 +128,7 @@ const fmt=n=>Math.round(n).toLocaleString('en-US');
 // ================= catalogue =================
 // cat: build | bedroom | bathroom | kitchen | living | garden
 const ITEMS={
-  wall:{name:'Wall',cost:20,cat:'build',kind:'edge'},
+  wall:{name:'Wall',cost:0,cat:'build',kind:'edge'},
   door:{name:'Door',cost:40,cat:'build',kind:'edge'},
   window:{name:'Window',cost:50,cat:'build',kind:'edge'},
   floor_wood:{name:'Wood floor',cost:8,cat:'build',kind:'floor',col:'#c8945a'},
@@ -513,11 +513,12 @@ function renderLevel(house,Pl,Lv,L,cut){
   const outer=MT[Pl.facade]||MT.plaster;
   EDGES.forEach(key=>{const t=edgeType(Lv,key);if(!t)return;const [d,a,b]=key.split(':'),A=+a,Bb=+b,shell=isShellEdge(d,A,Bb);
     const seg=new THREE.Group();if(d==='h')seg.position.set((A+.5)*CS,.12,Bb*CS);else{seg.position.set(A*CS,.12,(Bb+.5)*CS);seg.rotation.y=Math.PI/2}
-    const m=shell?outer:MT.inner;
+    const m=shell?outer:MT.inner;if(!MT.hl){MT.hl=new THREE.MeshBasicMaterial({color:'#7ed957',transparent:true,opacity:.85});MT.hlD=new THREE.MeshBasicMaterial({color:'#1d3557',transparent:true,opacity:.55});MT.hlS=new THREE.MeshBasicMaterial({color:'#ff6b35'})}
     if(t==='wall')B(seg,m,0,0,0,CS+WT,wh,WT);
     else if(t==='door'){const dh=2.1;if(!cut)B(seg,m,0,dh,0,CS,WALL_H-dh,WT);B(seg,MT.frame,-.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);B(seg,MT.frame,.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);const dp=B(seg,MT.door,0,0,0,.96,cut?.9:dh-.02,.06);if(cut){dp.rotation.y=-.9;dp.position.x=-.35;dp.position.z=.32}else B(seg,mat('#e6c35a',{m:.8,r:.3}),.36,1,.06,.06,.06,.06)}
     else if(t==='window'){const sill=.9,top=2.15;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);B(seg,MT.glass,0,sill,0,CS-.1,top-sill,.04,false);B(seg,MT.frame,0,sill,0,CS,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,CS,.06,WT+.06);B(seg,MT.frame,0,sill,0,.05,top-sill,WT+.02)}else B(seg,MT.frame,0,sill,0,CS,.06,WT+.06)}
-    if(cut&&Lv.e[key])seg.userData.pick={type:'edge',key};house.add(seg)});
+    if(cut){seg.userData.pick={type:'edge',key};if((tool==='door'||tool==='window')&&!(L===0&&key==='h:3:8'))B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
+  if(cut&&tool==='wall'){for(let x=0;x<=H;x++)for(let z=0;z<=H;z++){const st=wallStart&&wallStart[0]===x&&wallStart[1]===z;B(house,st?MT.hlS:MT.hlD,x*CS,.12,z*CS,st?.45:.28,st?.5:.12,st?.45:.28,false)}}
   Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5)*CS,z=((k/H|0)+.5)*CS;const o=furn(v.t);o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const sc=v.s||1;o.scale.set(sc,1+(sc-1)*.5,sc);if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
 }
 function renderParking(g,Pl,editing){
@@ -564,7 +565,7 @@ function levelRooms(Lv){const seen=new Uint8Array(H*H),rooms=[];
     while(st.length){const c=st.pop(),i=c%H,j=c/H|0;size++;if(Lv.f[c])has.add(Lv.f[c].t);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=H||nj>=H)return;const n=nj*H+ni;if(!seen[n]&&!blocked(i,j,ni,nj)){seen[n]=1;st.push(n)}})}
     let type=null;for(const [id,rt] of Object.entries(ROOMTYPES))if(rt.has.some(h=>has.has(h))){type=id;break}
     rooms.push({size,type})}return rooms}
-function spentOn(Pl){let s=0;Pl.lv.forEach((Lv,L)=>{Object.entries(Lv.e).forEach(([k,v])=>{if(L===0&&k==='h:3:8'&&v==='door')return;s+=ITEMS[v].cost});Object.values(Lv.f).forEach(v=>s+=ITEMS[v.t].cost);Object.values(Lv.fl).forEach(v=>s+=ITEMS[v].cost)});
+function spentOn(Pl){let s=0;Pl.lv.forEach((Lv,L)=>{s+=(Lv.wr||0)*WALL_RUN;Object.entries(Lv.e).forEach(([k,v])=>{if(L===0&&k==='h:3:8'&&v==='door')return;s+=ITEMS[v].cost});Object.values(Lv.f).forEach(v=>s+=ITEMS[v.t].cost);Object.values(Lv.fl).forEach(v=>s+=ITEMS[v].cost)});
   Object.values(Pl.g).forEach(v=>s+=ITEMS[v.t].cost);s+=(Pl.lv.length-1)*FLOOR_COST+(Pl.parking?PARKING_COST:0)+(Pl.roof?ROOF[Pl.roof].cost:0)+FACADE[Pl.facade].cost+FENCES[Pl.fence||'none'].cost;return s}
 function analyse(Pl){
   let trees=0,flowers=0,pool=0,car=0;Object.values(Pl.g).forEach(v=>{if(v.t==='tree'||v.t==='bush')trees++;if(v.t==='flowers')flowers++;if(v.t==='pool')pool++;if(v.t==='car')car++});
@@ -634,7 +635,7 @@ function gardenItem(p,t,x,z,seed){
 
 
 // ================= UI =================
-let view='city',cur=null,tool=null,cat='build',undo=[];
+let view='city',cur=null,tool=null,cat='build',undo=[],wallStart=null;const WALL_RUN=20;
 let hintT;
 function hint(t,ms=3200){const b=$('bub');b.textContent=t;b.classList.add('show');clearTimeout(hintT);if(ms)hintT=setTimeout(()=>b.classList.remove('show'),ms)}
 function hud(){$('mv').textContent=fmt(S.money);$('pv').textContent=fmt(S.pop);const k=stageIdx(),nx=STAGES[k+1];const cs=citySold();$('sv').textContent=S.name+': '+STAGES[k].n+(nx?` (${cs}/${nx.at} sold)`:'');$('sb').style.width=(nx?Math.min(100,(cs-STAGES[k].at)/(nx.at-STAGES[k].at)*100):100)+'%'}
@@ -677,9 +678,9 @@ function toolsUI(){
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{cat=b.dataset.c;toolsUI()});
   const ids=[...(S.mode==='easy'?Object.keys(KITS).filter(k=>KITS[k].cat===cat):[]),...Object.keys(ITEMS).filter(k=>ITEMS[k].cat===cat)];
   $('tools').innerHTML=ids.map(id=>{const kit=KITS[id],it=ITEMS[id];const lk=it&&!unlocked(it);const cost=kit?kit.items.reduce((s,t)=>s+ITEMS[t].cost,0):it.cost;const name=kit?kit.name:it.name;
-    return `<div class="tool ${tool===id?'on':''} ${lk?'lock':''}" data-t="${id}"><img src="${iconFor(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):it&&it.kind==='erase'?'Refund':'$'+fmt(cost)+(it&&it.kind==='floor'?' / sq':'')}</small></div>`}).join('');
-  $('tools').querySelectorAll('.tool').forEach(t=>t.onclick=()=>{const id=t.dataset.t,it=ITEMS[id];if(it&&!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);tool=tool===id?null:id;if(tool){trayOpen=false;localStorage.setItem('villaValley.tray','0')}toolsUI();if(!tool)return hint('Tap anything you placed to turn it, resize it or remove it');
-    const k=KITS[id]?'kit':it.kind;hint(k==='edge'?(id==='wall'?'Tap a grid line inside the house to build a wall':'Tap a wall to turn it into a '+it.name.toLowerCase()):k==='floor'?'Tap squares inside the house to lay floor':k==='furn'||k==='kit'?'Tap an empty square inside the house':k==='garden'?'Tap the lawn around the house':'Tap something to remove it and get your money back')});
+    return `<div class="tool ${tool===id?'on':''} ${lk?'lock':''}" data-t="${id}"><img src="${iconFor(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):it&&it.kind==='erase'?'Refund':id==='wall'?'$'+WALL_RUN+' any size':'$'+fmt(cost)+(it&&it.kind==='floor'?' / sq':'')}</small></div>`}).join('');
+  $('tools').querySelectorAll('.tool').forEach(t=>t.onclick=()=>{const id=t.dataset.t,it=ITEMS[id];if(it&&!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);tool=tool===id?null:id;wallStart=null;if(cur)renderPlot(cur);if(tool){trayOpen=false;localStorage.setItem('villaValley.tray','0')}toolsUI();if(!tool)return hint('Tap anything you placed to turn it, resize it or remove it');
+    const k=KITS[id]?'kit':it.kind;hint(k==='edge'?(id==='wall'?'Tap the dot where the wall starts, then the dot where it ends. Any size costs $'+WALL_RUN:'Tap the green part of a wall to put the '+it.name.toLowerCase()+' exactly there'):k==='floor'?'Tap squares inside the house to lay floor':k==='furn'||k==='kit'?'Tap an empty square inside the house':k==='garden'?'Tap the lawn around the house':'Tap something to remove it and get your money back')});
 }
 function actUI(){
   const el=$('act');
@@ -709,7 +710,7 @@ function nearEdge(hx,hz){const vx=Math.round(hx),hzR=Math.round(hz);const dv=Mat
 function itemPopup(target){
   const Lv=LV();let name,refund,canTurn=false;
   if(target.type==='furn'){const o=Lv.f[target.k];if(o.t==='stairs')return hint('The stairs connect the floors, so they stay');name=ITEMS[o.t].name;refund=ITEMS[o.t].cost;canTurn=true}
-  else if(target.type==='edge'){const v=Lv.e[target.key];name=ITEMS[v].name;refund=(cl===0&&target.key==='h:3:8')?0:ITEMS[v].cost;if(target.key==='h:3:8'&&cl===0)return hint('The front door stays. You can add more doors')}
+  else if(target.type==='edge'){const v=Lv.e[target.key];name=ITEMS[v].name;refund=v==='wall'?((Lv.wr||0)>0?WALL_RUN:0):(cl===0&&target.key==='h:3:8')?0:ITEMS[v].cost;if(target.key==='h:3:8'&&cl===0)return hint('The front door stays. You can add more doors')}
   else {const o=cur.g[target.k];name=ITEMS[o.t].name;refund=ITEMS[o.t].cost}
   const shell=target.type==='edge'&&isShellEdge(...(([d,a,b])=>[d,+a,+b])(target.key.split(':')));
   const SZ=[.6,.75,.9,1,1.15,1.3,1.5,1.75,2],sizeRow=canTurn?`<p style="margin:10px 0 4px">Size: <b id="pSv">${Math.round((Lv.f[target.k].s||1)*100)}%</b></p><div class="btns"><button class="btn" id="pS0">Smaller</button><button class="btn" id="pS1">Bigger</button></div>`:'';
@@ -718,9 +719,20 @@ function itemPopup(target){
     if(canTurn){$('pT').onclick=()=>{snap();Lv.f[target.k].r=(Lv.f[target.k].r+1)%4;closeModal();changed()};
       let snapped=false;const rs=d=>{const o=Lv.f[target.k];if(!o)return;const c=o.s||1;let i=SZ.findIndex(v=>v>=c-.001);if(i<0)i=3;const ni=Math.max(0,Math.min(SZ.length-1,i+d));if(ni===i)return hint(d>0?'This is the biggest size':'This is the smallest size');if(!snapped){snap();snapped=true}o.s=SZ[ni];if(o.s===1)delete o.s;$('pSv').textContent=Math.round(SZ[ni]*100)+'%';renderPlot(cur);actUI();save()};
       $('pS0').onclick=()=>rs(-1);$('pS1').onclick=()=>rs(1)}
-    $('pR').onclick=()=>{snap();S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got $'+fmt(refund)+' back':''))};
+    $('pR').onclick=()=>{snap();if(target.type==='edge'&&Lv.e[target.key]==='wall'){const r=removeWall(Lv,target.key);closeModal();changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got $'+fmt(refund)+' back':''))};
   });
 }
+function wallRun(Lv,key){const [d,a,b]=key.split(':'),A=+a,Bb=+b,out=[key];
+  if(d==='h'){for(let x=A-1;x>=0&&Lv.e['h:'+x+':'+Bb]==='wall';x--)out.push('h:'+x+':'+Bb);for(let x=A+1;x<H&&Lv.e['h:'+x+':'+Bb]==='wall';x++)out.push('h:'+x+':'+Bb)}
+  else{for(let z=Bb-1;z>=0&&Lv.e['v:'+A+':'+z]==='wall';z--)out.push('v:'+A+':'+z);for(let z=Bb+1;z<H&&Lv.e['v:'+A+':'+z]==='wall';z++)out.push('v:'+A+':'+z)}return out}
+function removeWall(Lv,key){const run=wallRun(Lv,key);run.forEach(k=>delete Lv.e[k]);if((Lv.wr||0)>0){Lv.wr--;S.money+=WALL_RUN;return WALL_RUN}return 0}
+function wallTap(hx,hz){const Lv=LV(),px=Math.max(0,Math.min(H,Math.round(hx))),pz=Math.max(0,Math.min(H,Math.round(hz)));
+  if(!wallStart){wallStart=[px,pz];renderPlot(cur);return hint('Now tap the dot where the wall ends')}
+  const [sx,sz]=wallStart;wallStart=null;if(sx===px&&sz===pz){renderPlot(cur);return hint('Wall cancelled. Tap a dot to start again')}
+  const keys=[];if(Math.abs(px-sx)>=Math.abs(pz-sz)){if(sz===0||sz===H){renderPlot(cur);return hint('That is the outside wall already')}for(let x=Math.min(sx,px);x<Math.max(sx,px);x++)keys.push('h:'+x+':'+sz)}
+  else{if(sx===0||sx===H){renderPlot(cur);return hint('That is the outside wall already')}for(let z=Math.min(sz,pz);z<Math.max(sz,pz);z++)keys.push('v:'+sx+':'+z)}
+  const add=keys.filter(k=>!Lv.e[k]);if(!add.length){renderPlot(cur);return hint('There is a wall there already')}
+  if(!pay(WALL_RUN)){renderPlot(cur);return}snap();S.money-=WALL_RUN;Lv.wr=(Lv.wr||0)+1;add.forEach(k=>Lv.e[k]='wall');changed();hint('Wall built for $'+WALL_RUN+'. Tap a dot to start another')}
 function placeAt(lx,lz){buildSpot=[lx,lz];
   const Pl=cur,Lv=LV(),t=tool,it=t&&ITEMS[t],kind=t?(KITS[t]?'kit':it.kind):null;
   const hx=lx/CS-HO,hz=lz/CS-HO,inside=hx>=0&&hz>=0&&hx<H&&hz<H;
@@ -738,11 +750,12 @@ function placeAt(lx,lz){buildSpot=[lx,lz];
   const ne=nearEdge(hx,hz),edgeHit=ne.d<.24&&Lv.e[ne.key];
   // tapping something that is already there opens the turn/remove choice
   if(!t||(kind==='furn'||kind==='kit')&&Lv.f[ck]||(kind==='erase')){
-    if(edgeHit&&(!t||kind==='erase')){if(kind==='erase'){if(cl===0&&ne.key==='h:3:8')return hint('The front door stays');snap();S.money+=ITEMS[Lv.e[ne.key]].cost;delete Lv.e[ne.key];return changed()}return itemPopup({type:'edge',key:ne.key})}
+    if(edgeHit&&(!t||kind==='erase')){if(kind==='erase'){if(cl===0&&ne.key==='h:3:8')return hint('The front door stays');snap();if(Lv.e[ne.key]==='wall'){const r=removeWall(Lv,ne.key);changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=ITEMS[Lv.e[ne.key]].cost;delete Lv.e[ne.key];return changed()}return itemPopup({type:'edge',key:ne.key})}
     if(Lv.f[ck]){if(kind==='erase'){if(Lv.f[ck].t==='stairs')return hint('The stairs stay');snap();S.money+=ITEMS[Lv.f[ck].t].cost;delete Lv.f[ck];return changed()}return itemPopup({type:'furn',k:ck})}
     if(kind==='erase'&&Lv.fl[ck]){snap();S.money+=ITEMS[Lv.fl[ck]].cost;delete Lv.fl[ck];return changed()}
     if(!t)return hint('Pick something from the tray below first');return}
   if(kind==='garden')return hint('Garden things go on the lawn, outside the house');
+  if(kind==='edge'&&t==='wall')return wallTap(hx,hz);
   if(kind==='edge'){
     if(ne.d>.4)return hint('Tap closer to a grid line');const key=ne.key,curT=edgeType(Lv,key);const [dd,a,b]=key.split(':'),shell=isShellEdge(dd,+a,+b);
     if(t==='wall'){if(curT){if(Lv.e[key])return itemPopup({type:'edge',key});return hint('This is an outside wall already')}if(!pay(it.cost))return;snap();S.money-=it.cost;Lv.e[key]='wall';return changed()}
@@ -818,7 +831,9 @@ canvas.addEventListener('pointercancel',()=>{pointers=Math.max(0,pointers-1);dow
 function pickTap(){const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg)return false;
   const it=tool&&ITEMS[tool],kind=tool?(KITS[tool]?'kit':it.kind):null;
   for(const h of ray.intersectObject(pg,true)){let o=h.object,pk=null;while(o&&o!==pg){if(o.userData.pick){pk=o.userData.pick;break}o=o.parent}if(!pk)continue;
-    if(pk.type==='edge'){if(tool&&kind!=='erase')return false;if(kind==='erase')return false;itemPopup(pk);return true}
+    if(pk.type==='edge'){const [d,a,b]=pk.key.split(':'),A=+a,Bb=+b,ex=d==='h'?(HO+A+.5)*CS:(HO+A)*CS,ez=d==='h'?(HO+Bb)*CS:(HO+Bb+.5)*CS;
+      if(tool==='door'||tool==='window'){placeAt(ex,ez);return true}
+      if(tool&&kind!=='erase')return false;if(!LV().e[pk.key])return false;if(kind==='erase'){placeAt(ex,ez);return true}itemPopup(pk);return true}
     if(pk.type==='furn'&&!LV().f[pk.k])return false;if(pk.type==='garden'&&!cur.g[pk.k])return false;
     if(kind==='erase'){if(pk.type==='furn')placeAt((HO+pk.k%H+.5)*CS,(HO+(pk.k/H|0)+.5)*CS);else placeAt((pk.k%P_+.5)*CS,((pk.k/P_|0)+.5)*CS);return true}
     itemPopup(pk);return true}
@@ -1163,7 +1178,7 @@ async function afterLogin(){
   worldMap()}
 const renderAll=()=>{S.plots.forEach(renderPlot);buildGifts()};
 
-window.__vv={get S(){return S},get CDATA(){return CDATA},get hero(){return hero},get ghosts(){return ghosts},DB,Auth,buy:k=>buyPlot(S.plots[k]),login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),levels:L=>levelSheet(L),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;toolsUI()},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()},scr:(lx,lz,y)=>{const[ox,oz]=plotOrigin(cur.i,cur.j);const v=new THREE.Vector3(ox+lx,y,oz+lz).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
+window.__vv={get S(){return S},get CDATA(){return CDATA},get hero(){return hero},get ghosts(){return ghosts},DB,Auth,buy:k=>buyPlot(S.plots[k]),login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),levels:L=>levelSheet(L),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;wallStart=null;toolsUI();if(cur)renderPlot(cur)},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()},scr:(lx,lz,y)=>{const[ox,oz]=plotOrigin(cur.i,cur.j);const v=new THREE.Vector3(ox+lx,y,oz+lz).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
 buildTerrain('valley');
 (async()=>{let r=null;try{r=JSON.parse(localStorage.getItem(REM_KEY))}catch(e){}
   if(r&&r.u&&r.rt){$('startBody').innerHTML='<p>Opening your city...</p>';try{const rt=await Auth.resume(r.rt);const rec=await DB.get(`users/${r.u}`);if(rec){USER=r.u;ME=rec;remember(r.u,rt);return afterLogin()}}catch(e){if(e.name==='TypeError')return loginScreen('No internet connection. Check it and try again.')}forget()}
