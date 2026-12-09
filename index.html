@@ -361,7 +361,7 @@ function addWalkers(g,P){for(let q=0;q<2;q++){const p=new THREE.Group();p.add(mk
 
 
 // ================= v3 additions to the catalogue =================
-ITEMS.stairs={name:'Stairs',cost:0,cat:'none',kind:'furn'};
+ITEMS.stairs={name:'Stairs',cost:150,cat:'build',kind:'furn'};
 const FLOOR_COST=2500, PARKING_COST=2000, MAX_FLOORS=4, LEVEL_H=WALL_H+.3, PARK_H=2.8;
 const FENCES={none:{name:'No fence',cost:0},wood:{name:'Wooden fence and gate',cost:300,col:'#a8743f'},picket:{name:'White picket fence',cost:500,col:'#ffffff'},iron:{name:'Black iron fence and gate',cost:900,col:'#2b2f36'},stonewall:{name:'Stone wall with big gate',cost:1500,col:'#b9b2a2',unlock:1}};
 const STAIR_CELL=7; // top-right corner square of every floor when there is more than one
@@ -738,7 +738,7 @@ function nearEdge(hx,hz){const vx=Math.round(hx),hzR=Math.round(hz);const dv=Mat
   const x=Math.min(H-1,Math.max(0,Math.floor(hx)));return{key:'h:'+x+':'+Math.min(H,Math.max(0,hzR)),d:dh}}
 function itemPopup(target){
   const Lv=LV();let name,refund,canTurn=false;
-  if(target.type==='furn'){const o=Lv.f[target.k];if(o.t==='stairs')return hint('The stairs connect the floors, so they stay');name=ITEMS[o.t].name;refund=ITEMS[o.t].cost;canTurn=true}
+  if(target.type==='furn'){const o=Lv.f[target.k];if(o.t==='stairs'&&cl<cur.lv.length-1&&stairsOn(Lv)<2)return hint('These stairs go up to the next floor. Build other stairs first, or remove the top floor');name=ITEMS[o.t].name;refund=o.free?0:ITEMS[o.t].cost;canTurn=true}
   else if(target.type==='edge'){const v=Lv.e[target.key];name=ITEMS[v].name;refund=v==='wall'?((Lv.wr||0)>0?WALL_RUN:0):(cl===0&&target.key==='h:3:8')?0:ITEMS[v].cost;if(cl===0&&isFD(Lv,0,target.key))return frontDoorMenu()}
   else {const o=cur.g[target.k];name=ITEMS[o.t].name;refund=ITEMS[o.t].cost}
   const shell=target.type==='edge'&&isShellEdge(...(([d,a,b])=>[d,+a,+b])(target.key.split(':')));
@@ -785,7 +785,7 @@ function placeAt(lx,lz){buildSpot=[lx,lz];
   // tapping something that is already there opens the turn/remove choice
   if(!t||(kind==='furn'||kind==='kit')&&Lv.f[ck]||(kind==='erase')){
     if(edgeHit&&(!t||kind==='erase')){if(kind==='erase'){if(cl===0&&isFD(Lv,0,ne.key))return frontDoorMenu();snap();if(Lv.e[ne.key]==='wall'){const r=removeWall(Lv,ne.key);changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=ITEMS[Lv.e[ne.key]].cost;delete Lv.e[ne.key];return changed()}return itemPopup({type:'edge',key:ne.key})}
-    if(Lv.f[ck]){if(kind==='erase'){if(Lv.f[ck].t==='stairs')return hint('The stairs stay');snap();S.money+=ITEMS[Lv.f[ck].t].cost;delete Lv.f[ck];return changed()}return itemPopup({type:'furn',k:ck})}
+    if(Lv.f[ck]){if(kind==='erase'){if(Lv.f[ck].t==='stairs'&&cl<Pl.lv.length-1&&stairsOn(Lv)<2)return hint('These stairs go up to the next floor. Build other stairs first, or remove the top floor');snap();S.money+=Lv.f[ck].free?0:ITEMS[Lv.f[ck].t].cost;delete Lv.f[ck];return changed()}return itemPopup({type:'furn',k:ck})}
     if(kind==='erase'&&Lv.fl[ck]){snap();S.money+=ITEMS[Lv.fl[ck]].cost;delete Lv.fl[ck];return changed()}
     if(!t)return hint('Pick something from the tray below first');return}
   if(kind==='garden')return hint('Garden things go on the lawn, outside the house');
@@ -797,11 +797,15 @@ function placeAt(lx,lz){buildSpot=[lx,lz];
     if(cl===0&&isFD(Lv,0,key))return frontDoorMenu();
     const refund=Lv.e[key]?ITEMS[Lv.e[key]].cost:0;if(!pay(it.cost-refund))return;snap();S.money+=refund-it.cost;Lv.e[key]=t;return changed()}
   if(kind==='floor'){const old=Lv.fl[ck];if(old===t)return;const refund=old?ITEMS[old].cost:0;if(!pay(it.cost-refund))return;snap();S.money+=refund-it.cost;Lv.fl[ck]=t;return changed()}
+  if(t==='stairs'&&cl===Pl.lv.length-1){const n=Pl.lv.length;if(n>=MAX_FLOORS)return hint('The house has '+MAX_FLOORS+' floors already, the most you can build');const c=it.cost+FLOOR_COST;
+    return modal(`<h2>Stairs to floor ${n+1}</h2><p>These stairs go up, so a new floor ${n+1} is built on top of the house.</p><p>Stairs $${fmt(it.cost)} + new floor $${fmt(FLOOR_COST)} = <b>$${fmt(c)}</b></p><div class="btns"><button class="btn" id="stN">Cancel</button><button class="btn go" id="stY">Build them</button></div>`,()=>{
+      $('stN').onclick=closeModal;$('stY').onclick=()=>{if(!pay(c))return;snap();S.money-=c;Lv.f[ck]={t:'stairs',r:0};Pl.lv.push(emptyLevel(false));closeModal();changed();hint('Stairs built and floor '+(n+1)+' added! Use the arrows to go up')}})}
   if(kind==='furn'){if(!pay(it.cost))return;snap();S.money-=it.cost;Lv.f[ck]={t,r:0};return changed()}
   if(kind==='kit'){const items=KITS[t].items,spots=[];for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const i=cx+a,j=cz+b;if(i<0||j<0||i>=H||j>=H||Lv.f[j*H+i])continue;spots.push(j*H+i);if(spots.length===items.length)break}
     if(spots.length<items.length)return hint('Not enough free space here for the whole set');const cost=items.reduce((s,x)=>s+ITEMS[x].cost,0);if(!pay(cost))return;snap();S.money-=cost;items.forEach((x,q)=>Lv.f[spots[q]]={t:x,r:0});return changed()}
 }
-function fixStairs(Pl){const need=Pl.lv.length>1;Pl.lv.forEach(Lv=>{const o=Lv.f[STAIR_CELL];if(need){if(o&&o.t!=='stairs'){S.money+=ITEMS[o.t].cost;hint('The '+ITEMS[o.t].name+' in the corner was moved out for the stairs. Money refunded')}Lv.f[STAIR_CELL]={t:'stairs',r:0}}else if(o&&o.t==='stairs')delete Lv.f[STAIR_CELL]})}
+const stairsOn=Lv=>Object.values(Lv.f).filter(o=>o.t==='stairs').length;
+function fixStairs(Pl,quiet){const n=Pl.lv.length;Pl.lv.forEach((Lv,L)=>{if(L<n-1&&!stairsOn(Lv)){const o=Lv.f[STAIR_CELL];if(o&&!quiet){S.money+=o.free?0:ITEMS[o.t].cost;hint('The '+ITEMS[o.t].name+' in the corner was moved out for the stairs. Money refunded')}Lv.f[STAIR_CELL]={t:'stairs',r:0,free:1}}})}
 
 function exteriorMenu(){
   const Pl=cur,n=Pl.lv.length;
@@ -831,7 +835,7 @@ function applyDesign(Pl,D,L){const e=L===0?{'h:3:8':'door'}:{};D.walls.forEach((
   const f={};D.furn.forEach(([t,i,j,r])=>f[j*H+i]={t,r});const fl={};for(let k=0;k<H*H;k++)fl[k]=D.floor;
   Pl.lv[L]={e,f,fl};if(L===0){const g={};(D.garden||[]).forEach(([t,i,j])=>g[j*P_+i]={t});if(D.garden)Pl.g=g}
   Pl.roof=Pl.roof||D.roof;if(L===0)Pl.facade=D.facade;Pl.design=D.id;fixStairsQuiet(Pl)}
-function fixStairsQuiet(Pl){const need=Pl.lv.length>1;Pl.lv.forEach(Lv=>{if(need)Lv.f[STAIR_CELL]={t:'stairs',r:0};else if(Lv.f[STAIR_CELL]&&Lv.f[STAIR_CELL].t==='stairs')delete Lv.f[STAIR_CELL]})}
+function fixStairsQuiet(Pl){fixStairs(Pl,true)}
 function designPrice(Pl,D,L){const c=JSON.parse(JSON.stringify(Pl));applyDesign(c,D,L);return spentOn(c)-spentOn(Pl)+D.price}
 function designPreview(cv,D){const x=cv.getContext('2d');cv.width=cv.height=128;const s=128/H;const tmp=newPlot(0,0);applyDesign(tmp,D,0);const Lv=tmp.lv[0];
   x.fillStyle={floor_wood:'#d9a86c',floor_tile:'#ece9e0',floor_marble:'#f6f0f2'}[D.floor];x.fillRect(0,0,128,128);
