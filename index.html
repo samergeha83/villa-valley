@@ -95,6 +95,7 @@ input.name{width:100%;font:600 18px Fredoka,sans-serif;padding:12px;border:3px s
 #modal{z-index:40}
 #act .zr{gap:5px;justify-content:flex-end}#act .zr .btn,#act #bMore{flex:none;min-width:0;width:34px;height:34px;min-height:0;padding:0;font-size:17px;line-height:1;border-width:2px;border-radius:50%;box-shadow:0 2px 0 var(--ink)}#act #bMore{align-self:flex-end;font-size:15px}
 #act{top:calc(max(10px,env(safe-area-inset-top)) + 104px);transform:none;align-items:flex-end}#act #bMore{order:-1}@media(min-width:601px){#act{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}}
+#engCard{cursor:pointer}#engName{display:block!important;font-size:12px;line-height:1.1;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}img.me{display:block;margin:0 auto;width:76px;height:76px;border-radius:14px;object-fit:cover}img.me.big{width:110px;height:110px;border-radius:20px;border:3px solid var(--ink)}@media(max-width:600px){img.me{width:56px;height:56px}}@media(max-height:500px){img.me{width:50px;height:50px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
@@ -609,7 +610,7 @@ let view='city',cur=null,tool=null,cat='build',undo=[];
 let hintT;
 function hint(t,ms=3200){const b=$('bub');b.textContent=t;b.classList.add('show');clearTimeout(hintT);if(ms)hintT=setTimeout(()=>b.classList.remove('show'),ms)}
 function hud(){$('mv').textContent=fmt(S.money);$('pv').textContent=fmt(S.pop);const k=stageIdx(),nx=STAGES[k+1];const cs=citySold();$('sv').textContent=S.name+': '+STAGES[k].n+(nx?` (${cs}/${nx.at} sold)`:'');$('sb').style.width=(nx?Math.min(100,(cs-STAGES[k].at)/(nx.at-STAGES[k].at)*100):100)+'%'}
-function engUI(){$('eng').style.display='';$('engPic').innerHTML=avatarSVG(AVATARS[ME.avatar??0],76);$('engName').textContent=''}
+function engUI(){$('eng').style.display='';$('engPic').innerHTML=ME.photo?`<img class="me" src="${ME.photo}" alt="">`:avatarSVG(AVATARS[ME.avatar??0],76);$('engName').textContent=ME.display||USER;$('engCard').onclick=settingsMenu;if(0)$('engName').textContent=''}
 function modal(html,bind){$('mc').innerHTML=html;$('modal').classList.add('show');bind&&bind($('mc'))}
 const closeModal=()=>$('modal').classList.remove('show');
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -1009,6 +1010,22 @@ async function enterCity(cid){const d=await DB.get(`cities/${cid}`);if(!d||!d.me
 function clearCity(){plotGroups.forEach(g=>{if(g)world.remove(g)});plotGroups.length=0;for(let q=walkers.length-1;q>=0;q--){world.remove(walkers[q].p);walkers.splice(q,1)}gifts.clear()}
 function leaveCity(silent){if(!silent)save();if(unsub)unsub();unsub=null;clearGhosts();if(hero.g){world.remove(hero.g);hero.g=null;hero.av=-1}hero.placed=false;hero.joy=null;CITY=null;CDATA=null;S=null;view='city';cur=null;closeModal();clearCity();$('eng').style.display='none';$('act').innerHTML='';$('tools').innerHTML='';$('tabs').innerHTML='';$('start').style.display='';worldMap()}
 
+
+// ================= player settings: tap your picture =================
+function settingsMenu(){
+  const pic=ME.photo?`<img class="me big" src="${ME.photo}" alt="">`:avatarSVG(AVATARS[ME.avatar??0],96);
+  modal(`<h2>Settings</h2><div style="text-align:center">${pic}<p style="margin:6px 0 0"><b>${esc(ME.display||USER)}</b><br><small>Username: ${esc(USER)}</small></p></div>
+  <div class="btns"><button class="btn go" id="sPh">Photo from gallery</button><button class="btn" id="sEn">Change engineer</button></div>
+  ${ME.photo?'<div class="btns"><button class="btn" id="sRm">Use engineer picture</button></div>':''}
+  <div class="btns"><button class="btn hot" id="sLo">Sign out</button><button class="btn" id="sCl">Close</button></div>
+  <input type="file" id="sFile" accept="image/*" style="display:none">`,()=>{
+    $('sCl').onclick=closeModal;
+    $('sEn').onclick=()=>pickAvatar(()=>{if(ME.photo){ME.photo=null;DB.set(`users/${USER}/photo`,null).catch(netErr)}engUI();save();closeModal()});
+    if(ME.photo)$('sRm').onclick=()=>{ME.photo=null;DB.set(`users/${USER}/photo`,null).catch(netErr);engUI();settingsMenu()};
+    $('sPh').onclick=()=>$('sFile').click();
+    $('sFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const url=await shrinkPhoto(f);ME.photo=url;await DB.set(`users/${USER}/photo`,url);engUI();settingsMenu();hint('Nice photo!')}catch(err){hint('That photo could not be used. Try another one')}};
+    $('sLo').onclick=()=>{save();forget();location.reload()}})}
+function shrinkPhoto(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const N=160,c=document.createElement('canvas');c.width=c.height=N;const m=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,N,N);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};img.onerror=()=>{URL.revokeObjectURL(u);no()};img.src=u})}
 
 // ================= world map: a path of levels, each level a new land =================
 const LEVELS=[{shape:'valley',kind:'Town'},{shape:'river',kind:'River town'},{shape:'lake',kind:'Lake town'},{shape:'island',kind:'Island'},{shape:'desert',kind:'Oasis'},{shape:'snow',kind:'Mountain city'}];
