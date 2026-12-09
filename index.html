@@ -151,6 +151,7 @@ const ITEMS={
   fridge:{name:'Fridge',cost:140,cat:'kitchen',kind:'furn'},
   counter:{name:'Counter and sink',cost:70,cat:'kitchen',kind:'furn'},
   dining:{name:'Dining table',cost:90,cat:'kitchen',kind:'furn'},
+  dining6:{name:'Dining table, 6 chairs',cost:180,cat:'kitchen',kind:'furn'},
   sofa:{name:'Sofa',cost:120,cat:'living',kind:'furn'},
   tv:{name:'TV',cost:100,cat:'living',kind:'furn'},
   coffee:{name:'Coffee table',cost:40,cat:'living',kind:'furn'},
@@ -364,9 +365,33 @@ const AVATARS=[
  {name:'Sara',skin:'#e0ac69',hair:'#111',long:true,hat:'#4cc3ff',shirt:'#b388ff'},
  {name:'Leo',skin:'#ffdbac',hair:'#e6be5a',long:false,hat:'#ffd23f',shirt:'#2e7d6b'},
  {name:'Amira',skin:'#a86b3c',hair:'#3b2314',long:true,hat:'#22a447',shirt:'#ffd23f',scarf:'#ff7eb6'},
- {name:'Yusuf',skin:'#c68e5a',hair:'#2b1a10',long:false,hat:'#ff6b35',shirt:'#1d3557',beard:true}
+ {name:'Yusuf',skin:'#c68e5a',hair:'#2b1a10',long:false,hat:'#ff6b35',shirt:'#1d3557',beard:true},
+ // everyday girls and boys (no hard hat)
+ {kid:1,skin:'#f1c27d',hair:'#6b3e1e',style:'pony',shirt:'#ff7eb6',pants:'#1d3557',bow:'#ffd23f'},
+ {kid:1,skin:'#8d5524',hair:'#111',style:'afro',shirt:'#ffd23f',pants:'#2e7d6b'},
+ {kid:1,skin:'#ffdbac',hair:'#e6be5a',style:'long',shirt:'#4cc3ff',pants:'#ffffff'},
+ {kid:1,skin:'#c68e5a',hair:'#2b1a10',style:'buns',shirt:'#b388ff',pants:'#1d3557'},
+ {kid:1,skin:'#5c3a1e',hair:'#111',style:'long',shirt:'#22a447',pants:'#ffd23f',glasses:1},
+ {kid:1,skin:'#e0ac69',hair:'#a0522d',style:'pony',shirt:'#ff6b35',pants:'#4c8dff'},
+ {kid:1,skin:'#ffdbac',hair:'#8b4513',style:'short',shirt:'#e63e5c',pants:'#1d3557'},
+ {kid:1,skin:'#8d5524',hair:'#111',style:'cap',cap:'#4c8dff',shirt:'#ffffff',pants:'#2d3e50'},
+ {kid:1,skin:'#f1c27d',hair:'#111',style:'spiky',shirt:'#22a447',pants:'#5a3a1c'},
+ {kid:1,skin:'#c68e5a',hair:'#2b1a10',style:'short',shirt:'#ffd23f',pants:'#1d3557',glasses:1},
+ {kid:1,skin:'#5c3a1e',hair:'#111',style:'afro',shirt:'#ff6b35',pants:'#2d3e50'},
+ {kid:1,skin:'#ffdbac',hair:'#e6be5a',style:'cap',cap:'#e63e5c',shirt:'#4cc3ff',pants:'#1d3557'}
 ];
-function avatarSVG(a,size=96){const s=a.skin,h=a.hair;
+function kidSVG(a,size){const s=a.skin,h=a.hair,st=a.style;
+ return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="49" fill="#d9f7c9"/>
+ ${st==='afro'?`<circle cx="50" cy="38" r="31" fill="${h}"/>`:''}${st==='long'?`<path d="M24 42 Q20 78 34 80 L66 80 Q80 78 76 42Z" fill="${h}"/>`:''}${st==='pony'?`<ellipse cx="77" cy="44" rx="8" ry="15" fill="${h}"/>`:''}${st==='buns'?`<circle cx="30" cy="22" r="10" fill="${h}"/><circle cx="70" cy="22" r="10" fill="${h}"/>`:''}
+ <path d="M16 100 Q18 74 50 72 Q82 74 84 100Z" fill="${a.shirt}"/><path d="M42 72 Q50 79 58 72" stroke="#fff" stroke-width="3" fill="none"/>
+ <rect x="43" y="58" width="14" height="14" rx="5" fill="${s}"/><ellipse cx="50" cy="46" rx="21" ry="23" fill="${s}"/>
+ ${st==='spiky'?`<path d="M28 42 L30 24 L37 30 L41 18 L48 27 L53 16 L58 27 L64 19 L66 30 L72 26 L72 42 Q64 32 50 32 Q36 32 28 42Z" fill="${h}"/>`:`<path d="M28 44 Q26 20 50 20 Q74 20 72 44 Q66 31 50 30 Q36 31 28 44Z" fill="${h}"/>`}
+ ${st==='cap'?`<path d="M28 36 Q29 17 50 17 Q71 17 72 36Z" fill="${a.cap}" stroke="#1d3557" stroke-width="2"/><rect x="48" y="31" width="34" height="7" rx="3.5" fill="${a.cap}" stroke="#1d3557" stroke-width="2"/>`:''}
+ ${a.bow?`<path d="M64 24 L74 18 L74 30Z M64 24 L56 18 L56 30Z" fill="${a.bow}" stroke="#1d3557" stroke-width="1.5"/>`:''}
+ <circle cx="42" cy="47" r="3" fill="#1d3557"/><circle cx="58" cy="47" r="3" fill="#1d3557"/><circle cx="43" cy="46" r="1" fill="#fff"/><circle cx="59" cy="46" r="1" fill="#fff"/>
+ ${a.glasses?`<circle cx="42" cy="47" r="7" stroke="#1d3557" stroke-width="2" fill="none"/><circle cx="58" cy="47" r="7" stroke="#1d3557" stroke-width="2" fill="none"/><path d="M49 47 L51 47" stroke="#1d3557" stroke-width="2"/>`:''}
+ <path d="M42 57 Q50 63 58 57" stroke="#1d3557" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="35" cy="55" r="3.5" fill="#ff7e7e" opacity=".45"/><circle cx="65" cy="55" r="3.5" fill="#ff7e7e" opacity=".45"/></svg>`}
+function avatarSVG(a,size=96){if(a.kid)return kidSVG(a,size);const s=a.skin,h=a.hair;
  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="49" fill="#bfeaff"/>
  <path d="M14 100 Q16 72 50 70 Q84 72 86 100Z" fill="${a.shirt}"/><path d="M40 70 L50 84 L60 70Z" fill="#fff"/><rect x="30" y="80" width="10" height="4" rx="2" fill="#ffd23f"/><rect x="60" y="80" width="10" height="4" rx="2" fill="#ffd23f"/>
  ${a.long?`<path d="M24 44 Q22 74 34 76 L66 76 Q78 74 76 44Z" fill="${h}"/>`:''}${a.scarf?`<path d="M26 42 Q24 78 38 80 L62 80 Q76 78 74 42Z" fill="${a.scarf}"/>`:''}
@@ -588,6 +613,9 @@ function furn(t){const g=new THREE.Group();const C=CS*.92;
   case 'fridge':B(g,mat('#d8dde2',{m:.4,r:.35}),0,0,-.3,.8,1.85,.7);B(g,'#9aa2aa',.3,.9,.06,.03,.6,.03);B(g,'#9aa2aa',0,1.25,.06,.8,.02,.02);break;
   case 'counter':B(g,'#ffffff',0,0,-.32,C,.85,.62);B(g,'#5a6470',0,.85,-.32,C+.02,.05,.66);B(g,'#c0c6cc',-.25,.88,-.35,.45,.03,.35);g.add(mk(G.cyl,'#c0c6cc',-.25,1.0,-.58,.04,.25,.04));B(g,'#dfe4ea',0,.1,-.005,C-.05,.6,.02);break;
   case 'dining':B(g,'#9a6a3c',0,.74,0,1.2,.05,.8);[[-.5,-.32],[.5,-.32],[-.5,.32],[.5,.32]].forEach(([x,z])=>B(g,'#5a3a1c',x,0,z,.06,.74,.06));[[-.3,-.6,0],[.3,-.6,0],[-.3,.6,1],[.3,.6,1]].forEach(([x,z,f])=>{B(g,'#c8945a',x,.45,z,.36,.05,.36);B(g,'#c8945a',x,.45,z+(f?.17:-.17),.36,.45,.04);B(g,'#5a3a1c',x,0,z,.04,.45,.04)});break;
+  case 'dining6':{B(g,'#7a5230',0,.74,0,2.1,.06,1.0);[[-.95,-.42],[.95,-.42],[-.95,.42],[.95,.42]].forEach(([x,z])=>B(g,'#4a3020',x,0,z,.07,.74,.07));
+    const ch=(x,z,ry)=>{const c=new THREE.Group();B(c,'#c8945a',0,.45,0,.42,.05,.42);B(c,'#c8945a',0,.45,-.19,.42,.5,.04);[[-.18,-.18],[.18,-.18],[-.18,.18],[.18,.18]].forEach(([a,b])=>B(c,'#5a3a1c',a,0,b,.04,.45,.04));c.position.set(x,0,z);c.rotation.y=ry;g.add(c)};
+    [-.6,.6].forEach(x=>{ch(x,-.75,0);ch(x,.75,Math.PI)});ch(-1.35,0,-Math.PI/2);ch(1.35,0,Math.PI/2);break}
   case 'sofa':B(g,'#2e7d6b',0,0,0,C,.42,.8);B(g,'#2e7d6b',0,.42,-.32,C,.45,.18);B(g,'#276b5c',-C/2+.1,.42,0,.2,.22,.8);B(g,'#276b5c',C/2-.1,.42,0,.2,.22,.8);B(g,'#ffd23f',-.3,.45,-.15,.3,.3,.1);break;
   case 'tv':B(g,'#5a3a1c',0,0,-.4,1.3,.45,.4);B(g,'#111',0,.5,-.42,1.15,.68,.05);B(g,'#1d3557',0,.53,-.395,1.08,.62,.01,false);break;
   case 'coffee':B(g,'#9a6a3c',0,.38,0,.9,.05,.55);[[-.4,-.22],[.4,-.22],[-.4,.22],[.4,.22]].forEach(([x,z])=>B(g,'#5a3a1c',x,0,z,.05,.38,.05));B(g,'#ff6b35',.2,.43,0,.15,.1,.15);break;
@@ -827,14 +855,18 @@ function loop(){const dt=Math.min(clock.getDelta(),.05);
 // ================= builder characters: you walk around and build the houses yourself =================
 function makeBuilder(av){const a=AVATARS[av]||AVATARS[0],g=new THREE.Group(),body=new THREE.Group();g.add(body);
   const legL=new THREE.Group(),legR=new THREE.Group(),armL=new THREE.Group(),armR=new THREE.Group();
-  legL.position.set(-.13,.62,0);legR.position.set(.13,.62,0);[legL,legR].forEach(l=>{l.add(mk(G.cyl,'#2d3e50',0,-.3,0,.18,.6,.18));l.add(mk(G.box,'#3b2a1e',0,-.6,.05,.2,.1,.3));body.add(l)});
-  body.add(mk(G.cyl,a.shirt,0,.92,0,.5,.62,.36));B(body,'#ffd23f',0,.86,.185,.5,.06,.02,false);B(body,'#ffd23f',0,1.06,.185,.5,.06,.02,false);
+  legL.position.set(-.13,.62,0);legR.position.set(.13,.62,0);[legL,legR].forEach(l=>{l.add(mk(G.cyl,a.pants||'#2d3e50',0,-.3,0,.18,.6,.18));l.add(mk(G.box,'#3b2a1e',0,-.6,.05,.2,.1,.3));body.add(l)});
+  body.add(mk(G.cyl,a.shirt,0,.92,0,.5,.62,.36));if(!a.kid)B(body,'#ffd23f',0,.86,.185,.5,.06,.02,false);if(!a.kid)B(body,'#ffd23f',0,1.06,.185,.5,.06,.02,false);
   armL.position.set(-.33,1.18,0);armR.position.set(.33,1.18,0);[armL,armR].forEach(r=>{r.add(mk(G.cyl,a.shirt,0,-.2,0,.15,.42,.15));r.add(mk(G.ball,a.skin,0,-.45,0,.15,.15,.15));body.add(r)});
   const hammer=new THREE.Group();hammer.add(mk(G.cyl,'#8b5a2b',0,-.05,.18,.05,.42,.05));hammer.add(mk(G.box,'#8a96a8',0,.16,.18,.22,.1,.1));hammer.position.set(0,-.45,0);hammer.rotation.x=Math.PI/2;armR.add(hammer);
   body.add(mk(G.ball,a.skin,0,1.48,0,.42,.44,.42));
   body.add(mk(G.ball,'#1d1d1d',-.08,1.5,.2,.05,.06,.03));body.add(mk(G.ball,'#1d1d1d',.08,1.5,.2,.05,.06,.03));
   if(a.long)body.add(mk(G.ball,a.hair,0,1.4,-.12,.44,.5,.3));if(a.beard)body.add(mk(G.ball,a.hair,0,1.36,.12,.3,.18,.2));if(a.scarf)body.add(mk(G.ball,a.scarf,0,1.42,-.02,.48,.42,.46));
-  const hat=mk(new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),a.hat,0,1.6,0,.5,.42,.5);body.add(hat);body.add(mk(G.cyl,a.hat,0,1.6,.06,.56,.03,.6));
+  if(a.kid){const st=a.style,hh=a.hair;const top=mk(new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),hh,0,1.52,-.02,.45,.42,.45);body.add(top);
+    if(st==='long')body.add(mk(G.ball,hh,0,1.36,-.14,.46,.62,.3));if(st==='pony')body.add(mk(G.ball,hh,0,1.45,-.3,.2,.34,.2));
+    if(st==='buns'){body.add(mk(G.ball,hh,-.2,1.78,0,.2,.2,.2));body.add(mk(G.ball,hh,.2,1.78,0,.2,.2,.2))}if(st==='afro')body.add(mk(G.ball,hh,0,1.58,-.03,.62,.56,.6));
+    if(st==='cap'){body.add(mk(new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),a.cap,0,1.6,0,.47,.36,.47));body.add(mk(G.box,a.cap,0,1.62,.24,.32,.03,.24))}}
+  else{const hat=mk(new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),a.hat,0,1.6,0,.5,.42,.5);body.add(hat);body.add(mk(G.cyl,a.hat,0,1.6,.06,.56,.03,.6))}
   const ring=mk(new THREE.RingGeometry(.42,.56,24),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.9}),0,.03,0,1,1,1,false);ring.rotation.x=-Math.PI/2;ring.visible=false;g.add(ring);
   g.userData={body,legL,legR,armL,armR,ring,phase:0};g.scale.setScalar(1.4);return g}
 function animBuilder(g,dt,walking,hammering){const u=g.userData;u.phase+=dt*(walking?11:hammering?14:2);
@@ -942,7 +974,7 @@ async function buyPlot(Pl){const price=plotPrice();
 function menu(){
   modal(`<h2>${esc(S.name)}</h2><p>Player: ${esc(ME.display)}. Mode: ${S.mode==='easy'?'Easy (ready room sets)':'Architect (every item yourself)'}</p>
   <div class="btns"><button class="btn go" id="mi">Messages${inbox().length+myNotes().length?' ('+(inbox().length+myNotes().length)+')':''}</button><button class="btn go" id="mc2">Community</button></div>
-  <div class="btns"><button class="btn" id="me">Change engineer</button><button class="btn" id="mm">Switch to ${S.mode==='easy'?'Architect':'Easy'} mode</button></div>
+  <div class="btns"><button class="btn" id="me">Change character</button><button class="btn" id="mm">Switch to ${S.mode==='easy'?'Architect':'Easy'} mode</button></div>
   <div class="btns"><button class="btn" id="mw">World map</button><button class="btn" id="lo">Log out</button><button class="btn" id="cl">Close</button></div>`,()=>{
     $('cl').onclick=closeModal;$('mi').onclick=showInbox;$('mc2').onclick=communityMenu;$('me').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
     $('mm').onclick=()=>{S.mode=S.mode==='easy'?'architect':'easy';save();closeModal();hint('Mode changed')};
@@ -1013,19 +1045,12 @@ function leaveCity(silent){if(!silent)save();if(unsub)unsub();unsub=null;clearGh
 
 // ================= player settings: tap your picture =================
 function settingsMenu(){
-  const pic=ME.photo?`<img class="me big" src="${ME.photo}" alt="">`:avatarSVG(AVATARS[ME.avatar??0],96);
-  modal(`<h2>Settings</h2><div style="text-align:center">${pic}<p style="margin:6px 0 0"><b>${esc(ME.display||USER)}</b><br><small>Username: ${esc(USER)}</small></p></div>
-  <div class="btns"><button class="btn go" id="sPh">Photo from gallery</button><button class="btn" id="sEn">Change engineer</button></div>
-  ${ME.photo?'<div class="btns"><button class="btn" id="sRm">Use engineer picture</button></div>':''}
-  <div class="btns"><button class="btn hot" id="sLo">Sign out</button><button class="btn" id="sCl">Close</button></div>
-  <input type="file" id="sFile" accept="image/*" style="display:none">`,()=>{
+  modal(`<h2>Settings</h2><div style="text-align:center">${avatarSVG(AVATARS[ME.avatar??0],96)}<p style="margin:6px 0 0"><b>${esc(ME.display||USER)}</b><br><small>Username: ${esc(USER)}</small></p></div>
+  <div class="btns"><button class="btn go" id="sEn">Change character</button></div>
+  <div class="btns"><button class="btn hot" id="sLo">Sign out</button><button class="btn" id="sCl">Close</button></div>`,()=>{
     $('sCl').onclick=closeModal;
-    $('sEn').onclick=()=>pickAvatar(()=>{if(ME.photo){ME.photo=null;DB.set(`users/${USER}/photo`,null).catch(netErr)}engUI();save();closeModal()});
-    if(ME.photo)$('sRm').onclick=()=>{ME.photo=null;DB.set(`users/${USER}/photo`,null).catch(netErr);engUI();settingsMenu()};
-    $('sPh').onclick=()=>$('sFile').click();
-    $('sFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const url=await shrinkPhoto(f);ME.photo=url;await DB.set(`users/${USER}/photo`,url);engUI();settingsMenu();hint('Nice photo!')}catch(err){hint('That photo could not be used. Try another one')}};
+    $('sEn').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
     $('sLo').onclick=()=>{save();forget();location.reload()}})}
-function shrinkPhoto(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const N=160,c=document.createElement('canvas');c.width=c.height=N;const m=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,N,N);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};img.onerror=()=>{URL.revokeObjectURL(u);no()};img.src=u})}
 
 // ================= world map: a path of levels, each level a new land =================
 const LEVELS=[{shape:'valley',kind:'Town'},{shape:'river',kind:'River town'},{shape:'lake',kind:'Lake town'},{shape:'island',kind:'Island'},{shape:'desert',kind:'Oasis'},{shape:'snow',kind:'Mountain city'}];
@@ -1121,7 +1146,7 @@ function newPlayer(msg=''){
     USER=k;ME=rec;remember(k,rt);afterLogin()};
 }
 function pickAvatar(done){let sel=ME.avatar??0;
-  const html=`<h2>Choose your engineer</h2><p>Your engineer walks around your city and builds your houses.</p><div class="avs">${AVATARS.map((a,i)=>`<button class="av ${i===sel?'on':''}" data-i="${i}">${avatarSVG(a,72)}</button>`).join('')}</div><div class="btns"><button class="btn go" id="avok">This one!</button></div>`;
+  const html=`<h2>Choose your character</h2><p>Your character walks around your city and builds your houses.</p><div class="avs">${AVATARS.map((a,i)=>`<button class="av ${i===sel?'on':''}" data-i="${i}">${avatarSVG(a,72)}</button>`).join('')}</div><div class="btns"><button class="btn go" id="avok">This one!</button></div>`;
   const bind=el=>{el.querySelectorAll('.av').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;el.querySelectorAll('.av').forEach(x=>x.classList.toggle('on',x===b))});$('avok').onclick=()=>{ME.avatar=sel;saveAcc();if(S)heroLook();done()}};
   if($('start').style.display!=='none')$('startBody').innerHTML=html,bind($('startBody'));else modal(html,bind)}
 // bring a valley from the old version on this phone into the new world as a city
