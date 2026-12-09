@@ -175,6 +175,8 @@ const ROOMTYPES={bathroom:{name:'Bathroom',bonus:300,has:['toilet','shower','bat
 const ROOF={tiles:{name:'Red tile roof',cost:600},slate:{name:'Grey slate roof',cost:700,unlock:1},flat:{name:'Flat modern roof',cost:450}};
 const FACADE={plaster:{name:'White plaster',cost:0,col:'#f4efe6'},yellow:{name:'Sunny yellow',cost:150,col:'#f6d77a'},brick:{name:'Red brick',cost:400},stone:{name:'Natural stone',cost:600,unlock:1}};
 const SHELL_VALUE=2500;
+const FD={1:{name:'Normal front door',cost:0,keys:['h:3:8']},2:{name:'Double door',cost:80,keys:['h:3:8','h:4:8']},3:{name:'Big gate (shop or mall)',cost:150,keys:['h:2:8','h:3:8','h:4:8']}};
+const fdKeys=Lv=>FD[Lv.fd||1].keys, isFD=(Lv,L,k)=>L===0&&fdKeys(Lv).includes(k);
 const STAGES=[{n:'Empty land',at:0},{n:'Hamlet',at:2,gift:'well'},{n:'Village',at:5,gift:'school and market'},{n:'Town',at:9,gift:'hospital'},{n:'City',at:14,gift:'city tower'}];
 const FAMILIES=['Okafor','Mensah','Garcia','Haddad','Nguyen','Smith','Diallo','Rossi','Kamau','Silva','Ali','Kim','Mba','Ndong','Lopez','Brown'];
 const START_PLOT=[1,2];
@@ -512,12 +514,17 @@ function renderLevel(house,Pl,Lv,L,cut){
   if(cut){const lm=new THREE.LineBasicMaterial({color:'#1d3557',transparent:true,opacity:.25});const pts=[];for(let k=0;k<=H;k++){pts.push(k*CS,.17,0,k*CS,.17,H*CS,0,.17,k*CS,H*CS,.17,k*CS)}const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const l=new THREE.LineSegments(lg,lm);l.userData.own=true;house.add(l)}
   const outer=MT[Pl.facade]||MT.plaster;
   EDGES.forEach(key=>{const t=edgeType(Lv,key);if(!t)return;const [d,a,b]=key.split(':'),A=+a,Bb=+b,shell=isShellEdge(d,A,Bb);
+    if(L===0&&(Lv.fd||1)>1&&isFD(Lv,L,key)&&t==='door'){const ks=fdKeys(Lv);if(key!==ks[0])return;const n=ks.length,x0=+ks[0].split(':')[1],w=n*CS,seg=new THREE.Group();seg.position.set((x0+n/2)*CS,.12,H*CS);
+      const dh=n===3?2.3:2.1;if(!cut)B(seg,outer,0,dh,0,w,WALL_H-dh,WT);B(seg,MT.frame,-w/2+.05,0,0,.1,Math.min(dh,wh+.3),WT+.06);B(seg,MT.frame,w/2-.05,0,0,.1,Math.min(dh,wh+.3),WT+.06);
+      if(n===2){[-1,1].forEach(sd=>{const lf=B(seg,MT.door,sd*w/4,0,0,w/2-.1,cut?.9:dh-.02,.06);if(cut){lf.rotation.y=sd*.7;lf.position.z=.3}else B(seg,mat('#e6c35a',{m:.8,r:.3}),sd*.12,1,.06,.06,.2,.06)})}
+      else{for(let q=0;q<3;q++){const px=-w/2+CS*(q+.5);if(q!==1||!cut)B(seg,MT.glass,px,0,0,CS-.12,cut?.9:dh-.04,.05,false);B(seg,MT.frame,px+CS/2,0,0,.06,Math.min(dh,wh+.3),WT+.04)}if(!cut)B(seg,MT.frame,0,dh-.08,0,w,.08,WT+.06)}
+      if(cut){seg.userData.pick={type:'edge',key:'h:3:8'};B(seg,MT.pk,0,0,0,w,1.1,.6,false);if(tool==='door'||tool==='window')B(seg,MT.hl,0,.05,0,w-.24,.16,WT+.22,false)}house.add(seg);return}
     const seg=new THREE.Group();if(d==='h')seg.position.set((A+.5)*CS,.12,Bb*CS);else{seg.position.set(A*CS,.12,(Bb+.5)*CS);seg.rotation.y=Math.PI/2}
-    const m=shell?outer:MT.inner;if(!MT.hl){MT.hl=new THREE.MeshBasicMaterial({color:'#7ed957',transparent:true,opacity:.85});MT.hlD=new THREE.MeshBasicMaterial({color:'#1d3557',transparent:true,opacity:.55});MT.hlS=new THREE.MeshBasicMaterial({color:'#ff6b35'})}
+    const m=shell?outer:MT.inner;if(!MT.hl){MT.pk=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});MT.hl=new THREE.MeshBasicMaterial({color:'#7ed957',transparent:true,opacity:.85});MT.hlD=new THREE.MeshBasicMaterial({color:'#1d3557',transparent:true,opacity:.55});MT.hlS=new THREE.MeshBasicMaterial({color:'#ff6b35'})}
     if(t==='wall')B(seg,m,0,0,0,CS+WT,wh,WT);
     else if(t==='door'){const dh=2.1;if(!cut)B(seg,m,0,dh,0,CS,WALL_H-dh,WT);B(seg,MT.frame,-.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);B(seg,MT.frame,.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);const dp=B(seg,MT.door,0,0,0,.96,cut?.9:dh-.02,.06);if(cut){dp.rotation.y=-.9;dp.position.x=-.35;dp.position.z=.32}else B(seg,mat('#e6c35a',{m:.8,r:.3}),.36,1,.06,.06,.06,.06)}
     else if(t==='window'){const sill=.9,top=2.15;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);B(seg,MT.glass,0,sill,0,CS-.1,top-sill,.04,false);B(seg,MT.frame,0,sill,0,CS,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,CS,.06,WT+.06);B(seg,MT.frame,0,sill,0,.05,top-sill,WT+.02)}else B(seg,MT.frame,0,sill,0,CS,.06,WT+.06)}
-    if(cut){seg.userData.pick={type:'edge',key};if((tool==='door'||tool==='window')&&!(L===0&&key==='h:3:8'))B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
+    if(cut){seg.userData.pick={type:'edge',key};if(t!=='wall')B(seg,MT.pk,0,0,0,CS-.1,1.1,.6,false);if(tool==='door'||tool==='window')B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
   if(cut&&tool==='wall'){for(let x=0;x<=H;x++)for(let z=0;z<=H;z++){const st=wallStart&&wallStart[0]===x&&wallStart[1]===z;B(house,st?MT.hlS:MT.hlD,x*CS,.12,z*CS,st?.45:.28,st?.5:.12,st?.45:.28,false)}}
   Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5)*CS,z=((k/H|0)+.5)*CS;const o=furn(v.t);o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const sc=v.s||1;o.scale.set(sc,1+(sc-1)*.5,sc);if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
 }
@@ -565,7 +572,7 @@ function levelRooms(Lv){const seen=new Uint8Array(H*H),rooms=[];
     while(st.length){const c=st.pop(),i=c%H,j=c/H|0;size++;if(Lv.f[c])has.add(Lv.f[c].t);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=H||nj>=H)return;const n=nj*H+ni;if(!seen[n]&&!blocked(i,j,ni,nj)){seen[n]=1;st.push(n)}})}
     let type=null;for(const [id,rt] of Object.entries(ROOMTYPES))if(rt.has.some(h=>has.has(h))){type=id;break}
     rooms.push({size,type})}return rooms}
-function spentOn(Pl){let s=0;Pl.lv.forEach((Lv,L)=>{s+=(Lv.wr||0)*WALL_RUN;Object.entries(Lv.e).forEach(([k,v])=>{if(L===0&&k==='h:3:8'&&v==='door')return;s+=ITEMS[v].cost});Object.values(Lv.f).forEach(v=>s+=ITEMS[v.t].cost);Object.values(Lv.fl).forEach(v=>s+=ITEMS[v].cost)});
+function spentOn(Pl){let s=0;Pl.lv.forEach((Lv,L)=>{s+=(Lv.wr||0)*WALL_RUN;Object.entries(Lv.e).forEach(([k,v])=>{if(isFD(Lv,L,k)&&v==='door')return;s+=ITEMS[v].cost});if(L===0)s+=FD[Lv.fd||1].cost;Object.values(Lv.f).forEach(v=>s+=ITEMS[v.t].cost);Object.values(Lv.fl).forEach(v=>s+=ITEMS[v].cost)});
   Object.values(Pl.g).forEach(v=>s+=ITEMS[v.t].cost);s+=(Pl.lv.length-1)*FLOOR_COST+(Pl.parking?PARKING_COST:0)+(Pl.roof?ROOF[Pl.roof].cost:0)+FACADE[Pl.facade].cost+FENCES[Pl.fence||'none'].cost;return s}
 function analyse(Pl){
   let trees=0,flowers=0,pool=0,car=0;Object.values(Pl.g).forEach(v=>{if(v.t==='tree'||v.t==='bush')trees++;if(v.t==='flowers')flowers++;if(v.t==='pool')pool++;if(v.t==='car')car++});
@@ -640,9 +647,11 @@ let hintT;
 function hint(t,ms=3200){const b=$('bub');b.textContent=t;b.classList.add('show');clearTimeout(hintT);if(ms)hintT=setTimeout(()=>b.classList.remove('show'),ms)}
 function hud(){$('mv').textContent=fmt(S.money);$('pv').textContent=fmt(S.pop);const k=stageIdx(),nx=STAGES[k+1];const cs=citySold();$('sv').textContent=S.name+': '+STAGES[k].n+(nx?` (${cs}/${nx.at} sold)`:'');$('sb').style.width=(nx?Math.min(100,(cs-STAGES[k].at)/(nx.at-STAGES[k].at)*100):100)+'%'}
 function engUI(){$('eng').style.display='';$('engPic').innerHTML=ME.photo?`<img class="me" src="${ME.photo}" alt="">`:avatarSVG(AVATARS[ME.avatar??0],76);$('engName').textContent=ME.display||USER;$('engCard').onclick=settingsMenu;if(0)$('engName').textContent=''}
-function modal(html,bind){$('mc').innerHTML=html;$('modal').classList.add('show');bind&&bind($('mc'))}
+let modalAt=0;function modal(html,bind){modalAt=performance.now();$('mc').innerHTML=html;$('modal').classList.add('show');bind&&bind($('mc'))}
 const closeModal=()=>$('modal').classList.remove('show');
-$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&performance.now()-modalAt>600)closeModal()});
+// a tap on the 3D scene can open a box under the finger; ignore the click that the same tap makes on the new buttons
+$('modal').addEventListener('click',e=>{if(performance.now()-modalAt<450){e.stopPropagation();e.preventDefault()}},true);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // tool icons: tiny 3D renders of each item
@@ -710,7 +719,7 @@ function nearEdge(hx,hz){const vx=Math.round(hx),hzR=Math.round(hz);const dv=Mat
 function itemPopup(target){
   const Lv=LV();let name,refund,canTurn=false;
   if(target.type==='furn'){const o=Lv.f[target.k];if(o.t==='stairs')return hint('The stairs connect the floors, so they stay');name=ITEMS[o.t].name;refund=ITEMS[o.t].cost;canTurn=true}
-  else if(target.type==='edge'){const v=Lv.e[target.key];name=ITEMS[v].name;refund=v==='wall'?((Lv.wr||0)>0?WALL_RUN:0):(cl===0&&target.key==='h:3:8')?0:ITEMS[v].cost;if(target.key==='h:3:8'&&cl===0)return hint('The front door stays. You can add more doors')}
+  else if(target.type==='edge'){const v=Lv.e[target.key];name=ITEMS[v].name;refund=v==='wall'?((Lv.wr||0)>0?WALL_RUN:0):(cl===0&&target.key==='h:3:8')?0:ITEMS[v].cost;if(cl===0&&isFD(Lv,0,target.key))return frontDoorMenu()}
   else {const o=cur.g[target.k];name=ITEMS[o.t].name;refund=ITEMS[o.t].cost}
   const shell=target.type==='edge'&&isShellEdge(...(([d,a,b])=>[d,+a,+b])(target.key.split(':')));
   const SZ=[.6,.75,.9,1,1.15,1.3,1.5,1.75,2],sizeRow=canTurn?`<p style="margin:10px 0 4px">Size: <b id="pSv">${Math.round((Lv.f[target.k].s||1)*100)}%</b></p><div class="btns"><button class="btn" id="pS0">Smaller</button><button class="btn" id="pS1">Bigger</button></div>`:'';
@@ -722,6 +731,11 @@ function itemPopup(target){
     $('pR').onclick=()=>{snap();if(target.type==='edge'&&Lv.e[target.key]==='wall'){const r=removeWall(Lv,target.key);closeModal();changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got $'+fmt(refund)+' back':''))};
   });
 }
+function frontDoorMenu(){const Lv=cur.lv[0],now=Lv.fd||1;
+  modal(`<h2>Front door</h2><p>Keep it, or make the entrance bigger. A big gate is good for a shop or a mall.</p><div class="btns" style="flex-direction:column">${[1,2,3].map(n=>`<button class="btn ${n===now?'go':''}" data-fd="${n}">${FD[n].name}<br><small>${n===now?'You have this':FD[n].cost?'$'+FD[n].cost:'Free'}</small></button>`).join('')}</div><div class="btns"><button class="btn" id="fdC">Close</button></div>`,el=>{
+    $('fdC').onclick=closeModal;el.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{const n=+b.dataset.fd;if(n===now)return closeModal();
+      const nk=FD[n].keys,old=fdKeys(Lv);let refund=FD[now].cost;nk.forEach(k=>{if(!old.includes(k)&&Lv.e[k]&&Lv.e[k]!=='wall')refund+=ITEMS[Lv.e[k]].cost});
+      const c=FD[n].cost-refund;if(c>0&&!pay(c))return;snap();S.money-=c;old.forEach(k=>delete Lv.e[k]);nk.forEach(k=>Lv.e[k]='door');if(n===1)delete Lv.fd;else Lv.fd=n;closeModal();changed();hint(FD[n].name+' ready')})})}
 function wallRun(Lv,key){const [d,a,b]=key.split(':'),A=+a,Bb=+b,out=[key];
   if(d==='h'){for(let x=A-1;x>=0&&Lv.e['h:'+x+':'+Bb]==='wall';x--)out.push('h:'+x+':'+Bb);for(let x=A+1;x<H&&Lv.e['h:'+x+':'+Bb]==='wall';x++)out.push('h:'+x+':'+Bb)}
   else{for(let z=Bb-1;z>=0&&Lv.e['v:'+A+':'+z]==='wall';z--)out.push('v:'+A+':'+z);for(let z=Bb+1;z<H&&Lv.e['v:'+A+':'+z]==='wall';z++)out.push('v:'+A+':'+z)}return out}
@@ -750,7 +764,7 @@ function placeAt(lx,lz){buildSpot=[lx,lz];
   const ne=nearEdge(hx,hz),edgeHit=ne.d<.24&&Lv.e[ne.key];
   // tapping something that is already there opens the turn/remove choice
   if(!t||(kind==='furn'||kind==='kit')&&Lv.f[ck]||(kind==='erase')){
-    if(edgeHit&&(!t||kind==='erase')){if(kind==='erase'){if(cl===0&&ne.key==='h:3:8')return hint('The front door stays');snap();if(Lv.e[ne.key]==='wall'){const r=removeWall(Lv,ne.key);changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=ITEMS[Lv.e[ne.key]].cost;delete Lv.e[ne.key];return changed()}return itemPopup({type:'edge',key:ne.key})}
+    if(edgeHit&&(!t||kind==='erase')){if(kind==='erase'){if(cl===0&&isFD(Lv,0,ne.key))return frontDoorMenu();snap();if(Lv.e[ne.key]==='wall'){const r=removeWall(Lv,ne.key);changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=ITEMS[Lv.e[ne.key]].cost;delete Lv.e[ne.key];return changed()}return itemPopup({type:'edge',key:ne.key})}
     if(Lv.f[ck]){if(kind==='erase'){if(Lv.f[ck].t==='stairs')return hint('The stairs stay');snap();S.money+=ITEMS[Lv.f[ck].t].cost;delete Lv.f[ck];return changed()}return itemPopup({type:'furn',k:ck})}
     if(kind==='erase'&&Lv.fl[ck]){snap();S.money+=ITEMS[Lv.fl[ck]].cost;delete Lv.fl[ck];return changed()}
     if(!t)return hint('Pick something from the tray below first');return}
@@ -760,7 +774,7 @@ function placeAt(lx,lz){buildSpot=[lx,lz];
     if(ne.d>.4)return hint('Tap closer to a grid line');const key=ne.key,curT=edgeType(Lv,key);const [dd,a,b]=key.split(':'),shell=isShellEdge(dd,+a,+b);
     if(t==='wall'){if(curT){if(Lv.e[key])return itemPopup({type:'edge',key});return hint('This is an outside wall already')}if(!pay(it.cost))return;snap();S.money-=it.cost;Lv.e[key]='wall';return changed()}
     if(!curT)return hint(`Build a wall first, then make it a ${it.name.toLowerCase()}`);if(curT===t)return itemPopup({type:'edge',key});
-    if(cl===0&&key==='h:3:8')return hint('This is the front door');
+    if(cl===0&&isFD(Lv,0,key))return frontDoorMenu();
     const refund=Lv.e[key]?ITEMS[Lv.e[key]].cost:0;if(!pay(it.cost-refund))return;snap();S.money+=refund-it.cost;Lv.e[key]=t;return changed()}
   if(kind==='floor'){const old=Lv.fl[ck];if(old===t)return;const refund=old?ITEMS[old].cost:0;if(!pay(it.cost-refund))return;snap();S.money+=refund-it.cost;Lv.fl[ck]=t;return changed()}
   if(kind==='furn'){if(!pay(it.cost))return;snap();S.money-=it.cost;Lv.f[ck]={t,r:0};return changed()}
@@ -831,7 +845,7 @@ canvas.addEventListener('pointercancel',()=>{pointers=Math.max(0,pointers-1);dow
 function pickTap(){const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg)return false;
   const it=tool&&ITEMS[tool],kind=tool?(KITS[tool]?'kit':it.kind):null;
   for(const h of ray.intersectObject(pg,true)){let o=h.object,pk=null;while(o&&o!==pg){if(o.userData.pick){pk=o.userData.pick;break}o=o.parent}if(!pk)continue;
-    if(pk.type==='edge'){const [d,a,b]=pk.key.split(':'),A=+a,Bb=+b,ex=d==='h'?(HO+A+.5)*CS:(HO+A)*CS,ez=d==='h'?(HO+Bb)*CS:(HO+Bb+.5)*CS;
+    if(pk.type==='edge'){const [d,a,b]=pk.key.split(':'),A=+a,Bb=+b,ex=d==='h'?(HO+A+.5)*CS:(HO+A-(A===H?.02:0))*CS,ez=d==='h'?(HO+Bb-(Bb===H?.02:0))*CS:(HO+Bb+.5)*CS;
       if(tool==='door'||tool==='window'){placeAt(ex,ez);return true}
       if(tool&&kind!=='erase')return false;if(!LV().e[pk.key])return false;if(kind==='erase'){placeAt(ex,ez);return true}itemPopup(pk);return true}
     if(pk.type==='furn'&&!LV().f[pk.k])return false;if(pk.type==='garden'&&!cur.g[pk.k])return false;
