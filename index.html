@@ -1123,7 +1123,7 @@ const fx=[];
 function stepFX(dt){for(let q=fx.length-1;q>=0;q--){const f=fx[q];f.t+=dt;f.m.position.x+=f.vx*dt;f.m.position.z+=f.vz*dt;f.m.position.y+=f.vy*dt;f.vy-=3*dt;f.m.scale.multiplyScalar(1+dt*1.5);f.m.material.opacity=Math.max(0,.95-f.t*1.8);if(f.t>.55){world.remove(f.m);f.m.material.dispose();fx.splice(q,1)}}}
 function stepHero(dt){if(!hero.g||!S)return;let walking=false;
   if(hero.joy&&(hero.joy.x||hero.joy.y)){standUp();hero.tx=null;hero.onArrive=null;const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
-    const sp=view==='build'?4.4:13,dx=(r.x*hero.joy.x-f.x*hero.joy.y)*sp*dt,dz=(r.z*hero.joy.x-f.z*hero.joy.y)*sp*dt;let nx=hero.x+dx,nz=hero.z+dz;
+    const sp=view==='build'?4.4:13,dx=(r.x*hero.joy.x-f.x*hero.joy.y)*sp*dt,dz=(r.z*hero.joy.x-f.z*hero.joy.y)*sp*dt;let nx=hero.x+dx,nz=hero.z+dz;[nx,nz]=wallBlock(hero.x,hero.z,nx,nz);
     if(view==='build'&&cur){const[ox,oz]=plotOrigin(cur.i,cur.j);if(!moving&&!buildQueued&&performance.now()>doorT&&(nx<ox-.2||nx>ox+PW+.2||nz<oz-.2||nz>oz+PW+.2)){walkOut(nx,nz);return}nx=Math.min(ox+PW+.3,Math.max(ox-.3,nx));nz=Math.min(oz+PW+.3,Math.max(oz-.3,nz))}else{nx=Math.min(HALF+20,Math.max(-HALF-20,nx));nz=Math.min(HALF+20,Math.max(-HALF-20,nz))}
     const mx=nx-hero.x,mz=nz-hero.z;hero.x=nx;hero.z=nz;if(Math.abs(mx)+Math.abs(mz)>1e-5){hero.g.rotation.y=Math.atan2(mx,mz);walking=true}}
   else if(hero.tx!=null){const dx=hero.tx-hero.x,dz=hero.tz-hero.z,d=Math.hypot(dx,dz),st=hero.speed*dt;
@@ -1139,6 +1139,16 @@ function followCam(dt,walking){if(walking)hero.follow=FOLLOW.linger;if(!(hero.fo
   const want=new THREE.Vector3(hero.x,hero.y+FOLLOW.eye[view==='build'?'build':'city'],hero.z),d=want.sub(controls.target).multiplyScalar(1-Math.exp(-FOLLOW.ease*dt));
   controls.target.add(d);camera.position.add(d);if(zoomPivot)zoomPivot.add(d)}
 function heroCentered(){return hero.g&&Math.hypot(controls.target.x-hero.x,controls.target.z-hero.z)<2}
+// walls block the builder: only doors (and open ground) let you through
+function wallBlock(x,z,nx,nz){if(!S)return[nx,nz];const r=.22/CS;
+  for(const Pl of S.plots){if(!Pl.by)continue;const[ox,oz]=plotOrigin(Pl.i,Pl.j),bx=ox+HO*CS,bz=oz+HO*CS,E=H*CS+1;
+    if(nx<bx-1||nx>bx+E||nz<bz-1||nz>bz+E)continue;const Lv=(view==='build'&&Pl===cur)?Pl.lv[cl]:Pl.lv[0];
+    const u=(x-bx)/CS,v=(z-bz)/CS;let nu=(nx-bx)/CS,nv=(nz-bz)/CS;
+    for(const k of EDGES){const t=edgeType(Lv,k);if(!t||t==='door')continue;const[d,a,b]=k.split(':'),A=+a,Bb=+b;
+      if(d==='v'){if(nv<Bb-r||nv>Bb+1+r)continue;const sd=u>=A?1:-1;if((nu-A)*sd<r)nu=A+sd*r}
+      else{if(nu<A-r||nu>A+1+r)continue;const sd=v>=Bb?1:-1;if((nv-Bb)*sd<r)nv=Bb+sd*r}}
+    nx=bx+nu*CS;nz=bz+nv*CS}
+  return[nx,nz]}
 // sit down: seat spot and facing in the item's own space [x, z, faces +z (1) or -z (-1)]
 const SEATS={sofa:[0,.05,1],toilet:[0,.12,1],dining:[-.3,-.6,1],dining6:[-.6,-.75,1],roundt:[0,-.82,1],desk:[0,.25,-1]};
 function standUp(){if(hero.sit){hero.sit=null;if(hero.g){hero.g.userData.sit=false;hero.g.userData.body.position.y=0}}}
