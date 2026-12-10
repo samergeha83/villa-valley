@@ -1236,7 +1236,7 @@ function coinShop(){
     $('pkC').onclick=closeModal;
     el.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const m=$('pkMsg');m.style.display='';m.textContent='Coming soon! Buying coins is not ready yet in this test version. Keep building and selling to earn coins.';SFX.play('furn')})})}
 $('money').insertAdjacentHTML('beforeend','<button class="plus" id="mPlus" aria-label="Buy Valley Coins">+</button>');
-$('mPlus').onclick=e=>{e.stopPropagation();coinShop()};
+$('money').style.cursor='pointer';$('money').onclick=()=>coinShop();$('mPlus').onclick=e=>{e.stopPropagation();coinShop()};
 
 // ================= world map: a path of levels, each level a new land =================
 const LEVELS=[{shape:'valley',kind:'Town'},{shape:'river',kind:'River town'},{shape:'lake',kind:'Lake town'},{shape:'island',kind:'Island'},{shape:'desert',kind:'Oasis'},{shape:'snow',kind:'Mountain city'}];
