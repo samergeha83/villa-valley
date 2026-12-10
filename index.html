@@ -769,7 +769,7 @@ function bindZoom(){$('zIn').onclick=()=>zoomBy(.7);$('zOut').onclick=()=>zoomBy
 function zoomBy(f){if(camGoal){camGoal=null;controls.enabled=true}zoomTo(f>1?ZOOM.buttonOut:ZOOM.buttonIn)}
 function snap(){undo.push({p:JSON.stringify({lv:cur.lv,parking:cur.parking,g:cur.g,roof:cur.roof,facade:cur.facade,fence:cur.fence,design:cur.design,sign:cur.sign||'none',signWall:cur.signWall||'front'}),money:S.money});if(undo.length>40)undo.shift()}
 function changed(){const sp=buildSpot;buildSpot=null;if(sp&&view==='build'&&hero.g){const Pl=cur;buildAt(Pl,sp[0],sp[1],()=>{if(cur===Pl)renderPlot(Pl)})}else renderPlot(cur);hud();actUI();save()}
-const pay=c=>{if(S.money<c){hint(`Not enough money. You need $${fmt(c-S.money)} more`);return false}return true};
+const pay=c=>{if(S.money<c){SFX.play('no');hint(`Not enough money. You need $${fmt(c-S.money)} more`);return false}return true};
 
 // ================= placing =================
 function nearEdge(hx,hz){const vx=Math.round(hx),hzR=Math.round(hz);const dv=Math.abs(hx-vx),dh=Math.abs(hz-hzR);
@@ -789,14 +789,14 @@ function itemPopup(target){
       $('pM').onclick=()=>{moving={k:+target.k};closeModal();renderPlot(cur);hint('Tap the spot where you want the '+name.toLowerCase()+'. Tap it again to keep it where it is',0)};
       let snapped=false,rt=0;const live=(id,key)=>{const inp=$(id);inp.oninput=()=>{const o=Lv.f[target.k];if(!o)return;if(!snapped){snap();snapped=true}if(o.s){o.w=o.w||o.s;o.l=o.l||o.s;delete o.s}o[key]=inp.value/100;if(o[key]===1)delete o[key];$(id+'v').textContent=inp.value+'%';cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>renderPlot(cur))};inp.onchange=()=>{actUI();save()}};
       live('pW','w');live('pL','l')}
-    $('pR').onclick=()=>{snap();if(target.type==='edge'&&Lv.e[target.key]==='wall'){const r=removeWall(Lv,target.key);closeModal();changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got $'+fmt(refund)+' back':''))};
+    $('pR').onclick=()=>{snap();SFX.play('remove');if(target.type==='edge'&&Lv.e[target.key]==='wall'){const r=removeWall(Lv,target.key);closeModal();changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got $'+fmt(refund)+' back':''))};
   });
 }
 function frontDoorMenu(){const Lv=cur.lv[0],now=Lv.fd||1;
   modal(`<h2>Front door</h2><p>Keep it, or make the entrance bigger. A big gate is good for a shop or a mall.</p><div class="btns" style="flex-direction:column">${[1,2,3].map(n=>`<button class="btn ${n===now?'go':''}" data-fd="${n}">${FD[n].name}<br><small>${n===now?'You have this':FD[n].cost?'$'+FD[n].cost:'Free'}</small></button>`).join('')}</div><div class="btns"><button class="btn" id="fdC">Close</button></div>`,el=>{
     $('fdC').onclick=closeModal;el.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{const n=+b.dataset.fd;if(n===now)return closeModal();
       const nk=FD[n].keys,old=fdKeys(Lv);let refund=FD[now].cost;nk.forEach(k=>{if(!old.includes(k)&&Lv.e[k]&&Lv.e[k]!=='wall')refund+=ITEMS[Lv.e[k]].cost});
-      const c=FD[n].cost-refund;if(c>0&&!pay(c))return;snap();S.money-=c;old.forEach(k=>delete Lv.e[k]);nk.forEach(k=>Lv.e[k]='door');if(n===1)delete Lv.fd;else Lv.fd=n;closeModal();changed();hint(FD[n].name+' ready')})})}
+      const c=FD[n].cost-refund;if(c>0&&!pay(c))return;snap();SFX.play('build');S.money-=c;old.forEach(k=>delete Lv.e[k]);nk.forEach(k=>Lv.e[k]='door');if(n===1)delete Lv.fd;else Lv.fd=n;closeModal();changed();hint(FD[n].name+' ready')})})}
 // find free squares of the tapped room that touch a wall, nearest first, and turn each item with its back to the wall
 function arrangeRoom(Lv,ci,cj,n){const blocked=(i,j,ni,nj)=>!!edgeType(Lv,ni!==i?'v:'+Math.max(i,ni)+':'+j:'h:'+i+':'+Math.max(j,nj));
   const seen=new Set([cj*H+ci]),st=[cj*H+ci],room=[];while(st.length){const c=st.pop(),i=c%H,j=c/H|0;room.push(c);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=H||nj>=H)return;const k=nj*H+ni;if(!seen.has(k)&&!blocked(i,j,ni,nj)){seen.add(k);st.push(k)}})}
@@ -814,7 +814,7 @@ function wallTap(hx,hz){const Lv=LV(),px=Math.max(0,Math.min(H,Math.round(hx))),
   const keys=[];if(Math.abs(px-sx)>=Math.abs(pz-sz)){if(sz===0||sz===H){renderPlot(cur);return hint('That is the outside wall already')}for(let x=Math.min(sx,px);x<Math.max(sx,px);x++)keys.push('h:'+x+':'+sz)}
   else{if(sx===0||sx===H){renderPlot(cur);return hint('That is the outside wall already')}for(let z=Math.min(sz,pz);z<Math.max(sz,pz);z++)keys.push('v:'+sx+':'+z)}
   const add=keys.filter(k=>!Lv.e[k]);if(!add.length){renderPlot(cur);return hint('There is a wall there already')}
-  if(!pay(WALL_RUN)){renderPlot(cur);return}snap();S.money-=WALL_RUN;Lv.wr=(Lv.wr||0)+1;add.forEach(k=>Lv.e[k]='wall');changed();hint('Wall built for $'+WALL_RUN+'. Tap a dot to start another')}
+  if(!pay(WALL_RUN)){renderPlot(cur);return}snap();SFX.play('build');S.money-=WALL_RUN;Lv.wr=(Lv.wr||0)+1;add.forEach(k=>Lv.e[k]='wall');changed();hint('Wall built for $'+WALL_RUN+'. Tap a dot to start another')}
 function placeAt(lx,lz){buildSpot=[lx,lz];
   const Pl=cur,Lv=LV(),t=tool,it=t&&ITEMS[t],kind=t?(KITS[t]?'kit':it.kind):null;
   const hx=lx/CS-HO,hz=lz/CS-HO,inside=hx>=0&&hz>=0&&hx<H&&hz<H;
@@ -824,39 +824,39 @@ function placeAt(lx,lz){buildSpot=[lx,lz];
     if(!inside){renderPlot(cur);return hint('Furniture stays inside the house')}
     if(Lv.f[ck]&&ck!==mk0){renderPlot(cur);return hint('Something is already there. Pick another spot')}
     if(ck===mk0&&Math.abs((o.dx||0)-odx)<.01&&Math.abs((o.dz||0)-odz)<.01){renderPlot(cur);return hint('Kept where it was')}
-    snap();delete Lv.f[mk0];o.dx=odx;o.dz=odz;if(!o.dx)delete o.dx;if(!o.dz)delete o.dz;Lv.f[ck]=o;changed();return hint('Moved')}
+    snap();SFX.place(kind);delete Lv.f[mk0];o.dx=odx;o.dz=odz;if(!o.dx)delete o.dx;if(!o.dz)delete o.dz;Lv.f[ck]=o;changed();return hint('Moved')}
   const gx=Math.floor(lx/CS),gz=Math.floor(lz/CS),gk=gz*P_+gx;
   if(!inside){ // lawn
     if(gx<0||gz<0||gx>=P_||gz>=P_)return;
     const old=Pl.g[gk];
-    if(old&&(!t||kind!=='garden'||old.t===t||kind==='erase')){if(kind==='erase'){snap();S.money+=ITEMS[old.t].cost;delete Pl.g[gk];return changed()}return itemPopup({type:'garden',k:gk})}
+    if(old&&(!t||kind!=='garden'||old.t===t||kind==='erase')){if(kind==='erase'){snap();SFX.place(kind);S.money+=ITEMS[old.t].cost;delete Pl.g[gk];return changed()}return itemPopup({type:'garden',k:gk})}
     if(!t)return hint('Pick something from the tray, or tap an item to change it');
     if(kind!=='garden')return hint(kind==='erase'?'Nothing to remove here':'Tap inside the house for that');
     if(cl>0)return hint('Go down to floor 1 to work on the garden');
     if(t==='pool'&&Object.values(Pl.g).some(v=>v.t==='pool'))return hint('One pool per house is enough!');
-    if(!pay(it.cost))return;snap();S.money-=it.cost;Pl.g[gk]={t};return changed()}
+    if(!pay(it.cost))return;snap();SFX.place(kind);S.money-=it.cost;Pl.g[gk]={t};return changed()}
   const ne=nearEdge(hx,hz),edgeHit=ne.d<.24&&Lv.e[ne.key];
   // tapping something that is already there opens the turn/remove choice
   if(!t||(kind==='furn'||kind==='kit')&&Lv.f[ck]||(kind==='erase')){
-    if(edgeHit&&(!t||kind==='erase')){if(kind==='erase'){if(cl===0&&isFD(Lv,0,ne.key))return frontDoorMenu();snap();if(Lv.e[ne.key]==='wall'){const r=removeWall(Lv,ne.key);changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=ITEMS[Lv.e[ne.key]].cost;delete Lv.e[ne.key];return changed()}return itemPopup({type:'edge',key:ne.key})}
-    if(Lv.f[ck]){if(kind==='erase'){if(Lv.f[ck].t==='stairs'&&cl<Pl.lv.length-1&&stairsOn(Lv)<2)return hint('These stairs go up to the next floor. Build other stairs first, or remove the top floor');snap();S.money+=Lv.f[ck].free?0:ITEMS[Lv.f[ck].t].cost;delete Lv.f[ck];return changed()}return itemPopup({type:'furn',k:ck})}
-    if(kind==='erase'&&Lv.fl[ck]){snap();S.money+=ITEMS[Lv.fl[ck]].cost;delete Lv.fl[ck];return changed()}
+    if(edgeHit&&(!t||kind==='erase')){if(kind==='erase'){if(cl===0&&isFD(Lv,0,ne.key))return frontDoorMenu();snap();SFX.place(kind);if(Lv.e[ne.key]==='wall'){const r=removeWall(Lv,ne.key);changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=ITEMS[Lv.e[ne.key]].cost;delete Lv.e[ne.key];return changed()}return itemPopup({type:'edge',key:ne.key})}
+    if(Lv.f[ck]){if(kind==='erase'){if(Lv.f[ck].t==='stairs'&&cl<Pl.lv.length-1&&stairsOn(Lv)<2)return hint('These stairs go up to the next floor. Build other stairs first, or remove the top floor');snap();SFX.place(kind);S.money+=Lv.f[ck].free?0:ITEMS[Lv.f[ck].t].cost;delete Lv.f[ck];return changed()}return itemPopup({type:'furn',k:ck})}
+    if(kind==='erase'&&Lv.fl[ck]){snap();SFX.place(kind);S.money+=ITEMS[Lv.fl[ck]].cost;delete Lv.fl[ck];return changed()}
     if(!t)return hint('Pick something from the tray below first');return}
   if(kind==='garden')return hint('Garden things go on the lawn, outside the house');
   if(kind==='edge'&&t==='wall')return wallTap(hx,hz);
   if(kind==='edge'){
     if(ne.d>.4)return hint('Tap closer to a grid line');const key=ne.key,curT=edgeType(Lv,key);const [dd,a,b]=key.split(':'),shell=isShellEdge(dd,+a,+b);
-    if(t==='wall'){if(curT){if(Lv.e[key])return itemPopup({type:'edge',key});return hint('This is an outside wall already')}if(!pay(it.cost))return;snap();S.money-=it.cost;Lv.e[key]='wall';return changed()}
+    if(t==='wall'){if(curT){if(Lv.e[key])return itemPopup({type:'edge',key});return hint('This is an outside wall already')}if(!pay(it.cost))return;snap();SFX.place(kind);S.money-=it.cost;Lv.e[key]='wall';return changed()}
     if(!curT)return hint(`Build a wall first, then make it a ${it.name.toLowerCase()}`);if(curT===t)return itemPopup({type:'edge',key});
     if(cl===0&&isFD(Lv,0,key))return frontDoorMenu();
-    const refund=Lv.e[key]?ITEMS[Lv.e[key]].cost:0;if(!pay(it.cost-refund))return;snap();S.money+=refund-it.cost;Lv.e[key]=t;return changed()}
-  if(kind==='floor'){const old=Lv.fl[ck];if(old===t)return;const refund=old?ITEMS[old].cost:0;if(!pay(it.cost-refund))return;snap();S.money+=refund-it.cost;Lv.fl[ck]=t;return changed()}
+    const refund=Lv.e[key]?ITEMS[Lv.e[key]].cost:0;if(!pay(it.cost-refund))return;snap();SFX.place(kind);S.money+=refund-it.cost;Lv.e[key]=t;return changed()}
+  if(kind==='floor'){const old=Lv.fl[ck];if(old===t)return;const refund=old?ITEMS[old].cost:0;if(!pay(it.cost-refund))return;snap();SFX.place(kind);S.money+=refund-it.cost;Lv.fl[ck]=t;return changed()}
   if(t==='stairs'&&cl===Pl.lv.length-1){const n=Pl.lv.length;if(n>=MAX_FLOORS)return hint('The house has '+MAX_FLOORS+' floors already, the most you can build');const c=it.cost+FLOOR_COST;
     return modal(`<h2>Stairs to floor ${n+1}</h2><p>These stairs go up, so a new floor ${n+1} is built on top of the house.</p><p>Stairs $${fmt(it.cost)} + new floor $${fmt(FLOOR_COST)} = <b>$${fmt(c)}</b></p><div class="btns"><button class="btn" id="stN">Cancel</button><button class="btn go" id="stY">Build them</button></div>`,()=>{
-      $('stN').onclick=closeModal;$('stY').onclick=()=>{if(!pay(c))return;snap();S.money-=c;Lv.f[ck]={t:'stairs',r:0};Pl.lv.push(emptyLevel(false));closeModal();changed();hint('Stairs built and floor '+(n+1)+' added! Use the arrows to go up')}})}
-  if(kind==='furn'){if(!pay(it.cost))return;snap();S.money-=it.cost;const o={t,r:0};if(odx)o.dx=odx;if(odz)o.dz=odz;Lv.f[ck]=o;return changed()}
+      $('stN').onclick=closeModal;$('stY').onclick=()=>{if(!pay(c))return;snap();SFX.place(kind);S.money-=c;Lv.f[ck]={t:'stairs',r:0};Pl.lv.push(emptyLevel(false));closeModal();changed();hint('Stairs built and floor '+(n+1)+' added! Use the arrows to go up')}})}
+  if(kind==='furn'){if(!pay(it.cost))return;snap();SFX.place(kind);S.money-=it.cost;const o={t,r:0};if(odx)o.dx=odx;if(odz)o.dz=odz;Lv.f[ck]=o;return changed()}
   if(kind==='kit'){const items=KITS[t].items,spots=arrangeRoom(Lv,cx,cz,items.length);
-    if(spots.length<items.length)return hint('Not enough free space along the walls of this room. Make the room bigger or clear it');const cost=items.reduce((s,x)=>s+ITEMS[x].cost,0);if(!pay(cost))return;snap();S.money-=cost;items.forEach((x,q)=>Lv.f[spots[q].k]={t:x,r:spots[q].r});changed();return hint(KITS[t].name+' arranged along the walls of the room')}
+    if(spots.length<items.length)return hint('Not enough free space along the walls of this room. Make the room bigger or clear it');const cost=items.reduce((s,x)=>s+ITEMS[x].cost,0);if(!pay(cost))return;snap();SFX.place(kind);S.money-=cost;items.forEach((x,q)=>Lv.f[spots[q].k]={t:x,r:spots[q].r});changed();return hint(KITS[t].name+' arranged along the walls of the room')}
 }
 const stairsOn=Lv=>Object.values(Lv.f).filter(o=>o.t==='stairs').length;
 function fixStairs(Pl,quiet){const n=Pl.lv.length;Pl.lv.forEach((Lv,L)=>{if(L<n-1&&!stairsOn(Lv)){const o=Lv.f[STAIR_CELL];if(o&&!quiet){S.money+=o.free?0:ITEMS[o.t].cost;hint('The '+ITEMS[o.t].name+' in the corner was moved out for the stairs. Money refunded')}Lv.f[STAIR_CELL]={t:'stairs',r:0,free:1}}})}
@@ -874,14 +874,14 @@ function exteriorMenu(){
   <h3>Sign on the building</h3>${Pl.roof?'<p><small>A big sign on the front wall.</small></p>':'<p><small>Finish the house with a roof first, then put up a sign.</small></p>'}<div class="btns">${Object.entries(SIGNS).map(([k,o])=>opt('sgn',k,o,(Pl.sign||'none')===k,!Pl.roof)).join('')}</div>${Pl.sign&&Pl.sign!=='none'?`<p><small>Which wall? (free to move)</small></p><div class="btns">${[['front','Front wall'],['left','Left wall'],['right','Right wall'],['back','Back wall']].map(([k,nm])=>`<button class="btn ${(Pl.signWall||'front')===k?'go':''}" data-sw="${k}">${nm}</button>`).join('')}</div>`:''}
   <div class="btns"><button class="btn" id="xc">Done</button><button class="btn go" id="xv">Look at the outside</button></div>`,el=>{
     $('xc').onclick=closeModal;$('xv').onclick=()=>{closeModal();peek()};
-    $('xAdd').onclick=()=>{if(!pay(FLOOR_COST))return;snap();S.money-=FLOOR_COST;Pl.lv.push(emptyLevel(false));fixStairs(Pl);cl=Pl.lv.length-1;changed();closeModal();hint('New floor added! You are now building floor '+(cl+1)+'. The stairs are in the corner')};
-    $('xRem').onclick=()=>{if(!topEmpty)return hint('Take everything off the top floor first');snap();S.money+=FLOOR_COST;Pl.lv.pop();fixStairs(Pl);cl=Math.min(cl,Pl.lv.length-1);changed();exteriorMenu()};
-    $('xPark').onclick=()=>{if(Pl.parking){snap();S.money+=PARKING_COST;Pl.parking=false}else{if(!pay(PARKING_COST))return;snap();S.money-=PARKING_COST;Pl.parking=true}changed();exteriorMenu()};
-    el.querySelectorAll('[data-roof]').forEach(b=>b.onclick=()=>{const k=b.dataset.roof;if(Pl.roof===k)return;const c=ROOF[k].cost-(Pl.roof?ROOF[Pl.roof].cost:0);if(!pay(c))return;snap();S.money-=c;Pl.roof=k;changed();exteriorMenu()});
-    el.querySelectorAll('[data-fac]').forEach(b=>b.onclick=()=>{const k=b.dataset.fac;if(Pl.facade===k)return;const c=FACADE[k].cost-FACADE[Pl.facade].cost;if(!pay(c))return;snap();S.money-=c;Pl.facade=k;changed();exteriorMenu()});
-    el.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{snap();const k=b.dataset.sw;if(k==='front')delete Pl.signWall;else Pl.signWall=k;changed();exteriorMenu();hint('Sign moved to the '+k+' wall')});
-    el.querySelectorAll('[data-sgn]').forEach(b=>b.onclick=()=>{const k=b.dataset.sgn,old=Pl.sign||'none';if(old===k)return;const c=SIGNS[k].cost-SIGNS[old].cost;if(!pay(c))return;snap();S.money-=c;if(k==='none')delete Pl.sign;else Pl.sign=k;changed();exteriorMenu();if(k!=='none')hint('Sign put up! Tap Look at the outside to see it')});
-    el.querySelectorAll('[data-fen]').forEach(b=>b.onclick=()=>{const k=b.dataset.fen,old=Pl.fence||'none';if(old===k)return;const c=FENCES[k].cost-FENCES[old].cost;if(!pay(c))return;snap();S.money-=c;Pl.fence=k;changed();exteriorMenu()});
+    $('xAdd').onclick=()=>{if(!pay(FLOOR_COST))return;snap();SFX.play('build');S.money-=FLOOR_COST;Pl.lv.push(emptyLevel(false));fixStairs(Pl);cl=Pl.lv.length-1;changed();closeModal();hint('New floor added! You are now building floor '+(cl+1)+'. The stairs are in the corner')};
+    $('xRem').onclick=()=>{if(!topEmpty)return hint('Take everything off the top floor first');snap();SFX.play('build');S.money+=FLOOR_COST;Pl.lv.pop();fixStairs(Pl);cl=Math.min(cl,Pl.lv.length-1);changed();exteriorMenu()};
+    $('xPark').onclick=()=>{if(Pl.parking){snap();SFX.play('build');S.money+=PARKING_COST;Pl.parking=false}else{if(!pay(PARKING_COST))return;snap();SFX.play('build');S.money-=PARKING_COST;Pl.parking=true}changed();exteriorMenu()};
+    el.querySelectorAll('[data-roof]').forEach(b=>b.onclick=()=>{const k=b.dataset.roof;if(Pl.roof===k)return;const c=ROOF[k].cost-(Pl.roof?ROOF[Pl.roof].cost:0);if(!pay(c))return;snap();SFX.play('build');S.money-=c;Pl.roof=k;changed();exteriorMenu()});
+    el.querySelectorAll('[data-fac]').forEach(b=>b.onclick=()=>{const k=b.dataset.fac;if(Pl.facade===k)return;const c=FACADE[k].cost-FACADE[Pl.facade].cost;if(!pay(c))return;snap();SFX.play('build');S.money-=c;Pl.facade=k;changed();exteriorMenu()});
+    el.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{snap();SFX.play('build');const k=b.dataset.sw;if(k==='front')delete Pl.signWall;else Pl.signWall=k;changed();exteriorMenu();hint('Sign moved to the '+k+' wall')});
+    el.querySelectorAll('[data-sgn]').forEach(b=>b.onclick=()=>{const k=b.dataset.sgn,old=Pl.sign||'none';if(old===k)return;const c=SIGNS[k].cost-SIGNS[old].cost;if(!pay(c))return;snap();SFX.play('build');S.money-=c;if(k==='none')delete Pl.sign;else Pl.sign=k;changed();exteriorMenu();if(k!=='none')hint('Sign put up! Tap Look at the outside to see it')});
+    el.querySelectorAll('[data-fen]').forEach(b=>b.onclick=()=>{const k=b.dataset.fen,old=Pl.fence||'none';if(old===k)return;const c=FENCES[k].cost-FENCES[old].cost;if(!pay(c))return;snap();SFX.play('build');S.money-=c;Pl.fence=k;changed();exteriorMenu()});
   });
 }
 let peeking=false;
@@ -903,7 +903,7 @@ function designsMenu(){
   modal(`<h2>Ready-made designs</h2><p>A complete floor with walls, floors and furniture${cl===0?', plus roof and garden,':''} built at once on floor ${cl+1}. Better designs sell for more.</p><div class="designs">${DESIGNS.map(D=>{const lk=(D.need&&S.sold<D.need)||(D.needStage&&k<D.needStage);const total=designPrice(Pl,D,cl);
     return `<div class="dz ${lk?'lock':''}"><canvas data-p="${D.id}"></canvas><div><b>${D.name}</b><br><small>Design $${D.price} + everything in it. Sells for +${Math.round(D.bonus*100)}% more</small>${lk?`<br><small>Unlocks ${D.need?'after '+D.need+' sales':'at '+STAGES[D.needStage].n+' stage'}</small>`:''}</div><button class="btn go" data-d="${D.id}" ${lk?'disabled':''}>${total>=0?'$'+fmt(total):'+$'+fmt(-total)}</button></div>`}).join('')}</div><div class="btns"><button class="btn" id="dClose">Close</button></div>`,el=>{
     el.querySelectorAll('canvas').forEach(cv=>designPreview(cv,DESIGNS.find(d=>d.id===cv.dataset.p)));$('dClose').onclick=closeModal;
-    el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const D=DESIGNS.find(d=>d.id===b.dataset.d),c=designPrice(Pl,D,cl);if(!pay(c))return;snap();S.money-=c;applyDesign(Pl,D,cl);closeModal();changed();hint(D.name+' built! Tap Outside to see it')})});
+    el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const D=DESIGNS.find(d=>d.id===b.dataset.d),c=designPrice(Pl,D,cl);if(!pay(c))return;snap();SFX.play('build');S.money-=c;applyDesign(Pl,D,cl);closeModal();changed();hint(D.name+' built! Tap Outside to see it')})});
 }
 
 
@@ -961,6 +961,36 @@ function loop(){const dt=Math.min(clock.getDelta(),.05);
   walkers.forEach(w=>{w.a+=dt*w.s;const[ox,oz]=plotOrigin(w.P.i,w.P.j),R=PW/2+1.2;w.p.position.set(ox+PW/2+Math.cos(w.a)*R,Math.abs(Math.sin(w.a*14))*.08,oz+PW/2+Math.sin(w.a)*R);w.p.rotation.y=-w.a});
   moveTraffic(dt);stepHero(dt);stepGhosts(dt);stepFX(dt);if((loopN=(loopN+1)%20)===0&&S)joyUI();
   renderer.render(scene,camera);requestAnimationFrame(loop)}
+
+// ================= sound effects (made in the browser, no files) =================
+const SFX=(()=>{let ac=null,master=null,noiseBuf=null,on=localStorage.getItem('villaValley.sound')!=='off';
+  const init=()=>{if(ac)return ac;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.35;master.connect(ac.destination);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return ac};
+  const unlock=()=>{if(!on)return;const a=init();if(a&&a.state==='suspended')a.resume()};
+  ['pointerdown','touchstart','keydown'].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
+  const tone=(f,t,dur,type='sine',vol=.5,f2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)};
+  const noise=(t,dur,freq,q=1,vol=.6,type='bandpass')=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;f.Q.value=q;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.05)};
+  const N={C5:523,D5:587,E5:659,G5:784,A5:880,B5:988,C6:1047,E6:1319,G6:1568};
+  const S={
+    // construction: three hammer knocks and a little "tink"
+    build:t=>{[0,.14,.28].forEach((d,i)=>{noise(t+d,.07,1600+i*200,1.5,.9);tone(170,t+d,.12,'sine',.6,70)});tone(1250,t+.42,.18,'triangle',.25)},
+    // furniture: a soft "pop" then a happy three-note chime
+    furn:t=>{tone(260,t,.12,'sine',.5,620);[N.C6,N.E6,N.G6].forEach((f,i)=>tone(f,t+.1+i*.08,.35,'triangle',.22))},
+    // garden: leafy rustle and sparkles
+    garden:t=>{noise(t,.25,4000,.7,.35,'highpass');[N.E6,N.G6,N.E6*2].forEach((f,i)=>tone(f,t+.05+i*.06,.25,'sine',.15))},
+    // remove: a falling "swoop"
+    remove:t=>{tone(620,t,.28,'triangle',.35,180);noise(t,.15,900,1,.25)},
+    // sold: cash register "ka-ching"
+    coin:t=>{noise(t,.05,3000,1,.4);tone(N.B5,t+.04,.12,'square',.18);tone(N.E6,t+.12,.5,'square',.18)},
+    // city grows: fanfare
+    fanfare:t=>{[N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>tone(f,t+i*.13,i===3?.7:.18,'triangle',.3));tone(N.G5,t+.39,.7,'triangle',.18)},
+    // no money / not allowed
+    no:t=>{tone(220,t,.15,'square',.12);tone(180,t+.16,.22,'square',.12)}};
+  const play=k=>{if(!on||!S[k])return;try{const a=init();if(!a)return;if(a.state==='suspended')a.resume();S[k](a.currentTime+.02)}catch(e){}};
+  const place=(kind)=>play(kind==='erase'?'remove':kind==='furn'||kind==='kit'?'furn':kind==='garden'?'garden':'build');
+  return {play,place,get on(){return on},set on(v){on=!!v;localStorage.setItem('villaValley.sound',on?'on':'off');if(on)play('furn')}}})();
 
 // ================= builder characters: you walk around and build the houses yourself =================
 function makeBuilder(av){const a=AVATARS[av]||AVATARS[0],g=new THREE.Group(),body=new THREE.Group();g.add(body);
@@ -1045,7 +1075,7 @@ function sellMenu(){
       Pl.listed=memberName(to);closeModal();save();goCity();hint(`Offer sent! ${memberName(to)} will get a message`,4500)});
   return bizSale(Pl,a,'house',nb,nbWire);
 }
-function celebrate(before,who,price){const after=stageIdx(),newItems=[...Object.values(ITEMS),...Object.values(ROOF),...Object.values(FACADE),...Object.values(FENCES)].filter(it=>it.unlock===S.sold).map(it=>it.name);
+function celebrate(before,who,price){SFX.play('coin');const after=stageIdx();if(after>before)setTimeout(()=>SFX.play('fanfare'),600);const newItems=[...Object.values(ITEMS),...Object.values(ROOF),...Object.values(FACADE),...Object.values(FENCES)].filter(it=>it.unlock===S.sold).map(it=>it.name);
   if(after>before){buildGifts();modal(`<h2>${esc(S.name)} is now a ${STAGES[after].n}!</h2><p>${esc(who)} moved in, and a new ${STAGES[after].gift} was built for everyone in the city.</p>${newItems.length?`<p>New in the shop: ${newItems.join(', ')}</p>`:''}<div class="btns"><button class="btn go" id="ok">Hooray!</button></div>`,()=>$('ok').onclick=closeModal)}
   else hint(`Sold to ${who} for $${fmt(price)}!${newItems.length?' New in the shop: '+newItems.join(', '):''}`,5000)}
 function showInbox(){
@@ -1145,9 +1175,9 @@ function leaveCity(silent){if(!silent)save();if(unsub)unsub();unsub=null;clearGh
 // ================= player settings: tap your picture =================
 function settingsMenu(){
   modal(`<h2>Settings</h2><div style="text-align:center">${avatarSVG(AVATARS[ME.avatar??0],96)}<p style="margin:6px 0 0"><b>${esc(ME.display||USER)}</b><br><small>Username: ${esc(USER)}</small></p></div>
-  <div class="btns"><button class="btn go" id="sEn">Change character</button></div>
+  <div class="btns"><button class="btn go" id="sEn">Change character</button><button class="btn" id="sSnd">Sound: ${SFX.on?'ON':'OFF'}</button></div>
   <div class="btns"><button class="btn hot" id="sLo">Sign out</button><button class="btn" id="sCl">Close</button></div>`,()=>{
-    $('sCl').onclick=closeModal;
+    $('sCl').onclick=closeModal;$('sSnd').onclick=()=>{SFX.on=!SFX.on;$('sSnd').textContent='Sound: '+(SFX.on?'ON':'OFF')};
     $('sEn').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
     $('sLo').onclick=()=>{save();forget();location.reload()}})}
 
