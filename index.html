@@ -98,6 +98,12 @@ input.name{width:100%;font:600 18px Fredoka,sans-serif;padding:12px;border:3px s
 #engCard{cursor:pointer}#engName{display:block!important;font-size:12px;line-height:1.1;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}img.me{display:block;margin:0 auto;width:76px;height:76px;border-radius:14px;object-fit:cover}img.me.big{width:110px;height:110px;border-radius:20px;border:3px solid var(--ink)}@media(max-width:600px){img.me{width:56px;height:56px}}@media(max-height:500px){img.me{width:50px;height:50px}}
 .sz{margin:6px 0 2px}.sz label{display:block;margin:6px 0;font-weight:600}.sz label b{float:right}.sz input[type=range]{width:100%;height:34px;accent-color:#ff6b35}
 .coin{display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a8,#ffc928 45%,#d99a00);border:2px solid #a86f00;vertical-align:-3px;margin-right:5px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.plus{margin-left:4px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);background:#ffd23f;font:800 16px/1 inherit;color:var(--ink);padding:0;cursor:pointer}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.pack{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px 10px;border:3px solid var(--ink);border-radius:16px;background:#fffbea;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.pack b{font-size:17px}.pack .pc{font-weight:800;color:#16803a;white-space:nowrap}.pack small{text-align:center;line-height:1.3}
+.pack .real{margin-top:4px;font-size:12px;background:#e8eef7;border:1px solid #9fb0c8;border-radius:8px;padding:2px 6px;color:#33415c}
+.pack .best{position:absolute;top:-11px;background:#7ed957;border:2px solid var(--ink);border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px}
 .say{background:#fff7d6;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;font-style:italic}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -1213,6 +1219,24 @@ function bizSale(Pl,a,kind,extra,wire){kind=kind||bizKind(Pl,a);const cost=SHELL
     S.pop+=house?Math.max(2,a.typed.filter(r=>r.type==='bedroom').length*2+1):kind==='school'?12:8;Pl.sold=true;
     if(house){Pl.family=fam;Pl.biz=null}else{Pl.biz=kind;Pl.family=buyer}closeModal();save();goCity();hud();celebrate(before,buyer,price)};
   draw(house?`"We love your house! We offer +20% on what you spent. Can we agree?"`:`"We offer +20% on what you spent. Can we agree?"`)}
+
+// ================= coin shop (demo: view only, nothing can be bought yet) =================
+const COIN_PACKS=[
+  {name:'Starter',coins:2500,plots:1,extra:'',price:'$0.99'},
+  {name:'Builder',coins:5000,plots:2,extra:'',price:'$1.99'},
+  {name:'Dream Home',coins:10000,plots:3,extra:'Pool, garage and parking unlocked',price:'$3.49'},
+  {name:'Full Valley',coins:20000,plots:4,extra:'Every item unlocked',price:'$4.99',best:1}];
+function coinShop(){
+  modal(`<h2><i class="coin"></i>Valley Coins</h2><p>Coin packs for building faster. Each pack can be bought once, and a parent must approve.</p>
+  <div class="packs">${COIN_PACKS.map((p,i)=>`<button class="pack" data-pk="${i}">${p.best?'<span class="best">Best value</span>':''}<b>${p.name}</b>
+   <span class="pc"><i class="coin"></i>${fmt(p.coins)} coins</span><small>+ ${p.plots} extra plot${p.plots>1?'s':''}${p.extra?'<br>'+p.extra:''}</small>
+   <span class="real">Real money: ${p.price}</span></button>`).join('')}</div>
+  <p class="say" id="pkMsg" style="display:none"></p>
+  <div class="btns"><button class="btn" id="pkC">Close</button></div>`,el=>{
+    $('pkC').onclick=closeModal;
+    el.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const m=$('pkMsg');m.style.display='';m.textContent='Coming soon! Buying coins is not ready yet in this test version. Keep building and selling to earn coins.';SFX.play('furn')})})}
+$('money').insertAdjacentHTML('beforeend','<button class="plus" id="mPlus" aria-label="Buy Valley Coins">+</button>');
+$('mPlus').onclick=e=>{e.stopPropagation();coinShop()};
 
 // ================= world map: a path of levels, each level a new land =================
 const LEVELS=[{shape:'valley',kind:'Town'},{shape:'river',kind:'River town'},{shape:'lake',kind:'Lake town'},{shape:'island',kind:'Island'},{shape:'desert',kind:'Oasis'},{shape:'snow',kind:'Mountain city'}];
