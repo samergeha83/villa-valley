@@ -195,6 +195,7 @@ const ROOMTYPES={bathroom:{name:'Bathroom',bonus:300,has:['toilet','shower','bat
 const ROOF={tiles:{name:'Red tile roof',cost:600},slate:{name:'Grey slate roof',cost:700,unlock:1},flat:{name:'Flat modern roof',cost:450}};
 const FACADE={plaster:{name:'White plaster',cost:0,col:'#f4efe6'},yellow:{name:'Sunny yellow',cost:150,col:'#f6d77a'},brick:{name:'Red brick',cost:400},stone:{name:'Natural stone',cost:600,unlock:1}};
 const SHELL_VALUE=2500;
+let doorLeaves=[];
 const SIGNS={none:{name:'No sign',cost:0},mall:{name:'MALL sign',cost:100,text:'MALL',c:['#ff4f7b','#ff6b35']},school:{name:'SCHOOL sign',cost:100,text:'SCHOOL',c:['#4c8dff','#1d3557']}};
 const FD={1:{name:'Normal front door',cost:0,keys:['h:3:8']},2:{name:'Double door',cost:80,keys:['h:3:8','h:4:8']},3:{name:'Big gate (shop or mall)',cost:150,keys:['h:2:8','h:3:8','h:4:8']}};
 const fdKeys=Lv=>FD[Lv.fd||1].keys, isFD=(Lv,L,k)=>L===0&&fdKeys(Lv).includes(k);
@@ -521,7 +522,7 @@ const P_=P;
 const levelBase=(Pl,L)=>(Pl.parking?PARK_H:0)+L*LEVEL_H;
 
 const plotGroups=[];
-function renderPlot(Pl){
+function renderPlot(Pl){doorLeaves=doorLeaves.filter(d=>d.Pl!==Pl);
   const idx=Pl.j*PLOTS+Pl.i;let g=plotGroups[idx];
   if(g){for(let q=walkers.length-1;q>=0;q--)if(walkers[q].g===g){world.remove(walkers[q].p);walkers.splice(q,1)}g.traverse(o=>{if(o.userData.own)o.geometry.dispose()});world.remove(g)}
   g=new THREE.Group();plotGroups[idx]=g;world.add(g);
@@ -565,12 +566,12 @@ function renderLevel(house,Pl,Lv,L,cut){
     const seg=new THREE.Group();if(d==='h')seg.position.set((A+.5)*CS,.12,Bb*CS);else{seg.position.set(A*CS,.12,(Bb+.5)*CS);seg.rotation.y=Math.PI/2}
     const m=shell?outer:MT.inner;if(!MT.hl){MT.pk=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});MT.hl=new THREE.MeshBasicMaterial({color:'#7ed957',transparent:true,opacity:.85});MT.hlD=new THREE.MeshBasicMaterial({color:'#1d3557',transparent:true,opacity:.55});MT.hlS=new THREE.MeshBasicMaterial({color:'#ff6b35'})}
     if(t==='wall')B(seg,m,0,0,0,CS+WT,wh,WT);
-    else if(t==='door'){const dh=2.1;if(!cut)B(seg,m,0,dh,0,CS,WALL_H-dh,WT);B(seg,MT.frame,-.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);B(seg,MT.frame,.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);const dp=B(seg,MT.door,0,0,0,.96,cut?.9:dh-.02,.06);if(cut){dp.rotation.y=-.9;dp.position.x=-.35;dp.position.z=.32}else B(seg,mat('#e6c35a',{m:.8,r:.3}),.36,1,.06,.06,.06,.06)}
+    else if(t==='door'){const dh=2.1;if(!cut)B(seg,m,0,dh,0,CS,WALL_H-dh,WT);B(seg,MT.frame,-.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);B(seg,MT.frame,.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);const hp=new THREE.Group();hp.position.x=-.48;seg.add(hp);B(hp,MT.door,.48,0,0,.96,cut?.9:dh-.02,.06);if(!cut)B(hp,mat('#e6c35a',{m:.8,r:.3}),.84,1,.06,.06,.06,.06);doorLeaves.push({p:hp,Pl,o:0})}
     else if(t==='swindow'){const sill=1.45,top=2.1,gw=.7,sw=(CS-gw)/2;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);[-1,1].forEach(sd=>B(seg,m,sd*(gw/2+sw/2),sill,0,sw,top-sill,WT));B(seg,MT.glass,0,sill,0,gw,top-sill,.04,false);B(seg,MT.frame,0,sill,0,gw+.1,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,gw+.1,.06,WT+.06)}else B(seg,MT.frame,0,Math.min(sill,wh),0,gw+.1,.06,WT+.06)}
     else if(t==='window'){const sill=.9,top=2.15;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);B(seg,MT.glass,0,sill,0,CS-.1,top-sill,.04,false);B(seg,MT.frame,0,sill,0,CS,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,CS,.06,WT+.06);B(seg,MT.frame,0,sill,0,.05,top-sill,WT+.02)}else B(seg,MT.frame,0,sill,0,CS,.06,WT+.06)}
     if(cut){seg.userData.pick={type:'edge',key};if(t!=='wall')B(seg,MT.pk,0,0,0,CS-.1,1.1,.6,false);if(tool==='door'||tool==='window'||tool==='swindow')B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
   if(cut&&tool==='wall'){for(let x=0;x<=H;x++)for(let z=0;z<=H;z++){const st=wallStart&&wallStart[0]===x&&wallStart[1]===z;B(house,st?MT.hlS:MT.hlD,x*CS,.12,z*CS,st?.45:.28,st?.5:.12,st?.45:.28,false)}}
-  Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5+(v.dx||0))*CS,z=((k/H|0)+.5+(v.dz||0))*CS;const o=furn(v.t);o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const sw=v.w||v.s||1,sl=v.l||v.s||1;o.scale.set(sw,Math.min(1.3,1+(Math.max(sw,sl)-1)*.3),sl);if(moving&&moving.k===+k&&cut)o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45}});if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
+  Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5+(v.dx||0))*CS,z=((k/H|0)+.5+(v.dz||0))*CS;const o=furn(v.t);o.userData.fk=k;o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const sw=v.w||v.s||1,sl=v.l||v.s||1;o.scale.set(sw,Math.min(1.3,1+(Math.max(sw,sl)-1)*.3),sl);if(moving&&moving.k===+k&&cut)o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45}});if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
 }
 function renderParking(g,Pl,editing){
   const p=new THREE.Group();p.position.set(HO*CS,.18,HO*CS);g.add(p);const S8=H*CS;
@@ -793,13 +794,13 @@ function itemPopup(target){
   const shell=target.type==='edge'&&isShellEdge(...(([d,a,b])=>[d,+a,+b])(target.key.split(':')));
   const fo=canTurn?Lv.f[target.k]:null,pw=fo?Math.round((fo.w||fo.s||1)*100):100,pl=fo?Math.round((fo.l||fo.s||1)*100):100;
   const sizeRow=canTurn?`<div class="sz"><label>Width <b id="pWv">${pw}%</b><input type="range" id="pW" min="50" max="250" step="5" value="${pw}"></label><label>Length <b id="pLv">${pl}%</b><input type="range" id="pL" min="50" max="250" step="5" value="${pl}"></label></div>`:'';
-  modal(`<h2>${esc(name)}</h2>${sizeRow}<p>What do you want to do?</p><div class="btns">${canTurn?'<button class="btn" id="pT">Turn it</button><button class="btn go" id="pM">Move it</button>':''}<button class="btn hot" id="pR">Remove${refund?' (+'+VC(refund)+')':''}</button><button class="btn" id="pC">Cancel</button></div>${shell?'<p><small>Removing it puts the outside wall back.</small></p>':''}`,()=>{
+  modal(`<h2>${esc(name)}</h2>${sizeRow}<p>What do you want to do?</p><div class="btns">${fo&&SEATS[fo.t]?'<button class="btn sell" id="pSit">Sit here</button>':''}${canTurn?'<button class="btn" id="pT">Turn it</button><button class="btn go" id="pM">Move it</button>':''}<button class="btn hot" id="pR">Remove${refund?' (+'+VC(refund)+')':''}</button><button class="btn" id="pC">Cancel</button></div>${shell?'<p><small>Removing it puts the outside wall back.</small></p>':''}`,()=>{
     $('pC').onclick=closeModal;
     if(canTurn){$('pT').onclick=()=>{snap();Lv.f[target.k].r=(Lv.f[target.k].r+1)%4;closeModal();changed()};
       $('pM').onclick=()=>{moving={k:+target.k};closeModal();renderPlot(cur);hint('Tap the spot where you want the '+name.toLowerCase()+'. Tap it again to keep it where it is',0)};
       let snapped=false,rt=0;const live=(id,key)=>{const inp=$(id);inp.oninput=()=>{const o=Lv.f[target.k];if(!o)return;if(!snapped){snap();snapped=true}if(o.s){o.w=o.w||o.s;o.l=o.l||o.s;delete o.s}o[key]=inp.value/100;if(o[key]===1)delete o[key];$(id+'v').textContent=inp.value+'%';cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>renderPlot(cur))};inp.onchange=()=>{actUI();save()}};
       live('pW','w');live('pL','l')}
-    $('pR').onclick=()=>{snap();SFX.play('remove');if(target.type==='edge'&&Lv.e[target.key]==='wall'){const r=removeWall(Lv,target.key);closeModal();changed();return hint('Wall removed'+(r?'. You got '+VC(r)+' back':''))}S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got '+VC(refund)+' back':''))};
+    if($('pSit'))$('pSit').onclick=()=>{closeModal();sitOn(target.k)};$('pR').onclick=()=>{snap();SFX.play('remove');if(target.type==='edge'&&Lv.e[target.key]==='wall'){const r=removeWall(Lv,target.key);closeModal();changed();return hint('Wall removed'+(r?'. You got '+VC(r)+' back':''))}S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got '+VC(refund)+' back':''))};
   });
 }
 function frontDoorMenu(){const Lv=cur.lv[0],now=Lv.fd||1;
@@ -1008,10 +1009,11 @@ const SFX=(()=>{let ac=null,master=null,noiseBuf=null,on=localStorage.getItem('v
     coin:t=>{noise(t,.05,3000,1,.4);tone(N.B5,t+.04,.12,'square',.18);tone(N.E6,t+.12,.5,'square',.18)},
     fanfare:t=>{[N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>tone(f,t+i*.13,i===3?.7:.18,'triangle',.3));tone(N.G5,t+.39,.7,'triangle',.18)},
     no:t=>{tone(220,t,.15,'square',.12);tone(180,t+.16,.22,'square',.12)},
+    door:t=>{noise(t,.14,700,1.2,.22);tone(150,t,.2,'triangle',.12,110)},
     step,car,bird,breeze:gust};
   // the list shown in Settings, in order
   const LIST=[['build','Building walls, floors, doors, roof'],['furn','Putting furniture'],['garden','Garden'],['remove','Removing an item'],['coin','Selling'],['fanfare','City grows'],['no','Not enough coins'],
-    ['step','Your builder walking'],['car','Cars on the road'],['bird','Birds'],['breeze','Soft breeze']];
+    ['door','Doors opening'],['step','Your builder walking'],['car','Cars on the road'],['bird','Birds'],['breeze','Soft breeze']];
   const live=k=>on&&!off.has(k);
   const play=(k,force)=>{if(!S[k]||!(force||live(k)))return;try{const a=init();if(!a)return;if(a.state==='suspended')a.resume();S[k](a.currentTime+.02)}catch(e){}};
   const place=(kind)=>play(kind==='erase'?'remove':kind==='furn'||kind==='kit'?'furn':kind==='garden'?'garden':'build');
@@ -1107,20 +1109,20 @@ function makeBuilder(av){const a=AVATARS[av]||AVATARS[0],g=new THREE.Group(),bod
   else{const hat=mk(new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),a.hat,0,1.6,0,.5,.42,.5);body.add(hat);body.add(mk(G.cyl,a.hat,0,1.6,.06,.56,.03,.6))}
   const ring=mk(new THREE.RingGeometry(.42,.56,24),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.9}),0,.03,0,1,1,1,false);ring.rotation.x=-Math.PI/2;ring.visible=false;g.add(ring);
   g.userData={body,legL,legR,armL,armR,ring,phase:0};g.scale.setScalar(1);return g}
-function animBuilder(g,dt,walking,hammering){const u=g.userData;u.phase+=dt*(walking?11:hammering?14:2);
+function animBuilder(g,dt,walking,hammering){const u=g.userData;if(u.sit){u.legL.rotation.x=u.legR.rotation.x=-1.45;u.armL.rotation.x=u.armR.rotation.x=-.5;u.body.position.y=-.2;return}u.phase+=dt*(walking?11:hammering?14:2);
   const s=walking?Math.sin(u.phase)*.7:0;u.legL.rotation.x=s;u.legR.rotation.x=-s;u.armL.rotation.x=-s*.8;
   u.armR.rotation.x=hammering?-1.6+Math.sin(u.phase)*1.1:s*.8;u.body.position.y=walking?Math.abs(Math.sin(u.phase))*.06:hammering?Math.abs(Math.sin(u.phase*.5))*.04:Math.sin(u.phase)*.01}
 // ---- me
 const hero={g:null,av:-1,x:0,z:0,y:.2,tx:null,tz:null,speed:8,onArrive:null,hammer:0,joy:null,lastSent:0,sentX:null,sentZ:null};
 function heroLook(){if(!ME)return;if(hero.av!==(ME.avatar??0)){const old=hero.g;hero.g=makeBuilder(ME.avatar??0);hero.g.userData.ring.visible=true;if(old){hero.g.position.copy(old.position);hero.g.rotation.y=old.rotation.y;world.remove(old)}world.add(hero.g);hero.av=ME.avatar??0}}
 function heroPlace(x,z,y){heroLook();hero.placed=true;hero.x=x;hero.z=z;if(y!=null)hero.y=y;hero.tx=null;hero.onArrive=null;hero.g.position.set(x,hero.y,z)}
-function heroWalk(x,z,cb,maxT=1.1){heroLook();hero.tx=x;hero.tz=z;hero.onArrive=cb||null;const d=Math.hypot(x-hero.x,z-hero.z);hero.speed=Math.max(view==='build'?5.5:12,d/maxT)}
+function heroWalk(x,z,cb,maxT=1.1){heroLook();standUp();hero.tx=x;hero.tz=z;hero.onArrive=cb||null;const d=Math.hypot(x-hero.x,z-hero.z);hero.speed=Math.max(view==='build'?5.5:12,d/maxT)}
 function buildY(){return view==='build'&&cur?.18+levelBase(cur,cl)+.12:.2}
 function puff(x,y,z){for(let q=0;q<7;q++){const m=mk(G.ball,new THREE.MeshBasicMaterial({color:q%2?'#ffffff':'#ffe08a',transparent:true,opacity:.95}),x,y+.4,z,.35,.35,.35,false);world.add(m);fx.push({m,vx:Math.cos(q)*1.6,vz:Math.sin(q)*1.6,vy:1.4+q*.12,t:0})}}
 const fx=[];
 function stepFX(dt){for(let q=fx.length-1;q>=0;q--){const f=fx[q];f.t+=dt;f.m.position.x+=f.vx*dt;f.m.position.z+=f.vz*dt;f.m.position.y+=f.vy*dt;f.vy-=3*dt;f.m.scale.multiplyScalar(1+dt*1.5);f.m.material.opacity=Math.max(0,.95-f.t*1.8);if(f.t>.55){world.remove(f.m);f.m.material.dispose();fx.splice(q,1)}}}
 function stepHero(dt){if(!hero.g||!S)return;let walking=false;
-  if(hero.joy&&(hero.joy.x||hero.joy.y)){hero.tx=null;hero.onArrive=null;const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
+  if(hero.joy&&(hero.joy.x||hero.joy.y)){standUp();hero.tx=null;hero.onArrive=null;const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
     const sp=view==='build'?4.4:13,dx=(r.x*hero.joy.x-f.x*hero.joy.y)*sp*dt,dz=(r.z*hero.joy.x-f.z*hero.joy.y)*sp*dt;let nx=hero.x+dx,nz=hero.z+dz;
     if(view==='build'&&cur){const[ox,oz]=plotOrigin(cur.i,cur.j);if(!moving&&!buildQueued&&performance.now()>doorT&&(nx<ox-.2||nx>ox+PW+.2||nz<oz-.2||nz>oz+PW+.2)){walkOut(nx,nz);return}nx=Math.min(ox+PW+.3,Math.max(ox-.3,nx));nz=Math.min(oz+PW+.3,Math.max(oz-.3,nz))}else{nx=Math.min(HALF+20,Math.max(-HALF-20,nx));nz=Math.min(HALF+20,Math.max(-HALF-20,nz))}
     const mx=nx-hero.x,mz=nz-hero.z;hero.x=nx;hero.z=nz;if(Math.abs(mx)+Math.abs(mz)>1e-5){hero.g.rotation.y=Math.atan2(mx,mz);walking=true}}
@@ -1128,7 +1130,7 @@ function stepHero(dt){if(!hero.g||!S)return;let walking=false;
     if(d<=st){hero.x=hero.tx;hero.z=hero.tz;hero.tx=null;const cb=hero.onArrive;hero.onArrive=null;if(cb)cb()}else{hero.x+=dx/d*st;hero.z+=dz/d*st;hero.g.rotation.y=Math.atan2(dx,dz);walking=true}}
   hero.y+=(buildY()-hero.y)*Math.min(1,dt*10);
   if(hero.hammer>0)hero.hammer-=dt;
-  hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,walking,hero.hammer>0);followCam(dt,walking);if(walking&&view==='city'&&!camGoal&&performance.now()>doorT){const Pl=houseAt(hero.x,hero.z);if(Pl)walkIn(Pl)}if(walking){const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}
+  hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,walking,hero.hammer>0);followCam(dt,walking);stepDoors(dt);if(walking&&view==='city'&&!camGoal&&performance.now()>doorT){const Pl=houseAt(hero.x,hero.z);if(Pl)walkIn(Pl)}if(walking){const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}
   const now=performance.now();if(CITY&&now-hero.lastSent>1200&&(hero.sentX===null||Math.hypot(hero.x-hero.sentX,hero.z-hero.sentZ)>.6)){hero.lastSent=now;hero.sentX=hero.x;hero.sentZ=hero.z;DB.set(`livepos/${CITY}/${USER}`,{x:+hero.x.toFixed(2),z:+hero.z.toFixed(2),a:ME.avatar??0,t:Date.now()}).catch(()=>{})}}
 // follow camera (like Roblox): while your builder walks, the camera glides along with it.
 // It keeps the angle and zoom you chose; you can still turn, zoom and look around while standing still.
@@ -1137,6 +1139,18 @@ function followCam(dt,walking){if(walking)hero.follow=FOLLOW.linger;if(!(hero.fo
   const want=new THREE.Vector3(hero.x,hero.y+FOLLOW.eye[view==='build'?'build':'city'],hero.z),d=want.sub(controls.target).multiplyScalar(1-Math.exp(-FOLLOW.ease*dt));
   controls.target.add(d);camera.position.add(d);if(zoomPivot)zoomPivot.add(d)}
 function heroCentered(){return hero.g&&Math.hypot(controls.target.x-hero.x,controls.target.z-hero.z)<2}
+// sit down: seat spot and facing in the item's own space [x, z, faces +z (1) or -z (-1)]
+const SEATS={sofa:[0,.05,1],toilet:[0,.12,1],dining:[-.3,-.6,1],dining6:[-.6,-.75,1],roundt:[0,-.82,1],desk:[0,.25,-1]};
+function standUp(){if(hero.sit){hero.sit=null;if(hero.g){hero.g.userData.sit=false;hero.g.userData.body.position.y=0}}}
+function sitOn(k){const o=findFurn(k);if(!o)return;const Lv=LV(),t=Lv.f[k]?.t,sp=SEATS[t];if(!sp)return;
+  const p=o.localToWorld(new THREE.Vector3(sp[0],0,sp[1])),q=o.localToWorld(new THREE.Vector3(sp[0],0,sp[1]+sp[2]));const ang=Math.atan2(q.x-p.x,q.z-p.z);
+  heroWalk(p.x,p.z,()=>{hero.sit={ang};hero.g.rotation.y=ang;hero.g.userData.sit=true;hint('Move the joystick to stand up',2500)},1.2)}
+function findFurn(k){let f=null;world.traverse(x=>{if(!f&&x.userData&&x.userData.fk==k&&x.visible)f=x});return f}
+// doors swing open when a builder comes close, and close again behind them
+const _dv=new THREE.Vector3();
+function stepDoors(dt){for(const d of doorLeaves){if(!d.p.parent)continue;d.p.parent.getWorldPosition(_dv);let near=Math.hypot(_dv.x-hero.x,_dv.z-hero.z)<1.6;
+  if(!near)for(const gh of Object.values(ghosts))if(Math.hypot(_dv.x-gh.x,_dv.z-gh.z)<1.6){near=true;break}
+  const goal=near?1:0;if(goal&&d.o<.05)SFX.play('door');d.o+=(goal-d.o)*Math.min(1,dt*6);d.p.rotation.y=-1.45*d.o}}
 // walk into your house to build inside it, walk out of the garden to see it from outside
 let doorT=0;
 function houseAt(x,z){for(const Pl of S.plots){if(Pl.by!==USER||Pl.sold||Pl.listed)continue;const[ox,oz]=plotOrigin(Pl.i,Pl.j),a=HO*CS,b=(HO+H)*CS;
@@ -1463,7 +1477,7 @@ async function afterLogin(){
   worldMap()}
 const renderAll=()=>{S.plots.forEach(renderPlot);buildGifts()};
 
-window.__vv={get S(){return S},get view(){return view},get hpos(){return {x:hero.x,z:hero.z}},get tgt(){return {x:controls.target.x,z:controls.target.z}},get cam(){return {d:camera.position.distanceTo(controls.target),y:camera.position.y,goal:zoomGoal,fly:!!camGoal,polar:controls.getPolarAngle(),az:controls.getAzimuthalAngle()}},get CDATA(){return CDATA},get hero(){return hero},get ghosts(){return ghosts},DB,Auth,buy:k=>buyPlot(S.plots[k]),login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),levels:L=>levelSheet(L),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;wallStart=null;toolsUI();if(cur)renderPlot(cur)},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),placeExact:(x,z)=>placeAt((HO+x)*CS,(HO+z)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()},scr:(lx,lz,y)=>{const[ox,oz]=plotOrigin(cur.i,cur.j);const v=new THREE.Vector3(ox+lx,y,oz+lz).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
+window.__vv={get S(){return S},get view(){return view},get sit(){return !!hero.sit},get doors(){return doorLeaves.map(d=>+d.o.toFixed(2))},get hpos(){return {x:hero.x,z:hero.z}},get tgt(){return {x:controls.target.x,z:controls.target.z}},get cam(){return {d:camera.position.distanceTo(controls.target),y:camera.position.y,goal:zoomGoal,fly:!!camGoal,polar:controls.getPolarAngle(),az:controls.getAzimuthalAngle()}},get CDATA(){return CDATA},get hero(){return hero},get ghosts(){return ghosts},DB,Auth,buy:k=>buyPlot(S.plots[k]),login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),levels:L=>levelSheet(L),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;wallStart=null;toolsUI();if(cur)renderPlot(cur)},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),placeExact:(x,z)=>placeAt((HO+x)*CS,(HO+z)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()},scr:(lx,lz,y)=>{const[ox,oz]=plotOrigin(cur.i,cur.j);const v=new THREE.Vector3(ox+lx,y,oz+lz).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
 buildTerrain('valley');
 (async()=>{let r=null;try{r=JSON.parse(localStorage.getItem(REM_KEY))}catch(e){}
   if(r&&r.u&&r.rt){$('startBody').innerHTML='<p>Opening your city...</p>';try{const rt=await Auth.resume(r.rt);const rec=await DB.get(`users/${r.u}`);if(rec){USER=r.u;ME=rec;remember(r.u,rt);return afterLogin()}}catch(e){if(e.name==='TypeError')return loginScreen('No internet connection. Check it and try again.')}forget()}
