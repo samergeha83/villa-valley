@@ -1014,6 +1014,9 @@ const MUSIC=(()=>{
       pad:(ms,t,d,v=.05)=>{const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1100;lp.connect(out);
         ms.forEach(m=>[-7,7].forEach(dt=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;
           g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+d*.35);g.gain.linearRampToValueAtTime(v*.8,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d+.3);o.connect(g);g.connect(lp);o.start(t);o.stop(t+d+.4)}))},
+      piano:(m,t,v=.16)=>{const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;lp.connect(out);
+        [[1,1],[2,.35],[3,.12],[4,.05]].forEach(([h,a])=>osc('sine',mf(m)*h,t,.006,1.4/h+.2,v*a,lp,h===2?3:0))},
+      gtr:(m,t,v=.12)=>{const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1500;lp.connect(out);osc('triangle',mf(m),t,.006,.7,v,lp);osc('sine',mf(m),t,.006,.9,v*.6,lp)},
       bass:(m,t,d=.3,v=.3)=>{osc('triangle',mf(m),t,.01,d,v);osc('sine',mf(m),t,.01,d,v*.6)},
       kick:(t,v=.35)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(45,t+.15);env(g,t,.002,.18,v);o.connect(g);g.connect(out);o.start(t);o.stop(t+.25)},
       hat:(t,v=.06)=>nz(t,.04,7000,'highpass',v),
@@ -1035,18 +1038,18 @@ const MUSIC=(()=>{
       play:(I,b,s,c,t,M,beat)=>{const T=tones(c[0],c[1]);
         if(s===0){I.pad(T.slice(0,3),t,beat*4,.035);I.bass(c[0]-24,t,beat*3.5,.22)}
         if(M!=null)I.box(T[M]+12,t,.13);if(s===3||s===7)I.box(T[(b+s)%3]+24,t,.05)}},
-    city:{name:'City Bounce',desc:'Playful and groovy, for the busy city',bpm:118,key:55,prog:[[2,'m'],[7,'M'],[0,'M'],[9,'m'],[2,'m'],[7,'M'],[0,'M'],[0,'M']],
+    city:{name:'City Bounce',desc:'Soft and groovy piano and guitar',bpm:104,key:55,prog:[[2,'m'],[7,'M'],[0,'M'],[9,'m'],[2,'m'],[7,'M'],[0,'M'],[0,'M']],
       mel:[[2,1,0,R,1,R,2,3],[3,R,2,1,R,0,R,R],[2,1,0,R,1,R,2,3],[3,R,2,R,1,R,R,R],[2,R,3,R,2,1,0,R],[1,R,2,R,3,R,2,R],[2,1,0,R,1,R,0,R],[0,R,R,R,R,R,R,R]],
       play:(I,b,s,c,t,M)=>{const T=tones(c[0],c[1]);
-        if([0,3,5,6].includes(s))I.bass(c[0]-12+(s===6?12:0),t,.2,.28);
-        if(s===3||s===7)[0,1,2].forEach(k=>I.mar(T[k]+12,t,.06));
-        if(M!=null)I.mar(T[M]+24,t,.18);
-        if(s===0||s===4)I.kick(t,.3);if(s===2||s===6)I.snare(t,.09);if(s%2)I.hat(t,.05)}}};
+        if([0,3,5].includes(s))I.bass(c[0]-12,t,.35,.24);
+        if(s===2||s===6)[0,1,2,3].forEach((k,i)=>I.gtr(T[k],t+i*.018,.07));
+        if(M!=null)I.piano(T[M]+12,t,.15);
+        if(s===0||s===4)I.kick(t,.16)}}};
   const loopLen=id=>8*8*(30/SONGS[id].bpm);
   // schedule one loop (8 bars) of a song starting at t0
   const scheduleLoop=(ac,out,nb,id,t0)=>{const S=SONGS[id],st=30/S.bpm,beat=60/S.bpm,I=inst(ac,out,nb);
     for(let b=0;b<8;b++){const pc=S.prog[b],c=[S.key+pc[0],pc[1]];for(let s=0;s<8;s++)S.play(I,b,s,c,t0+(b*8+s)*st,S.mel[b][s],beat)}};
-  let cur=localStorage.getItem('villaValley.music')||'sunny',gain=null,timer=null,next=0,ctxRef=null;
+  let cur=localStorage.getItem('villaValley.music')||'city',gain=null,timer=null,next=0,ctxRef=null;
   const stop=()=>{clearTimeout(timer);timer=null;if(gain){const g=gain;try{g.gain.setTargetAtTime(0,ctxRef.currentTime,.15);setTimeout(()=>g.disconnect(),800)}catch(e){}}gain=null};
   const start=(ac,nb)=>{if(!ac||cur==='off'||!SONGS[cur]||gain)return;ctxRef=ac;gain=ac.createGain();gain.gain.value=.4;gain.connect(ac.__master||ac.destination);
     next=ac.currentTime+.15;const g=gain,id=cur;const tick=()=>{if(gain!==g)return;scheduleLoop(ac,g,nb,id,next);next+=loopLen(id);timer=setTimeout(tick,Math.max(500,(next-ac.currentTime-2)*1000))};tick()};
