@@ -96,6 +96,7 @@ input.name{width:100%;font:600 18px Fredoka,sans-serif;padding:12px;border:3px s
 #act .zr{gap:5px;justify-content:flex-end}#act .zr .btn,#act #bMore{flex:none;min-width:0;width:34px;height:34px;min-height:0;padding:0;font-size:17px;line-height:1;border-width:2px;border-radius:50%;box-shadow:0 2px 0 var(--ink)}#act #bMore{align-self:flex-end;font-size:15px}
 #act{top:calc(max(10px,env(safe-area-inset-top)) + 104px);transform:none;align-items:flex-end}#act #bMore{order:-1}@media(min-width:601px){#act{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}}
 #engCard{cursor:pointer}#engName{display:block!important;font-size:12px;line-height:1.1;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}img.me{display:block;margin:0 auto;width:76px;height:76px;border-radius:14px;object-fit:cover}img.me.big{width:110px;height:110px;border-radius:20px;border:3px solid var(--ink)}@media(max-width:600px){img.me{width:56px;height:56px}}@media(max-height:500px){img.me{width:50px;height:50px}}
+.sz{margin:6px 0 2px}.sz label{display:block;margin:6px 0;font-weight:600}.sz label b{float:right}.sz input[type=range]{width:100%;height:34px;accent-color:#ff6b35}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
@@ -131,6 +132,7 @@ const ITEMS={
   wall:{name:'Wall',cost:0,cat:'build',kind:'edge'},
   door:{name:'Door',cost:40,cat:'build',kind:'edge'},
   window:{name:'Window',cost:50,cat:'build',kind:'edge'},
+  swindow:{name:'Small window',cost:30,cat:'build',kind:'edge'},
   floor_wood:{name:'Wood floor',cost:8,cat:'build',kind:'floor',col:'#c8945a'},
   floor_tile:{name:'Tile floor',cost:10,cat:'build',kind:'floor',col:'#e9e6dc'},
   floor_marble:{name:'Marble floor',cost:20,cat:'build',kind:'floor',col:'#f3eef0',unlock:1},
@@ -548,15 +550,16 @@ function renderLevel(house,Pl,Lv,L,cut){
       const dh=n===3?2.3:2.1;if(!cut)B(seg,outer,0,dh,0,w,WALL_H-dh,WT);B(seg,MT.frame,-w/2+.05,0,0,.1,Math.min(dh,wh+.3),WT+.06);B(seg,MT.frame,w/2-.05,0,0,.1,Math.min(dh,wh+.3),WT+.06);
       if(n===2){[-1,1].forEach(sd=>{const lf=B(seg,MT.door,sd*w/4,0,0,w/2-.1,cut?.9:dh-.02,.06);if(cut){lf.rotation.y=sd*.7;lf.position.z=.3}else B(seg,mat('#e6c35a',{m:.8,r:.3}),sd*.12,1,.06,.06,.2,.06)})}
       else{for(let q=0;q<3;q++){const px=-w/2+CS*(q+.5);if(q!==1||!cut)B(seg,MT.glass,px,0,0,CS-.12,cut?.9:dh-.04,.05,false);B(seg,MT.frame,px+CS/2,0,0,.06,Math.min(dh,wh+.3),WT+.04)}if(!cut)B(seg,MT.frame,0,dh-.08,0,w,.08,WT+.06)}
-      if(cut){seg.userData.pick={type:'edge',key:'h:3:8'};B(seg,MT.pk,0,0,0,w,1.1,.6,false);if(tool==='door'||tool==='window')B(seg,MT.hl,0,.05,0,w-.24,.16,WT+.22,false)}house.add(seg);return}
+      if(cut){seg.userData.pick={type:'edge',key:'h:3:8'};B(seg,MT.pk,0,0,0,w,1.1,.6,false);if(tool==='door'||tool==='window'||tool==='swindow')B(seg,MT.hl,0,.05,0,w-.24,.16,WT+.22,false)}house.add(seg);return}
     const seg=new THREE.Group();if(d==='h')seg.position.set((A+.5)*CS,.12,Bb*CS);else{seg.position.set(A*CS,.12,(Bb+.5)*CS);seg.rotation.y=Math.PI/2}
     const m=shell?outer:MT.inner;if(!MT.hl){MT.pk=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});MT.hl=new THREE.MeshBasicMaterial({color:'#7ed957',transparent:true,opacity:.85});MT.hlD=new THREE.MeshBasicMaterial({color:'#1d3557',transparent:true,opacity:.55});MT.hlS=new THREE.MeshBasicMaterial({color:'#ff6b35'})}
     if(t==='wall')B(seg,m,0,0,0,CS+WT,wh,WT);
     else if(t==='door'){const dh=2.1;if(!cut)B(seg,m,0,dh,0,CS,WALL_H-dh,WT);B(seg,MT.frame,-.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);B(seg,MT.frame,.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);const dp=B(seg,MT.door,0,0,0,.96,cut?.9:dh-.02,.06);if(cut){dp.rotation.y=-.9;dp.position.x=-.35;dp.position.z=.32}else B(seg,mat('#e6c35a',{m:.8,r:.3}),.36,1,.06,.06,.06,.06)}
+    else if(t==='swindow'){const sill=1.45,top=2.1,gw=.7,sw=(CS-gw)/2;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);[-1,1].forEach(sd=>B(seg,m,sd*(gw/2+sw/2),sill,0,sw,top-sill,WT));B(seg,MT.glass,0,sill,0,gw,top-sill,.04,false);B(seg,MT.frame,0,sill,0,gw+.1,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,gw+.1,.06,WT+.06)}else B(seg,MT.frame,0,Math.min(sill,wh),0,gw+.1,.06,WT+.06)}
     else if(t==='window'){const sill=.9,top=2.15;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);B(seg,MT.glass,0,sill,0,CS-.1,top-sill,.04,false);B(seg,MT.frame,0,sill,0,CS,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,CS,.06,WT+.06);B(seg,MT.frame,0,sill,0,.05,top-sill,WT+.02)}else B(seg,MT.frame,0,sill,0,CS,.06,WT+.06)}
-    if(cut){seg.userData.pick={type:'edge',key};if(t!=='wall')B(seg,MT.pk,0,0,0,CS-.1,1.1,.6,false);if(tool==='door'||tool==='window')B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
+    if(cut){seg.userData.pick={type:'edge',key};if(t!=='wall')B(seg,MT.pk,0,0,0,CS-.1,1.1,.6,false);if(tool==='door'||tool==='window'||tool==='swindow')B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
   if(cut&&tool==='wall'){for(let x=0;x<=H;x++)for(let z=0;z<=H;z++){const st=wallStart&&wallStart[0]===x&&wallStart[1]===z;B(house,st?MT.hlS:MT.hlD,x*CS,.12,z*CS,st?.45:.28,st?.5:.12,st?.45:.28,false)}}
-  Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5)*CS,z=((k/H|0)+.5)*CS;const o=furn(v.t);o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const sc=v.s||1;o.scale.set(sc,1+(sc-1)*.5,sc);if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
+  Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5+(v.dx||0))*CS,z=((k/H|0)+.5+(v.dz||0))*CS;const o=furn(v.t);o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const sw=v.w||v.s||1,sl=v.l||v.s||1;o.scale.set(sw,Math.min(1.3,1+(Math.max(sw,sl)-1)*.3),sl);if(moving&&moving.k===+k&&cut)o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45}});if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
 }
 function renderParking(g,Pl,editing){
   const p=new THREE.Group();p.position.set(HO*CS,.18,HO*CS);g.add(p);const S8=H*CS;
@@ -696,7 +699,7 @@ function gardenItem(p,t,x,z,seed){
 
 
 // ================= UI =================
-let view='city',cur=null,tool=null,cat='build',undo=[],wallStart=null;const WALL_RUN=20;
+let view='city',cur=null,tool=null,cat='build',undo=[],wallStart=null,moving=null;const WALL_RUN=20;
 let hintT;
 function hint(t,ms=3200){const b=$('bub');b.textContent=t;b.classList.add('show');clearTimeout(hintT);if(ms)hintT=setTimeout(()=>b.classList.remove('show'),ms)}
 function hud(){$('mv').textContent=fmt(S.money);$('pv').textContent=fmt(S.pop);const k=stageIdx(),nx=STAGES[k+1];const cs=citySold();$('sv').textContent=S.name+': '+STAGES[k].n+(nx?` (${cs}/${nx.at} sold)`:'');$('sb').style.width=(nx?Math.min(100,(cs-STAGES[k].at)/(nx.at-STAGES[k].at)*100):100)+'%'}
@@ -721,6 +724,7 @@ function iconFor(id){
   else if(it.kind==='floor')B(g,MT[id],0,0,0,1.6,.06,1.6);
   else if(id==='wall')B(g,MT.inner,0,0,0,1.6,1.4,.2);
   else if(id==='door'){B(g,MT.inner,0,1.5,0,1.6,.3,.2);B(g,MT.door,0,0,0,1,1.5,.1)}
+  else if(id==='swindow'){B(g,MT.inner,0,0,0,1.6,1.6,.2);B(g,MT.glass,0,.9,.02,.6,.5,.22);B(g,MT.frame,0,.88,0,.7,.05,.26);B(g,MT.frame,0,1.4,0,.7,.05,.26)}
   else if(id==='window'){B(g,MT.inner,0,0,0,1.6,.5,.2);B(g,MT.glass,0,.5,0,1.5,.8,.06);B(g,MT.frame,0,.5,0,1.6,.06,.24);B(g,MT.frame,0,1.3,0,1.6,.08,.24)}
   else if(it.kind==='garden')gardenItem(g,id,0,0,3);
   else if(it.kind==='erase'){B(g,'#ff6b35',0,0,0,1.4,.3,.6);B(g,'#ffffff',0,.3,0,1.4,.3,.6)}
@@ -739,10 +743,10 @@ function toolsUI(){
   tray.classList.remove('shut');
   $('tabs').innerHTML=`<button class="tab hide" id="tHide">&#9660; Hide</button>`+CATS.map(([id,n])=>`<button class="tab ${cat===id?'on':''}" data-c="${id}">${n}</button>`).join('');$('tHide').onclick=()=>setTray(false);
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{cat=b.dataset.c;toolsUI()});
-  const ids=[...(S.mode==='easy'?Object.keys(KITS).filter(k=>KITS[k].cat===cat):[]),...Object.keys(ITEMS).filter(k=>ITEMS[k].cat===cat)];
+  const ids=[...Object.keys(KITS).filter(k=>KITS[k].cat===cat),...Object.keys(ITEMS).filter(k=>ITEMS[k].cat===cat)];
   $('tools').innerHTML=ids.map(id=>{const kit=KITS[id],it=ITEMS[id];const lk=it&&!unlocked(it);const cost=kit?kit.items.reduce((s,t)=>s+ITEMS[t].cost,0):it.cost;const name=kit?kit.name:it.name;
     return `<div class="tool ${tool===id?'on':''} ${lk?'lock':''}" data-t="${id}"><img src="${iconFor(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):it&&it.kind==='erase'?'Refund':id==='wall'?'$'+WALL_RUN+' any size':'$'+fmt(cost)+(it&&it.kind==='floor'?' / sq':'')}</small></div>`}).join('');
-  $('tools').querySelectorAll('.tool').forEach(t=>t.onclick=()=>{const id=t.dataset.t,it=ITEMS[id];if(it&&!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);tool=tool===id?null:id;wallStart=null;if(cur)renderPlot(cur);if(tool){trayOpen=false;localStorage.setItem('villaValley.tray','0')}toolsUI();if(!tool)return hint('Tap anything you placed to turn it, resize it or remove it');
+  $('tools').querySelectorAll('.tool').forEach(t=>t.onclick=()=>{const id=t.dataset.t,it=ITEMS[id];if(it&&!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);tool=tool===id?null:id;wallStart=null;moving=null;if(cur)renderPlot(cur);if(tool){trayOpen=false;localStorage.setItem('villaValley.tray','0')}toolsUI();if(!tool)return hint('Tap anything you placed to turn it, resize it or remove it');
     const k=KITS[id]?'kit':it.kind;hint(k==='edge'?(id==='wall'?'Tap the dot where the wall starts, then the dot where it ends. Any size costs $'+WALL_RUN:'Tap the green part of a wall to put the '+it.name.toLowerCase()+' exactly there'):k==='floor'?'Tap squares inside the house to lay floor':k==='furn'||k==='kit'?'Tap an empty square inside the house':k==='garden'?'Tap the lawn around the house':'Tap something to remove it and get your money back')});
 }
 function actUI(){
@@ -776,12 +780,14 @@ function itemPopup(target){
   else if(target.type==='edge'){const v=Lv.e[target.key];name=ITEMS[v].name;refund=v==='wall'?((Lv.wr||0)>0?WALL_RUN:0):(cl===0&&target.key==='h:3:8')?0:ITEMS[v].cost;if(cl===0&&isFD(Lv,0,target.key))return frontDoorMenu()}
   else {const o=cur.g[target.k];name=ITEMS[o.t].name;refund=ITEMS[o.t].cost}
   const shell=target.type==='edge'&&isShellEdge(...(([d,a,b])=>[d,+a,+b])(target.key.split(':')));
-  const SZ=[.6,.75,.9,1,1.15,1.3,1.5,1.75,2],sizeRow=canTurn?`<p style="margin:10px 0 4px">Size: <b id="pSv">${Math.round((Lv.f[target.k].s||1)*100)}%</b></p><div class="btns"><button class="btn" id="pS0">Smaller</button><button class="btn" id="pS1">Bigger</button></div>`:'';
-  modal(`<h2>${esc(name)}</h2>${sizeRow}<p>What do you want to do?</p><div class="btns">${canTurn?'<button class="btn" id="pT">Turn it</button>':''}<button class="btn hot" id="pR">Remove${refund?' (+$'+fmt(refund)+')':''}</button><button class="btn" id="pC">Cancel</button></div>${shell?'<p><small>Removing it puts the outside wall back.</small></p>':''}`,()=>{
+  const fo=canTurn?Lv.f[target.k]:null,pw=fo?Math.round((fo.w||fo.s||1)*100):100,pl=fo?Math.round((fo.l||fo.s||1)*100):100;
+  const sizeRow=canTurn?`<div class="sz"><label>Width <b id="pWv">${pw}%</b><input type="range" id="pW" min="50" max="250" step="5" value="${pw}"></label><label>Length <b id="pLv">${pl}%</b><input type="range" id="pL" min="50" max="250" step="5" value="${pl}"></label></div>`:'';
+  modal(`<h2>${esc(name)}</h2>${sizeRow}<p>What do you want to do?</p><div class="btns">${canTurn?'<button class="btn" id="pT">Turn it</button><button class="btn go" id="pM">Move it</button>':''}<button class="btn hot" id="pR">Remove${refund?' (+$'+fmt(refund)+')':''}</button><button class="btn" id="pC">Cancel</button></div>${shell?'<p><small>Removing it puts the outside wall back.</small></p>':''}`,()=>{
     $('pC').onclick=closeModal;
     if(canTurn){$('pT').onclick=()=>{snap();Lv.f[target.k].r=(Lv.f[target.k].r+1)%4;closeModal();changed()};
-      let snapped=false;const rs=d=>{const o=Lv.f[target.k];if(!o)return;const c=o.s||1;let i=SZ.findIndex(v=>v>=c-.001);if(i<0)i=3;const ni=Math.max(0,Math.min(SZ.length-1,i+d));if(ni===i)return hint(d>0?'This is the biggest size':'This is the smallest size');if(!snapped){snap();snapped=true}o.s=SZ[ni];if(o.s===1)delete o.s;$('pSv').textContent=Math.round(SZ[ni]*100)+'%';renderPlot(cur);actUI();save()};
-      $('pS0').onclick=()=>rs(-1);$('pS1').onclick=()=>rs(1)}
+      $('pM').onclick=()=>{moving={k:+target.k};closeModal();renderPlot(cur);hint('Tap the spot where you want the '+name.toLowerCase()+'. Tap it again to keep it where it is',0)};
+      let snapped=false,rt=0;const live=(id,key)=>{const inp=$(id);inp.oninput=()=>{const o=Lv.f[target.k];if(!o)return;if(!snapped){snap();snapped=true}if(o.s){o.w=o.w||o.s;o.l=o.l||o.s;delete o.s}o[key]=inp.value/100;if(o[key]===1)delete o[key];$(id+'v').textContent=inp.value+'%';cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>renderPlot(cur))};inp.onchange=()=>{actUI();save()}};
+      live('pW','w');live('pL','l')}
     $('pR').onclick=()=>{snap();if(target.type==='edge'&&Lv.e[target.key]==='wall'){const r=removeWall(Lv,target.key);closeModal();changed();return hint('Wall removed'+(r?'. You got $'+r+' back':''))}S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got $'+fmt(refund)+' back':''))};
   });
 }
@@ -790,6 +796,13 @@ function frontDoorMenu(){const Lv=cur.lv[0],now=Lv.fd||1;
     $('fdC').onclick=closeModal;el.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{const n=+b.dataset.fd;if(n===now)return closeModal();
       const nk=FD[n].keys,old=fdKeys(Lv);let refund=FD[now].cost;nk.forEach(k=>{if(!old.includes(k)&&Lv.e[k]&&Lv.e[k]!=='wall')refund+=ITEMS[Lv.e[k]].cost});
       const c=FD[n].cost-refund;if(c>0&&!pay(c))return;snap();S.money-=c;old.forEach(k=>delete Lv.e[k]);nk.forEach(k=>Lv.e[k]='door');if(n===1)delete Lv.fd;else Lv.fd=n;closeModal();changed();hint(FD[n].name+' ready')})})}
+// find free squares of the tapped room that touch a wall, nearest first, and turn each item with its back to the wall
+function arrangeRoom(Lv,ci,cj,n){const blocked=(i,j,ni,nj)=>!!edgeType(Lv,ni!==i?'v:'+Math.max(i,ni)+':'+j:'h:'+i+':'+Math.max(j,nj));
+  const seen=new Set([cj*H+ci]),st=[cj*H+ci],room=[];while(st.length){const c=st.pop(),i=c%H,j=c/H|0;room.push(c);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=H||nj>=H)return;const k=nj*H+ni;if(!seen.has(k)&&!blocked(i,j,ni,nj)){seen.add(k);st.push(k)}})}
+  const opts=[];room.forEach(c=>{if(Lv.f[c])return;const i=c%H,j=c/H|0;const sides=[['h:'+i+':'+j,0],['v:'+(i+1)+':'+j,1],['h:'+i+':'+(j+1),2],['v:'+i+':'+j,3]].filter(([k])=>edgeType(Lv,k)==='wall');
+    if(!sides.length)return;const nearDoor=[['h:'+i+':'+j],['v:'+(i+1)+':'+j],['h:'+i+':'+(j+1)],['v:'+i+':'+j]].some(([k])=>edgeType(Lv,k)==='door');
+    opts.push({k:c,r:sides[0][1],d:Math.hypot(i-ci,j-cj)+(nearDoor?3:0)})});
+  opts.sort((a,b)=>a.d-b.d);return opts.slice(0,n)}
 function wallRun(Lv,key){const [d,a,b]=key.split(':'),A=+a,Bb=+b,out=[key];
   if(d==='h'){for(let x=A-1;x>=0&&Lv.e['h:'+x+':'+Bb]==='wall';x--)out.push('h:'+x+':'+Bb);for(let x=A+1;x<H&&Lv.e['h:'+x+':'+Bb]==='wall';x++)out.push('h:'+x+':'+Bb)}
   else{for(let z=Bb-1;z>=0&&Lv.e['v:'+A+':'+z]==='wall';z--)out.push('v:'+A+':'+z);for(let z=Bb+1;z<H&&Lv.e['v:'+A+':'+z]==='wall';z++)out.push('v:'+A+':'+z)}return out}
@@ -805,6 +818,12 @@ function placeAt(lx,lz){buildSpot=[lx,lz];
   const Pl=cur,Lv=LV(),t=tool,it=t&&ITEMS[t],kind=t?(KITS[t]?'kit':it.kind):null;
   const hx=lx/CS-HO,hz=lz/CS-HO,inside=hx>=0&&hz>=0&&hx<H&&hz<H;
   const cx=Math.floor(hx),cz=Math.floor(hz),ck=cz*H+cx;
+  const sn=v=>Math.round(v*6)/6,odx=sn(hx-cx-.5),odz=sn(hz-cz-.5);
+  if(moving){const mk0=moving.k,o=Lv.f[mk0];moving=null;if(!o){renderPlot(cur);return}
+    if(!inside){renderPlot(cur);return hint('Furniture stays inside the house')}
+    if(Lv.f[ck]&&ck!==mk0){renderPlot(cur);return hint('Something is already there. Pick another spot')}
+    if(ck===mk0&&Math.abs((o.dx||0)-odx)<.01&&Math.abs((o.dz||0)-odz)<.01){renderPlot(cur);return hint('Kept where it was')}
+    snap();delete Lv.f[mk0];o.dx=odx;o.dz=odz;if(!o.dx)delete o.dx;if(!o.dz)delete o.dz;Lv.f[ck]=o;changed();return hint('Moved')}
   const gx=Math.floor(lx/CS),gz=Math.floor(lz/CS),gk=gz*P_+gx;
   if(!inside){ // lawn
     if(gx<0||gz<0||gx>=P_||gz>=P_)return;
@@ -834,9 +853,9 @@ function placeAt(lx,lz){buildSpot=[lx,lz];
   if(t==='stairs'&&cl===Pl.lv.length-1){const n=Pl.lv.length;if(n>=MAX_FLOORS)return hint('The house has '+MAX_FLOORS+' floors already, the most you can build');const c=it.cost+FLOOR_COST;
     return modal(`<h2>Stairs to floor ${n+1}</h2><p>These stairs go up, so a new floor ${n+1} is built on top of the house.</p><p>Stairs $${fmt(it.cost)} + new floor $${fmt(FLOOR_COST)} = <b>$${fmt(c)}</b></p><div class="btns"><button class="btn" id="stN">Cancel</button><button class="btn go" id="stY">Build them</button></div>`,()=>{
       $('stN').onclick=closeModal;$('stY').onclick=()=>{if(!pay(c))return;snap();S.money-=c;Lv.f[ck]={t:'stairs',r:0};Pl.lv.push(emptyLevel(false));closeModal();changed();hint('Stairs built and floor '+(n+1)+' added! Use the arrows to go up')}})}
-  if(kind==='furn'){if(!pay(it.cost))return;snap();S.money-=it.cost;Lv.f[ck]={t,r:0};return changed()}
-  if(kind==='kit'){const items=KITS[t].items,spots=[];for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const i=cx+a,j=cz+b;if(i<0||j<0||i>=H||j>=H||Lv.f[j*H+i])continue;spots.push(j*H+i);if(spots.length===items.length)break}
-    if(spots.length<items.length)return hint('Not enough free space here for the whole set');const cost=items.reduce((s,x)=>s+ITEMS[x].cost,0);if(!pay(cost))return;snap();S.money-=cost;items.forEach((x,q)=>Lv.f[spots[q]]={t:x,r:0});return changed()}
+  if(kind==='furn'){if(!pay(it.cost))return;snap();S.money-=it.cost;const o={t,r:0};if(odx)o.dx=odx;if(odz)o.dz=odz;Lv.f[ck]=o;return changed()}
+  if(kind==='kit'){const items=KITS[t].items,spots=arrangeRoom(Lv,cx,cz,items.length);
+    if(spots.length<items.length)return hint('Not enough free space along the walls of this room. Make the room bigger or clear it');const cost=items.reduce((s,x)=>s+ITEMS[x].cost,0);if(!pay(cost))return;snap();S.money-=cost;items.forEach((x,q)=>Lv.f[spots[q].k]={t:x,r:spots[q].r});changed();return hint(KITS[t].name+' arranged along the walls of the room')}
 }
 const stairsOn=Lv=>Object.values(Lv.f).filter(o=>o.t==='stairs').length;
 function fixStairs(Pl,quiet){const n=Pl.lv.length;Pl.lv.forEach((Lv,L)=>{if(L<n-1&&!stairsOn(Lv)){const o=Lv.f[STAIR_CELL];if(o&&!quiet){S.money+=o.free?0:ITEMS[o.t].cost;hint('The '+ITEMS[o.t].name+' in the corner was moved out for the stairs. Money refunded')}Lv.f[STAIR_CELL]={t:'stairs',r:0,free:1}}})}
@@ -903,11 +922,11 @@ canvas.addEventListener('pointerdown',e=>{pointers++;if(pointers>1)zoomGoal=null
 canvas.addEventListener('pointerup',e=>{pointers=Math.max(0,pointers-1);if(!down)return;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<10&&performance.now()-down.t<500)tap(e.clientX,e.clientY);down=null});
 canvas.addEventListener('pointercancel',()=>{pointers=Math.max(0,pointers-1);down=null});
 // tapping something you already placed always selects it (turn, resize, remove) and never builds a second one on top
-function pickTap(){const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg)return false;
+function pickTap(){if(moving)return false;const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg)return false;
   const it=tool&&ITEMS[tool],kind=tool?(KITS[tool]?'kit':it.kind):null;
   for(const h of ray.intersectObject(pg,true)){let o=h.object,pk=null;while(o&&o!==pg){if(o.userData.pick){pk=o.userData.pick;break}o=o.parent}if(!pk)continue;
     if(pk.type==='edge'){const [d,a,b]=pk.key.split(':'),A=+a,Bb=+b,ex=d==='h'?(HO+A+.5)*CS:(HO+A-(A===H?.02:0))*CS,ez=d==='h'?(HO+Bb-(Bb===H?.02:0))*CS:(HO+Bb+.5)*CS;
-      if(tool==='door'||tool==='window'){placeAt(ex,ez);return true}
+      if(tool==='door'||tool==='window'||tool==='swindow'){placeAt(ex,ez);return true}
       if(tool&&kind!=='erase')return false;if(!LV().e[pk.key])return false;if(kind==='erase'){placeAt(ex,ez);return true}itemPopup(pk);return true}
     if(pk.type==='furn'&&!LV().f[pk.k])return false;if(pk.type==='garden'&&!cur.g[pk.k])return false;
     if(kind==='erase'){if(pk.type==='furn')placeAt((HO+pk.k%H+.5)*CS,(HO+(pk.k/H|0)+.5)*CS);else placeAt((pk.k%P_+.5)*CS,((pk.k/P_|0)+.5)*CS);return true}
@@ -1253,7 +1272,7 @@ async function afterLogin(){
   worldMap()}
 const renderAll=()=>{S.plots.forEach(renderPlot);buildGifts()};
 
-window.__vv={get S(){return S},get cam(){return {d:camera.position.distanceTo(controls.target),y:camera.position.y,goal:zoomGoal,fly:!!camGoal,polar:controls.getPolarAngle(),az:controls.getAzimuthalAngle()}},get CDATA(){return CDATA},get hero(){return hero},get ghosts(){return ghosts},DB,Auth,buy:k=>buyPlot(S.plots[k]),login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),levels:L=>levelSheet(L),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;wallStart=null;toolsUI();if(cur)renderPlot(cur)},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()},scr:(lx,lz,y)=>{const[ox,oz]=plotOrigin(cur.i,cur.j);const v=new THREE.Vector3(ox+lx,y,oz+lz).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
+window.__vv={get S(){return S},get cam(){return {d:camera.position.distanceTo(controls.target),y:camera.position.y,goal:zoomGoal,fly:!!camGoal,polar:controls.getPolarAngle(),az:controls.getAzimuthalAngle()}},get CDATA(){return CDATA},get hero(){return hero},get ghosts(){return ghosts},DB,Auth,buy:k=>buyPlot(S.plots[k]),login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),levels:L=>levelSheet(L),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;wallStart=null;toolsUI();if(cur)renderPlot(cur)},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),placeExact:(x,z)=>placeAt((HO+x)*CS,(HO+z)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()},scr:(lx,lz,y)=>{const[ox,oz]=plotOrigin(cur.i,cur.j);const v=new THREE.Vector3(ox+lx,y,oz+lz).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
 buildTerrain('valley');
 (async()=>{let r=null;try{r=JSON.parse(localStorage.getItem(REM_KEY))}catch(e){}
   if(r&&r.u&&r.rt){$('startBody').innerHTML='<p>Opening your city...</p>';try{const rt=await Auth.resume(r.rt);const rec=await DB.get(`users/${r.u}`);if(rec){USER=r.u;ME=rec;remember(r.u,rt);return afterLogin()}}catch(e){if(e.name==='TypeError')return loginScreen('No internet connection. Check it and try again.')}forget()}
