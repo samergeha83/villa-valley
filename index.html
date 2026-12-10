@@ -1110,10 +1110,10 @@ async function buyPlot(Pl){const price=plotPrice();
       S.money-=price;Pl.by=USER;Pl.owned=true;closeModal();hud();save();S.plots.forEach(p=>{if(!p.by&&!p.x)renderPlot(p)});goBuild(Pl)}})}
 function menu(){
   modal(`<h2>${esc(S.name)}</h2><p>Player: ${esc(ME.display)}. Mode: ${S.mode==='easy'?'Easy (ready room sets)':'Architect (every item yourself)'}</p>
-  <div class="btns"><button class="btn go" id="mi">Messages${inbox().length+myNotes().length?' ('+(inbox().length+myNotes().length)+')':''}</button><button class="btn go" id="mc2">Community</button></div>
+  <div class="btns"><button class="btn go" id="mi">Messages${inbox().length+myNotes().length?' ('+(inbox().length+myNotes().length)+')':''}</button><button class="btn go" id="mc2">Community</button><button class="btn sell" id="mBuy">Buy coins</button></div>
   <div class="btns"><button class="btn" id="me">Change character</button><button class="btn" id="mm">Switch to ${S.mode==='easy'?'Architect':'Easy'} mode</button></div>
   <div class="btns"><button class="btn" id="mw">World map</button><button class="btn" id="lo">Log out</button><button class="btn" id="cl">Close</button></div>`,()=>{
-    $('cl').onclick=closeModal;$('mi').onclick=showInbox;$('mc2').onclick=communityMenu;$('me').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
+    $('cl').onclick=closeModal;$('mi').onclick=showInbox;$('mBuy').onclick=coinShop;$('mc2').onclick=communityMenu;$('me').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
     $('mm').onclick=()=>{S.mode=S.mode==='easy'?'architect':'easy';save();closeModal();hint('Mode changed')};
     $('mw').onclick=()=>{closeModal();leaveCity()};
     $('lo').onclick=()=>{save();forget();location.reload()}})}
@@ -1183,9 +1183,9 @@ function leaveCity(silent){if(!silent)save();if(unsub)unsub();unsub=null;clearGh
 // ================= player settings: tap your picture =================
 function settingsMenu(){
   modal(`<h2>Settings</h2><div style="text-align:center">${avatarSVG(AVATARS[ME.avatar??0],96)}<p style="margin:6px 0 0"><b>${esc(ME.display||USER)}</b><br><small>Username: ${esc(USER)}</small></p></div>
-  <div class="btns"><button class="btn go" id="sEn">Change character</button><button class="btn" id="sSnd">Sound: ${SFX.on?'ON':'OFF'}</button></div>
+  <div class="btns"><button class="btn go" id="sEn">Change character</button><button class="btn sell" id="sBuy">Buy coins</button><button class="btn" id="sSnd">Sound: ${SFX.on?'ON':'OFF'}</button></div>
   <div class="btns"><button class="btn hot" id="sLo">Sign out</button><button class="btn" id="sCl">Close</button></div>`,()=>{
-    $('sCl').onclick=closeModal;$('sSnd').onclick=()=>{SFX.on=!SFX.on;$('sSnd').textContent='Sound: '+(SFX.on?'ON':'OFF')};
+    $('sCl').onclick=closeModal;$('sBuy').onclick=coinShop;$('sSnd').onclick=()=>{SFX.on=!SFX.on;$('sSnd').textContent='Sound: '+(SFX.on?'ON':'OFF')};
     $('sEn').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
     $('sLo').onclick=()=>{save();forget();location.reload()}})}
 
