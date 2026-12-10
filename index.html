@@ -708,7 +708,7 @@ let modalAt=0;function modal(html,bind){modalAt=performance.now();$('mc').innerH
 const closeModal=()=>$('modal').classList.remove('show');
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&performance.now()-modalAt>600)closeModal()});
 // a tap on the 3D scene can open a box under the finger; ignore the click that the same tap makes on the new buttons
-$('modal').addEventListener('click',e=>{if(performance.now()-modalAt<450){e.stopPropagation();e.preventDefault()}},true);
+['click','mousedown','mouseup','pointerdown','touchstart'].forEach(ev=>$('modal').addEventListener(ev,e=>{if(performance.now()-modalAt<450){e.stopPropagation();e.preventDefault()}},{capture:true,passive:false}));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // tool icons: tiny 3D renders of each item
