@@ -104,6 +104,8 @@ input.name{width:100%;font:600 18px Fredoka,sans-serif;padding:12px;border:3px s
 .pack b{font-size:17px}.pack .pc{font-weight:800;color:#16803a;white-space:nowrap}.pack small{text-align:center;line-height:1.3}
 .pack .real{margin-top:4px;font-size:12px;background:#e8eef7;border:1px solid #9fb0c8;border-radius:8px;padding:2px 6px;color:#33415c}
 .pack .best{position:absolute;top:-11px;background:#7ed957;border:2px solid var(--ink);border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px}
+.snd{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:52vh;overflow:auto}
+.sr{display:flex;align-items:center;gap:8px}.sr span{flex:1;text-align:left;font-size:15px}.sr .btn{min-width:62px;padding:6px 10px;min-height:36px}.sr .ply{min-width:40px;padding:6px}.sr.all{border-bottom:2px dashed #ccc;padding-bottom:6px}
 .say{background:#fff7d6;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;font-style:italic}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -970,35 +972,60 @@ function loop(){const dt=Math.min(clock.getDelta(),.05);
   moveTraffic(dt);stepHero(dt);stepGhosts(dt);stepFX(dt);if((loopN=(loopN+1)%20)===0&&S)joyUI();
   renderer.render(scene,camera);requestAnimationFrame(loop)}
 
-// ================= sound effects (made in the browser, no files) =================
+// ================= sound effects and nature sounds (made in the browser, no files) =================
 const SFX=(()=>{let ac=null,master=null,noiseBuf=null,on=localStorage.getItem('villaValley.sound')!=='off';
+  let off=new Set(JSON.parse(localStorage.getItem('villaValley.sfxOff')||'[]'));
   const init=()=>{if(ac)return ac;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.35;master.connect(ac.destination);
-    noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return ac};
-  const unlock=()=>{if(!on)return;const a=init();if(a&&a.state==='suspended')a.resume()};
+    noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return ac};
+  const unlock=()=>{if(!on)return;const a=init();if(a&&a.state==='suspended')a.resume();ambient()};
   ['pointerdown','touchstart','keydown'].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
-  const tone=(f,t,dur,type='sine',vol=.5,f2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)};
-  const noise=(t,dur,freq,q=1,vol=.6,type='bandpass')=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;f.Q.value=q;
-    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.05)};
+  const pan=(p,dest)=>{if(!ac.createStereoPanner)return dest;const s=ac.createStereoPanner();s.pan.value=p;s.connect(dest);return s};
+  const tone=(f,t,dur,type='sine',vol=.5,f2,dest=master)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05)};
+  const noise=(t,dur,freq,q=1,vol=.6,type='bandpass',dest=master)=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;f.Q.value=q;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(dest);s.start(t,Math.random());s.stop(t+dur+.05)};
   const N={C5:523,D5:587,E5:659,G5:784,A5:880,B5:988,C6:1047,E6:1319,G6:1568};
+  // a car driving past: engine hum and tyre rumble that grow, pass from one side to the other, and fade
+  const car=t=>{const dur=3.2,dir=Math.random()<.5?-1:1,p=ac.createStereoPanner?ac.createStereoPanner():null,out=ac.createGain();
+    out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.5,t+dur*.5);out.gain.linearRampToValueAtTime(0,t+dur);
+    if(p){p.pan.setValueAtTime(-.9*dir,t);p.pan.linearRampToValueAtTime(.9*dir,t+dur);out.connect(p);p.connect(master)}else out.connect(master);
+    const f0=55+Math.random()*25,o=ac.createOscillator(),lp=ac.createBiquadFilter(),og=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f0*1.08,t);o.frequency.linearRampToValueAtTime(f0*.9,t+dur);
+    lp.type='lowpass';lp.frequency.value=320;og.gain.value=.35;o.connect(lp);lp.connect(og);og.connect(out);o.start(t);o.stop(t+dur+.1);
+    const s=ac.createBufferSource(),bf=ac.createBiquadFilter(),sg=ac.createGain();s.buffer=noiseBuf;s.loop=true;bf.type='bandpass';bf.frequency.value=450;bf.Q.value=.6;sg.gain.value=.5;s.connect(bf);bf.connect(sg);sg.connect(out);s.start(t,Math.random());s.stop(t+dur+.1)};
+  // a small bird: a few quick rising chirps
+  const bird=t=>{const d=pan(Math.random()*1.6-.8,master),n=2+Math.floor(Math.random()*3),b=2400+Math.random()*900;
+    for(let i=0;i<n;i++){const s=t+i*(.11+Math.random()*.05);tone(b,s,.08,'sine',.12,b*1.5,d);tone(b*1.5,s+.07,.06,'sine',.06,b*1.2,d)}};
+  // footstep: a soft tap on the ground
+  const step=t=>{noise(t,.07,380,.8,.35,'lowpass');tone(95,t,.06,'sine',.18,60)};
+  // breeze: a short gust for the preview; the endless breeze is in ambient()
+  const gust=t=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;f.type='lowpass';f.frequency.setValueAtTime(300,t);f.frequency.linearRampToValueAtTime(900,t+1.5);f.frequency.linearRampToValueAtTime(300,t+3);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+1.5);g.gain.linearRampToValueAtTime(0,t+3);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+3.1)};
   const S={
-    // construction: three hammer knocks and a little "tink"
     build:t=>{[0,.14,.28].forEach((d,i)=>{noise(t+d,.07,1600+i*200,1.5,.9);tone(170,t+d,.12,'sine',.6,70)});tone(1250,t+.42,.18,'triangle',.25)},
-    // furniture: a soft "pop" then a happy three-note chime
     furn:t=>{tone(260,t,.12,'sine',.5,620);[N.C6,N.E6,N.G6].forEach((f,i)=>tone(f,t+.1+i*.08,.35,'triangle',.22))},
-    // garden: leafy rustle and sparkles
     garden:t=>{noise(t,.25,4000,.7,.35,'highpass');[N.E6,N.G6,N.E6*2].forEach((f,i)=>tone(f,t+.05+i*.06,.25,'sine',.15))},
-    // remove: a falling "swoop"
     remove:t=>{tone(620,t,.28,'triangle',.35,180);noise(t,.15,900,1,.25)},
-    // sold: cash register "ka-ching"
     coin:t=>{noise(t,.05,3000,1,.4);tone(N.B5,t+.04,.12,'square',.18);tone(N.E6,t+.12,.5,'square',.18)},
-    // city grows: fanfare
     fanfare:t=>{[N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>tone(f,t+i*.13,i===3?.7:.18,'triangle',.3));tone(N.G5,t+.39,.7,'triangle',.18)},
-    // no money / not allowed
-    no:t=>{tone(220,t,.15,'square',.12);tone(180,t+.16,.22,'square',.12)}};
-  const play=k=>{if(!on||!S[k])return;try{const a=init();if(!a)return;if(a.state==='suspended')a.resume();S[k](a.currentTime+.02)}catch(e){}};
+    no:t=>{tone(220,t,.15,'square',.12);tone(180,t+.16,.22,'square',.12)},
+    step,car,bird,breeze:gust};
+  // the list shown in Settings, in order
+  const LIST=[['build','Building walls, floors, doors, roof'],['furn','Putting furniture'],['garden','Garden'],['remove','Removing an item'],['coin','Selling'],['fanfare','City grows'],['no','Not enough coins'],
+    ['step','Your builder walking'],['car','Cars on the road'],['bird','Birds'],['breeze','Soft breeze']];
+  const live=k=>on&&!off.has(k);
+  const play=(k,force)=>{if(!S[k]||!(force||live(k)))return;try{const a=init();if(!a)return;if(a.state==='suspended')a.resume();S[k](a.currentTime+.02)}catch(e){}};
   const place=(kind)=>play(kind==='erase'?'remove':kind==='furn'||kind==='kit'?'furn':kind==='garden'?'garden':'build');
-  return {play,place,audio(){const a=init();return a?[a,noiseBuf]:null},get on(){return on},set on(v){on=!!v;localStorage.setItem('villaValley.sound',on?'on':'off');if(on)play('furn')}}})();
+  // nature sounds around the city: random cars and birds, and an endless soft breeze
+  let ambT=null,wind=null;
+  const windOn=()=>{if(wind||!ac)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
+    s.buffer=noiseBuf;s.loop=true;f.type='lowpass';f.frequency.value=500;g.gain.value=.06;l.frequency.value=.08;lg.gain.value=.045;l.connect(lg);lg.connect(g.gain);
+    const lf=ac.createGain();lf.gain.value=250;l.connect(lf);lf.connect(f.frequency);s.connect(f);f.connect(g);g.connect(master);s.start();l.start();wind={s,l,g}};
+  const windOff=()=>{if(!wind)return;try{wind.s.stop();wind.l.stop();wind.g.disconnect()}catch(e){}wind=null};
+  function ambient(){if(ambT||!ac)return;ambT=setInterval(()=>{if(!ac||ac.state!=='running'||document.visibilityState!=='visible'){windOff();return}
+      if(live('breeze'))windOn();else windOff();
+      if(live('car')&&Math.random()<.12)play('car');if(live('bird')&&Math.random()<.1)play('bird')},1000)}
+  return {play,place,LIST,isOn:k=>!off.has(k),toggle(k){if(off.has(k))off.delete(k);else off.add(k);localStorage.setItem('villaValley.sfxOff',JSON.stringify([...off]));if(!off.has(k))play(k,true)},
+    audio(){const a=init();return a?[a,noiseBuf]:null},get on(){return on},set on(v){on=!!v;localStorage.setItem('villaValley.sound',on?'on':'off');if(on){unlock();play('furn')}else windOff()}}})();
 
 // ================= background music (made in the browser, no files) =================
 const MUSIC=(()=>{
@@ -1049,7 +1076,8 @@ const MUSIC=(()=>{
   // schedule one loop (8 bars) of a song starting at t0
   const scheduleLoop=(ac,out,nb,id,t0)=>{const S=SONGS[id],st=30/S.bpm,beat=60/S.bpm,I=inst(ac,out,nb);
     for(let b=0;b<8;b++){const pc=S.prog[b],c=[S.key+pc[0],pc[1]];for(let s=0;s<8;s++)S.play(I,b,s,c,t0+(b*8+s)*st,S.mel[b][s],beat)}};
-  let cur=localStorage.getItem('villaValley.music')||'city',gain=null,timer=null,next=0,ctxRef=null;
+  if(!localStorage.getItem('villaValley.musicV2')){localStorage.setItem('villaValley.musicV2','1');localStorage.removeItem('villaValley.music')}
+  let cur=localStorage.getItem('villaValley.music')||'off',gain=null,timer=null,next=0,ctxRef=null;
   const stop=()=>{clearTimeout(timer);timer=null;if(gain){const g=gain;try{g.gain.setTargetAtTime(0,ctxRef.currentTime,.15);setTimeout(()=>g.disconnect(),800)}catch(e){}}gain=null};
   const start=(ac,nb)=>{if(!ac||cur==='off'||!SONGS[cur]||gain)return;ctxRef=ac;gain=ac.createGain();gain.gain.value=.4;gain.connect(ac.__master||ac.destination);
     next=ac.currentTime+.15;const g=gain,id=cur;const tick=()=>{if(gain!==g)return;scheduleLoop(ac,g,nb,id,next);next+=loopLen(id);timer=setTimeout(tick,Math.max(500,(next-ac.currentTime-2)*1000))};tick()};
@@ -1060,7 +1088,7 @@ function musicMenu(){const pick=id=>{const a=SFX.audio();if(a&&a[0].state==='sus
   modal(`<h2>Background music</h2><p>Tap a tune to hear it. It keeps playing while you build.</p><div class="btns" style="flex-direction:column">
   ${Object.entries(MUSIC.SONGS).map(([k,s])=>`<button class="btn ${MUSIC.cur===k?'go':''}" data-mu="${k}">${MUSIC.cur===k?'&#9654; ':''}${s.name}<br><small>${s.desc}</small></button>`).join('')}
   <button class="btn ${MUSIC.cur==='off'?'go':''}" data-mu="off">No music</button></div><div class="btns"><button class="btn" id="muC">Done</button></div>`,el=>{
-    $('muC').onclick=closeModal;el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>pick(b.dataset.mu))})}
+    $('muC').onclick=soundMenu;el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>pick(b.dataset.mu))})}
 
 // ================= builder characters: you walk around and build the houses yourself =================
 function makeBuilder(av){const a=AVATARS[av]||AVATARS[0],g=new THREE.Group(),body=new THREE.Group();g.add(body);
@@ -1100,7 +1128,7 @@ function stepHero(dt){if(!hero.g||!S)return;let walking=false;
     if(d<=st){hero.x=hero.tx;hero.z=hero.tz;hero.tx=null;const cb=hero.onArrive;hero.onArrive=null;if(cb)cb()}else{hero.x+=dx/d*st;hero.z+=dz/d*st;hero.g.rotation.y=Math.atan2(dx,dz);walking=true}}
   hero.y+=(buildY()-hero.y)*Math.min(1,dt*10);
   if(hero.hammer>0)hero.hammer-=dt;
-  hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,walking,hero.hammer>0);
+  hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,walking,hero.hammer>0);if(walking){const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}
   const now=performance.now();if(CITY&&now-hero.lastSent>1200&&(hero.sentX===null||Math.hypot(hero.x-hero.sentX,hero.z-hero.sentZ)>.6)){hero.lastSent=now;hero.sentX=hero.x;hero.sentZ=hero.z;DB.set(`livepos/${CITY}/${USER}`,{x:+hero.x.toFixed(2),z:+hero.z.toFixed(2),a:ME.avatar??0,t:Date.now()}).catch(()=>{})}}
 // build after walking there: the item appears when your builder reaches it
 let buildSpot=null,buildQueued=false;
@@ -1245,9 +1273,9 @@ function leaveCity(silent){if(!silent)save();if(unsub)unsub();unsub=null;clearGh
 // ================= player settings: tap your picture =================
 function settingsMenu(){
   modal(`<h2>Settings</h2><div style="text-align:center">${avatarSVG(AVATARS[ME.avatar??0],96)}<p style="margin:6px 0 0"><b>${esc(ME.display||USER)}</b><br><small>Username: ${esc(USER)}</small></p></div>
-  <div class="btns"><button class="btn go" id="sEn">Change character</button><button class="btn sell" id="sBuy">Buy coins</button><button class="btn" id="sMus">Music: ${MUSIC.cur==="off"?"OFF":MUSIC.SONGS[MUSIC.cur].name}</button><button class="btn" id="sSnd">Sound: ${SFX.on?'ON':'OFF'}</button></div>
+  <div class="btns"><button class="btn go" id="sEn">Change character</button><button class="btn sell" id="sBuy">Buy coins</button><button class="btn" id="sSnd">Sounds and music</button></div>
   <div class="btns"><button class="btn hot" id="sLo">Sign out</button><button class="btn" id="sCl">Close</button></div>`,()=>{
-    $('sCl').onclick=closeModal;$('sBuy').onclick=coinShop;$('sMus').onclick=musicMenu;$('sSnd').onclick=()=>{SFX.on=!SFX.on;$('sSnd').textContent='Sound: '+(SFX.on?'ON':'OFF')};
+    $('sCl').onclick=closeModal;$('sBuy').onclick=coinShop;$('sSnd').onclick=soundMenu;
     $('sEn').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
     $('sLo').onclick=()=>{save();forget();location.reload()}})}
 
@@ -1299,6 +1327,16 @@ function coinShop(){
     el.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const m=$('pkMsg');m.style.display='';m.textContent='Coming soon! Buying coins is not ready yet in this test version. Keep building and selling to earn coins.';SFX.play('furn')})})}
 $('money').insertAdjacentHTML('beforeend','<button class="plus" id="mPlus" aria-label="Buy Valley Coins">+</button>');
 $('money').style.cursor='pointer';$('money').onclick=()=>coinShop();$('mPlus').onclick=e=>{e.stopPropagation();coinShop()};
+
+// ================= sounds menu: switch every sound on or off one by one, and listen to it =================
+function soundMenu(){
+  modal(`<h2>Sounds</h2><div class="snd"><div class="sr all"><span><b>All sounds</b></span><button class="btn ${SFX.on?'go':''}" id="sdAll">${SFX.on?'ON':'OFF'}</button></div>
+   ${SFX.LIST.map(([k,n])=>`<div class="sr"><button class="btn ply" data-pl="${k}" aria-label="Listen">&#9654;</button><span>${n}</span><button class="btn ${SFX.isOn(k)?'go':''}" data-tg="${k}" ${SFX.on?'':'disabled'}>${SFX.isOn(k)?'ON':'OFF'}</button></div>`).join('')}
+   <div class="sr"><span><b>Background music</b></span><button class="btn" id="sdMu">${MUSIC.cur==='off'?'OFF':MUSIC.SONGS[MUSIC.cur].name}</button></div></div>
+  <div class="btns"><button class="btn" id="sdC">Done</button></div>`,el=>{
+    $('sdC').onclick=closeModal;$('sdMu').onclick=musicMenu;$('sdAll').onclick=()=>{SFX.on=!SFX.on;soundMenu()};
+    el.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>SFX.play(b.dataset.pl,true));
+    el.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{SFX.toggle(b.dataset.tg);const k=b.dataset.tg;b.textContent=SFX.isOn(k)?'ON':'OFF';b.classList.toggle('go',SFX.isOn(k))})})}
 
 // ================= world map: a path of levels, each level a new land =================
 const LEVELS=[{shape:'valley',kind:'Town'},{shape:'river',kind:'River town'},{shape:'lake',kind:'Lake town'},{shape:'island',kind:'Island'},{shape:'desert',kind:'Oasis'},{shape:'snow',kind:'Mountain city'}];
