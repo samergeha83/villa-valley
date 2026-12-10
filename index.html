@@ -1106,7 +1106,7 @@ function makeBuilder(av){const a=AVATARS[av]||AVATARS[0],g=new THREE.Group(),bod
     if(st==='cap'){body.add(mk(new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),a.cap,0,1.6,0,.47,.36,.47));body.add(mk(G.box,a.cap,0,1.62,.24,.32,.03,.24))}}
   else{const hat=mk(new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),a.hat,0,1.6,0,.5,.42,.5);body.add(hat);body.add(mk(G.cyl,a.hat,0,1.6,.06,.56,.03,.6))}
   const ring=mk(new THREE.RingGeometry(.42,.56,24),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.9}),0,.03,0,1,1,1,false);ring.rotation.x=-Math.PI/2;ring.visible=false;g.add(ring);
-  g.userData={body,legL,legR,armL,armR,ring,phase:0};g.scale.setScalar(1.4);return g}
+  g.userData={body,legL,legR,armL,armR,ring,phase:0};g.scale.setScalar(1);return g}
 function animBuilder(g,dt,walking,hammering){const u=g.userData;u.phase+=dt*(walking?11:hammering?14:2);
   const s=walking?Math.sin(u.phase)*.7:0;u.legL.rotation.x=s;u.legR.rotation.x=-s;u.armL.rotation.x=-s*.8;
   u.armR.rotation.x=hammering?-1.6+Math.sin(u.phase)*1.1:s*.8;u.body.position.y=walking?Math.abs(Math.sin(u.phase))*.06:hammering?Math.abs(Math.sin(u.phase*.5))*.04:Math.sin(u.phase)*.01}
@@ -1122,13 +1122,13 @@ function stepFX(dt){for(let q=fx.length-1;q>=0;q--){const f=fx[q];f.t+=dt;f.m.po
 function stepHero(dt){if(!hero.g||!S)return;let walking=false;
   if(hero.joy&&(hero.joy.x||hero.joy.y)){hero.tx=null;hero.onArrive=null;const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
     const sp=view==='build'?4.4:13,dx=(r.x*hero.joy.x-f.x*hero.joy.y)*sp*dt,dz=(r.z*hero.joy.x-f.z*hero.joy.y)*sp*dt;let nx=hero.x+dx,nz=hero.z+dz;
-    if(view==='build'&&cur){const[ox,oz]=plotOrigin(cur.i,cur.j);nx=Math.min(ox+PW-.4,Math.max(ox+.4,nx));nz=Math.min(oz+PW-.4,Math.max(oz+.4,nz))}else{nx=Math.min(HALF+20,Math.max(-HALF-20,nx));nz=Math.min(HALF+20,Math.max(-HALF-20,nz))}
+    if(view==='build'&&cur){const[ox,oz]=plotOrigin(cur.i,cur.j);if(!moving&&!buildQueued&&performance.now()>doorT&&(nx<ox-.2||nx>ox+PW+.2||nz<oz-.2||nz>oz+PW+.2)){walkOut(nx,nz);return}nx=Math.min(ox+PW+.3,Math.max(ox-.3,nx));nz=Math.min(oz+PW+.3,Math.max(oz-.3,nz))}else{nx=Math.min(HALF+20,Math.max(-HALF-20,nx));nz=Math.min(HALF+20,Math.max(-HALF-20,nz))}
     const mx=nx-hero.x,mz=nz-hero.z;hero.x=nx;hero.z=nz;if(Math.abs(mx)+Math.abs(mz)>1e-5){hero.g.rotation.y=Math.atan2(mx,mz);walking=true}}
   else if(hero.tx!=null){const dx=hero.tx-hero.x,dz=hero.tz-hero.z,d=Math.hypot(dx,dz),st=hero.speed*dt;
     if(d<=st){hero.x=hero.tx;hero.z=hero.tz;hero.tx=null;const cb=hero.onArrive;hero.onArrive=null;if(cb)cb()}else{hero.x+=dx/d*st;hero.z+=dz/d*st;hero.g.rotation.y=Math.atan2(dx,dz);walking=true}}
   hero.y+=(buildY()-hero.y)*Math.min(1,dt*10);
   if(hero.hammer>0)hero.hammer-=dt;
-  hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,walking,hero.hammer>0);followCam(dt,walking);if(walking){const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}
+  hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,walking,hero.hammer>0);followCam(dt,walking);if(walking&&view==='city'&&!camGoal&&performance.now()>doorT){const Pl=houseAt(hero.x,hero.z);if(Pl)walkIn(Pl)}if(walking){const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}
   const now=performance.now();if(CITY&&now-hero.lastSent>1200&&(hero.sentX===null||Math.hypot(hero.x-hero.sentX,hero.z-hero.sentZ)>.6)){hero.lastSent=now;hero.sentX=hero.x;hero.sentZ=hero.z;DB.set(`livepos/${CITY}/${USER}`,{x:+hero.x.toFixed(2),z:+hero.z.toFixed(2),a:ME.avatar??0,t:Date.now()}).catch(()=>{})}}
 // follow camera (like Roblox): while your builder walks, the camera glides along with it.
 // It keeps the angle and zoom you chose; you can still turn, zoom and look around while standing still.
@@ -1137,6 +1137,13 @@ function followCam(dt,walking){if(walking)hero.follow=FOLLOW.linger;if(!(hero.fo
   const want=new THREE.Vector3(hero.x,hero.y+FOLLOW.eye[view==='build'?'build':'city'],hero.z),d=want.sub(controls.target).multiplyScalar(1-Math.exp(-FOLLOW.ease*dt));
   controls.target.add(d);camera.position.add(d);if(zoomPivot)zoomPivot.add(d)}
 function heroCentered(){return hero.g&&Math.hypot(controls.target.x-hero.x,controls.target.z-hero.z)<2}
+// walk into your house to build inside it, walk out of the garden to see it from outside
+let doorT=0;
+function houseAt(x,z){for(const Pl of S.plots){if(Pl.by!==USER||Pl.sold||Pl.listed)continue;const[ox,oz]=plotOrigin(Pl.i,Pl.j),a=HO*CS,b=(HO+H)*CS;
+  if(x>ox+a+.3&&x<ox+b-.3&&z>oz+a+.3&&z<oz+b-.3)return Pl}return null}
+function keepCam(fn){const t=controls.target.clone(),p=camera.position.clone(),hx=hero.x,hz=hero.z;fn();camGoal=null;zoomGoal=null;controls.enabled=true;controls.target.copy(t);camera.position.copy(p);heroPlace(hx,hz);hero.follow=FOLLOW.linger;doorT=performance.now()+1200}
+function walkIn(Pl){keepCam(()=>goBuild(Pl));if(cur!==Pl)return;hint('You are inside! Build what you need. Walk out of the garden to see your house from outside',4500)}
+function walkOut(x,z){const Pl=cur;keepCam(()=>goCity());hero.y=.2;heroPlace(x,z,.2);hint(Pl&&Pl.roof?'Here is your house from outside. Walk back in to keep building':'Your house has no roof yet. Walk back in to finish it',4000)}
 // build after walking there: the item appears when your builder reaches it
 let buildSpot=null,buildQueued=false;
 function buildAt(Pl,lx,lz,done){const[ox,oz]=plotOrigin(Pl.i,Pl.j);const tx=ox+Math.min(PW-.5,Math.max(.5,lx)),tz=oz+Math.min(PW-.5,Math.max(.5,lz))+.7;buildQueued=true;
@@ -1456,7 +1463,7 @@ async function afterLogin(){
   worldMap()}
 const renderAll=()=>{S.plots.forEach(renderPlot);buildGifts()};
 
-window.__vv={get S(){return S},get hpos(){return {x:hero.x,z:hero.z}},get tgt(){return {x:controls.target.x,z:controls.target.z}},get cam(){return {d:camera.position.distanceTo(controls.target),y:camera.position.y,goal:zoomGoal,fly:!!camGoal,polar:controls.getPolarAngle(),az:controls.getAzimuthalAngle()}},get CDATA(){return CDATA},get hero(){return hero},get ghosts(){return ghosts},DB,Auth,buy:k=>buyPlot(S.plots[k]),login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),levels:L=>levelSheet(L),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;wallStart=null;toolsUI();if(cur)renderPlot(cur)},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),placeExact:(x,z)=>placeAt((HO+x)*CS,(HO+z)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()},scr:(lx,lz,y)=>{const[ox,oz]=plotOrigin(cur.i,cur.j);const v=new THREE.Vector3(ox+lx,y,oz+lz).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
+window.__vv={get S(){return S},get view(){return view},get hpos(){return {x:hero.x,z:hero.z}},get tgt(){return {x:controls.target.x,z:controls.target.z}},get cam(){return {d:camera.position.distanceTo(controls.target),y:camera.position.y,goal:zoomGoal,fly:!!camGoal,polar:controls.getPolarAngle(),az:controls.getAzimuthalAngle()}},get CDATA(){return CDATA},get hero(){return hero},get ghosts(){return ghosts},DB,Auth,buy:k=>buyPlot(S.plots[k]),login:(u,p)=>{$('lu').value=u;$('lp').value=p;$('lgo').click()},enter:id=>enterCity(id),map:()=>leaveCity(),community:()=>communityMenu(),levels:L=>levelSheet(L),build:(i,j)=>goBuild(getPlot(i,j)),city:()=>goCity(),tool:t=>{tool=t;wallStart=null;toolsUI();if(cur)renderPlot(cur)},placeCell:(i,j)=>placeAt((HO+i+.5)*CS,(HO+j+.5)*CS),placeEdge:(d,a,b)=>d==='v'?placeAt((HO+a)*CS,(HO+b+.5)*CS):placeAt((HO+a+.5)*CS,(HO+b)*CS),placeLawn:(i,j)=>placeAt((i+.5)*CS,(j+.5)*CS),placeExact:(x,z)=>placeAt((HO+x)*CS,(HO+z)*CS),ext:()=>exteriorMenu(),designs:()=>designsMenu(),sell:()=>sellMenu(),peek:()=>peek(),floor:k=>{cl=k;renderPlot(cur);actUI()},scr:(lx,lz,y)=>{const[ox,oz]=plotOrigin(cur.i,cur.j);const v=new THREE.Vector3(ox+lx,y,oz+lz).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
 buildTerrain('valley');
 (async()=>{let r=null;try{r=JSON.parse(localStorage.getItem(REM_KEY))}catch(e){}
   if(r&&r.u&&r.rt){$('startBody').innerHTML='<p>Opening your city...</p>';try{const rt=await Auth.resume(r.rt);const rec=await DB.get(`users/${r.u}`);if(rec){USER=r.u;ME=rec;remember(r.u,rt);return afterLogin()}}catch(e){if(e.name==='TypeError')return loginScreen('No internet connection. Check it and try again.')}forget()}
