@@ -182,7 +182,7 @@ const ROOMTYPES={bathroom:{name:'Bathroom',bonus:300,has:['toilet','shower','bat
 const ROOF={tiles:{name:'Red tile roof',cost:600},slate:{name:'Grey slate roof',cost:700,unlock:1},flat:{name:'Flat modern roof',cost:450}};
 const FACADE={plaster:{name:'White plaster',cost:0,col:'#f4efe6'},yellow:{name:'Sunny yellow',cost:150,col:'#f6d77a'},brick:{name:'Red brick',cost:400},stone:{name:'Natural stone',cost:600,unlock:1}};
 const SHELL_VALUE=2500;
-const SIGNS={none:{name:'No sign',cost:0},mall:{name:'MALL sign',cost:200,text:'MALL',c:['#ff4f7b','#ff6b35']},school:{name:'SCHOOL sign',cost:200,text:'SCHOOL',c:['#4c8dff','#1d3557']}};
+const SIGNS={none:{name:'No sign',cost:0},mall:{name:'MALL sign',cost:100,text:'MALL',c:['#ff4f7b','#ff6b35']},school:{name:'SCHOOL sign',cost:100,text:'SCHOOL',c:['#4c8dff','#1d3557']}};
 const FD={1:{name:'Normal front door',cost:0,keys:['h:3:8']},2:{name:'Double door',cost:80,keys:['h:3:8','h:4:8']},3:{name:'Big gate (shop or mall)',cost:150,keys:['h:2:8','h:3:8','h:4:8']}};
 const fdKeys=Lv=>FD[Lv.fd||1].keys, isFD=(Lv,L,k)=>L===0&&fdKeys(Lv).includes(k);
 const STAGES=[{n:'Empty land',at:0},{n:'Hamlet',at:2,gift:'well'},{n:'Village',at:5,gift:'school and market'},{n:'Town',at:9,gift:'hospital'},{n:'City',at:14,gift:'city tower'}];
@@ -510,8 +510,10 @@ function renderPlot(Pl){
   }
   if(Pl.roof&&!editing){const r=new THREE.Group();r.position.set(HO*CS,.18+levelBase(Pl,n-1),HO*CS);g.add(r);roof(r,Pl.roof)}
   if(Pl.fence&&Pl.fence!=='none')renderFence(g,Pl.fence);
-  if(Pl.sign&&SIGNS[Pl.sign]&&SIGNS[Pl.sign].text&&Pl.roof&&!editing){const sg=SIGNS[Pl.sign],sb=new THREE.Group(),yb=.18+levelBase(Pl,n-1)+WALL_H;sb.position.set((HO+H/2)*CS,yb+.35,(HO+H)*CS+1.05);sb.rotation.x=-.3;
-    B(sb,'#1d3557',0,.05,-.06,5.2,1.7,.12);const f=new THREE.Mesh(new THREE.PlaneGeometry(5,1.5),mallSign(sg.text,sg.c[0],sg.c[1]));f.position.set(0,.9,.005);sb.add(f);[-1.8,1.8].forEach(x=>B(sb,'#5a6470',x,-.6,-.1,.12,.8,.12));g.add(sb)}
+  if(Pl.sign&&SIGNS[Pl.sign]&&SIGNS[Pl.sign].text&&Pl.roof&&!editing){const sg=SIGNS[Pl.sign],sb=new THREE.Group(),yc=.18+levelBase(Pl,n-1)+WALL_H-1.1,S8=H*CS,off=WT/2+.05,wl=Pl.signWall||'front';
+    if(wl==='left'){sb.position.set(HO*CS-off,yc,(HO+H/2)*CS);sb.rotation.y=-Math.PI/2}else if(wl==='right'){sb.position.set((HO+H)*CS+off,yc,(HO+H/2)*CS);sb.rotation.y=Math.PI/2}else if(wl==='back'){sb.position.set((HO+H/2)*CS,yc,HO*CS-off);sb.rotation.y=Math.PI}else sb.position.set((HO+H-2.4)*CS,yc,(HO+H)*CS+off);
+    B(sb,'#1d3557',0,-.5,-.03,4.4,1.0,.06);const f=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.86),mallSign(sg.text,sg.c[0],sg.c[1]));f.position.set(0,0,.005);sb.add(f);
+    [-1.6,0,1.6].forEach(x=>{const l=new THREE.Mesh(G.ball,new THREE.MeshBasicMaterial({color:'#fff7c2'}));l.scale.setScalar(.12);l.position.set(x,.56,.12);sb.add(l)});g.add(sb)}
   Object.entries(Pl.g).forEach(([k,v])=>{const x=(k%P_+.5)*CS,z=((k/P_|0)+.5)*CS;const gg=new THREE.Group();gg.userData.pick={type:'garden',k:+k};g.add(gg);gardenItem(gg,v.t,x,z,+k)});
   if(!Pl.sold&&Pl.by&&Pl.by!==USER){const l=label(memberName(Pl.by)+"'s plot",'#cfe9ff',7);l.position.set(PW/2,levelBase(Pl,n-1)+WALL_H+(Pl.roof?6.5:4),PW/2);l.visible=view!=='build';g.userData.label=l;g.add(l)}
   if(Pl.listed){const l=label('Offered to '+Pl.listed,'#ffd23f',7);l.position.set(PW/2,levelBase(Pl,n-1)+WALL_H+5,PW/2);g.add(l)}
@@ -742,7 +744,7 @@ function actUI(){
 }
 function bindZoom(){$('zIn').onclick=()=>zoomBy(.7);$('zOut').onclick=()=>zoomBy(1.4)}
 function zoomBy(f){camGoal=null;const off=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(off.length()*f,controls.minDistance,controls.maxDistance);flyTo(controls.target.toArray(),controls.target.clone().add(off.setLength(d)).toArray())}
-function snap(){undo.push({p:JSON.stringify({lv:cur.lv,parking:cur.parking,g:cur.g,roof:cur.roof,facade:cur.facade,fence:cur.fence,design:cur.design,sign:cur.sign||'none'}),money:S.money});if(undo.length>40)undo.shift()}
+function snap(){undo.push({p:JSON.stringify({lv:cur.lv,parking:cur.parking,g:cur.g,roof:cur.roof,facade:cur.facade,fence:cur.fence,design:cur.design,sign:cur.sign||'none',signWall:cur.signWall||'front'}),money:S.money});if(undo.length>40)undo.shift()}
 function changed(){const sp=buildSpot;buildSpot=null;if(sp&&view==='build'&&hero.g){const Pl=cur;buildAt(Pl,sp[0],sp[1],()=>{if(cur===Pl)renderPlot(Pl)})}else renderPlot(cur);hud();actUI();save()}
 const pay=c=>{if(S.money<c){hint(`Not enough money. You need $${fmt(c-S.money)} more`);return false}return true};
 
@@ -831,7 +833,7 @@ function exteriorMenu(){
   <h3>Roof</h3><p>Buyers only buy a house with a roof. It hides while you build inside.</p><div class="btns">${Object.entries(ROOF).map(([k,o])=>opt('roof',k,o,Pl.roof===k)).join('')}</div>
   <h3>Outside walls</h3><div class="btns">${Object.entries(FACADE).map(([k,o])=>opt('fac',k,o,Pl.facade===k)).join('')}</div>
   <h3>Fence and gate</h3>${Pl.roof?'':'<p><small>Finish the house with a roof first, then build a fence and gate.</small></p>'}<div class="btns">${Object.entries(FENCES).map(([k,o])=>opt('fen',k,o,(Pl.fence||'none')===k,!Pl.roof)).join('')}</div>
-  <h3>Sign on the building</h3>${Pl.roof?'<p><small>A big sign on the front wall.</small></p>':'<p><small>Finish the house with a roof first, then put up a sign.</small></p>'}<div class="btns">${Object.entries(SIGNS).map(([k,o])=>opt('sgn',k,o,(Pl.sign||'none')===k,!Pl.roof)).join('')}</div>
+  <h3>Sign on the building</h3>${Pl.roof?'<p><small>A big sign on the front wall.</small></p>':'<p><small>Finish the house with a roof first, then put up a sign.</small></p>'}<div class="btns">${Object.entries(SIGNS).map(([k,o])=>opt('sgn',k,o,(Pl.sign||'none')===k,!Pl.roof)).join('')}</div>${Pl.sign&&Pl.sign!=='none'?`<p><small>Which wall? (free to move)</small></p><div class="btns">${[['front','Front wall'],['left','Left wall'],['right','Right wall'],['back','Back wall']].map(([k,nm])=>`<button class="btn ${(Pl.signWall||'front')===k?'go':''}" data-sw="${k}">${nm}</button>`).join('')}</div>`:''}
   <div class="btns"><button class="btn" id="xc">Done</button><button class="btn go" id="xv">Look at the outside</button></div>`,el=>{
     $('xc').onclick=closeModal;$('xv').onclick=()=>{closeModal();peek()};
     $('xAdd').onclick=()=>{if(!pay(FLOOR_COST))return;snap();S.money-=FLOOR_COST;Pl.lv.push(emptyLevel(false));fixStairs(Pl);cl=Pl.lv.length-1;changed();closeModal();hint('New floor added! You are now building floor '+(cl+1)+'. The stairs are in the corner')};
@@ -839,6 +841,7 @@ function exteriorMenu(){
     $('xPark').onclick=()=>{if(Pl.parking){snap();S.money+=PARKING_COST;Pl.parking=false}else{if(!pay(PARKING_COST))return;snap();S.money-=PARKING_COST;Pl.parking=true}changed();exteriorMenu()};
     el.querySelectorAll('[data-roof]').forEach(b=>b.onclick=()=>{const k=b.dataset.roof;if(Pl.roof===k)return;const c=ROOF[k].cost-(Pl.roof?ROOF[Pl.roof].cost:0);if(!pay(c))return;snap();S.money-=c;Pl.roof=k;changed();exteriorMenu()});
     el.querySelectorAll('[data-fac]').forEach(b=>b.onclick=()=>{const k=b.dataset.fac;if(Pl.facade===k)return;const c=FACADE[k].cost-FACADE[Pl.facade].cost;if(!pay(c))return;snap();S.money-=c;Pl.facade=k;changed();exteriorMenu()});
+    el.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{snap();const k=b.dataset.sw;if(k==='front')delete Pl.signWall;else Pl.signWall=k;changed();exteriorMenu();hint('Sign moved to the '+k+' wall')});
     el.querySelectorAll('[data-sgn]').forEach(b=>b.onclick=()=>{const k=b.dataset.sgn,old=Pl.sign||'none';if(old===k)return;const c=SIGNS[k].cost-SIGNS[old].cost;if(!pay(c))return;snap();S.money-=c;if(k==='none')delete Pl.sign;else Pl.sign=k;changed();exteriorMenu();if(k!=='none')hint('Sign put up! Tap Look at the outside to see it')});
     el.querySelectorAll('[data-fen]').forEach(b=>b.onclick=()=>{const k=b.dataset.fen,old=Pl.fence||'none';if(old===k)return;const c=FENCES[k].cost-FENCES[old].cost;if(!pay(c))return;snap();S.money-=c;Pl.fence=k;changed();exteriorMenu()});
   });
