@@ -1144,7 +1144,13 @@ function followCam(dt,walking){if(walking)hero.follow=FOLLOW.linger;if(!(hero.fo
   controls.target.add(d);camera.position.add(d);if(zoomPivot)zoomPivot.add(d)}
 function heroCentered(){return hero.g&&Math.hypot(controls.target.x-hero.x,controls.target.z-hero.z)<2}
 // walls block the builder: only doors (and open ground) let you through
+// a sold house belongs to its family: the builder cannot go in, not even through the door
+let soldMsgT=0;
+function soldOwner(Pl){return Pl.owner?`${Pl.owner}`:`the ${Pl.family||'new'} family`}
 function wallBlock(x,z,nx,nz){if(!S)return[nx,nz];const r=.22/CS;
+  for(const Pl of S.plots){if(!Pl.sold)continue;const[ox,oz]=plotOrigin(Pl.i,Pl.j),bx=ox+HO*CS-.35,bz=oz+HO*CS-.35,E=H*CS+.7;
+    const inN=nx>bx&&nx<bx+E&&nz>bz&&nz<bz+E,inO=x>bx&&x<bx+E&&z>bz&&z<bz+E;
+    if(inN&&!inO){if(performance.now()>soldMsgT){soldMsgT=performance.now()+3500;SFX.play('no');hint(`This house is sold. It is not yours any more: it belongs to ${soldOwner(Pl)} now`,3200)}return[x,z]}}
   for(const Pl of S.plots){if(!Pl.by)continue;const[ox,oz]=plotOrigin(Pl.i,Pl.j),bx=ox+HO*CS,bz=oz+HO*CS,E=H*CS+1;
     if(nx<bx-1||nx>bx+E||nz<bz-1||nz>bz+E)continue;const Lv=(view==='build'&&Pl===cur)?Pl.lv[cl]:Pl.lv[0];
     const u=(x-bx)/CS,v=(z-bz)/CS;let nu=(nx-bx)/CS,nv=(nz-bz)/CS;
@@ -1162,7 +1168,7 @@ function sitOn(k){const o=findFurn(k);if(!o)return;const Lv=LV(),t=Lv.f[k]?.t,sp
 function findFurn(k){let f=null;world.traverse(x=>{if(!f&&x.userData&&x.userData.fk==k&&x.visible)f=x});return f}
 // doors swing open when a builder comes close, and close again behind them
 const _dv=new THREE.Vector3();
-function stepDoors(dt){for(const d of doorLeaves){if(!d.p.parent)continue;d.p.parent.getWorldPosition(_dv);let near=Math.hypot(_dv.x-hero.x,_dv.z-hero.z)<1.6;
+function stepDoors(dt){for(const d of doorLeaves){if(!d.p.parent)continue;d.p.parent.getWorldPosition(_dv);if(d.Pl&&d.Pl.sold){d.o+=(0-d.o)*Math.min(1,dt*6);d.p.rotation.y=-1.45*d.o;continue}let near=Math.hypot(_dv.x-hero.x,_dv.z-hero.z)<1.6;
   if(!near)for(const gh of Object.values(ghosts))if(Math.hypot(_dv.x-gh.x,_dv.z-gh.z)<1.6){near=true;break}
   const goal=near?1:0;if(goal&&d.o<.05)SFX.play('door');d.o+=(goal-d.o)*Math.min(1,dt*6);d.p.rotation.y=-1.45*d.o}}
 // walk into your house to build inside it, walk out of the garden to see it from outside
