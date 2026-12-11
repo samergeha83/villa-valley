@@ -56,6 +56,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#bfeaff;color:var(--in
 .row b{white-space:nowrap}
 .total{font-size:24px;color:#16803a;border:0;padding-top:10px}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btns .btn{flex:1}
+.btns.signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.btns.signs .btn{font-size:14px;padding:8px 4px;line-height:1.25}
 input.name{width:100%;font:600 18px Fredoka,sans-serif;padding:12px;border:3px solid var(--ink);border-radius:14px;margin:6px 0 4px}
 .designs{display:grid;gap:10px}
 .dz{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;border:3px solid var(--ink);border-radius:16px;padding:8px}
@@ -200,7 +201,16 @@ const ROOF={tiles:{name:'Red tile roof',cost:600},slate:{name:'Grey slate roof',
 const FACADE={plaster:{name:'White plaster',cost:0,col:'#f4efe6'},yellow:{name:'Sunny yellow',cost:150,col:'#f6d77a'},brick:{name:'Red brick',cost:400},stone:{name:'Natural stone',cost:600,unlock:1}};
 const SHELL_VALUE=2500;
 let doorLeaves=[];
-const SIGNS={none:{name:'No sign',cost:0},mall:{name:'MALL sign',cost:100,text:'MALL',c:['#ff4f7b','#ff6b35']},school:{name:'SCHOOL sign',cost:100,text:'SCHOOL',c:['#4c8dff','#1d3557']}};
+const SIGNS={none:{name:'No sign',cost:0},
+  mall:{name:'Mall',cost:100,text:'MALL',c:['#ff4f7b','#ff6b35'],what:'mall'},
+  school:{name:'School',cost:100,text:'SCHOOL',c:['#4c8dff','#1d3557'],what:'school'},
+  restaurant:{name:'Restaurant',cost:100,text:'RESTAURANT',c:['#e63946','#8d1b24'],what:'restaurant'},
+  coffee:{name:'Coffee shop',cost:100,text:'COFFEE SHOP',c:['#8b5a2b','#3e2410'],what:'coffee shop'},
+  supermarket:{name:'Supermarket',cost:100,text:'SUPERMARKET',c:['#2a9d4b','#155d2b'],what:'supermarket'},
+  bakery:{name:'Bakery',cost:100,text:'BAKERY',c:['#f4a259','#b5651d'],what:'bakery'},
+  pharmacy:{name:'Pharmacy',cost:100,text:'PHARMACY',c:['#1fae6e','#0b6b40'],what:'pharmacy'},
+  hotel:{name:'Hotel',cost:100,text:'HOTEL',c:['#6a4c93','#2d1b4e'],what:'hotel'},
+  office:{name:'Office',cost:100,text:'OFFICE',c:['#5c6b7a','#26323d'],what:'office'}};
 const FD={1:{name:'Normal front door',cost:0,keys:['h:3:8']},2:{name:'Double door',cost:80,keys:['h:3:8','h:4:8']},3:{name:'Big gate (shop or mall)',cost:150,keys:['h:2:8','h:3:8','h:4:8']}};
 const fdKeys=Lv=>FD[Lv.fd||1].keys, isFD=(Lv,L,k)=>L===0&&fdKeys(Lv).includes(k);
 const STAGES=[{n:'Empty land',at:0},{n:'Hamlet',at:2,gift:'well'},{n:'Village',at:5,gift:'school and market'},{n:'Town',at:9,gift:'hospital'},{n:'City',at:14,gift:'city tower'}];
@@ -546,10 +556,10 @@ function renderPlot(Pl){doorLeaves=doorLeaves.filter(d=>d.Pl!==Pl);
   }
   if(Pl.roof&&!editing){const r=new THREE.Group();r.position.set(HO*CS,.18+levelBase(Pl,n-1),HO*CS);g.add(r);roof(r,Pl.roof)}
   if(Pl.fence&&Pl.fence!=='none')renderFence(g,Pl.fence);
-  if(Pl.sign&&SIGNS[Pl.sign]&&SIGNS[Pl.sign].text&&Pl.roof&&!editing){const sg=SIGNS[Pl.sign],sb=new THREE.Group(),yc=.18+levelBase(Pl,n-1)+WALL_H-1.1,S8=H*CS,off=WT/2+.05,wl=Pl.signWall||'front';
-    if(wl==='left'){sb.position.set(HO*CS-off,yc,(HO+H/2)*CS);sb.rotation.y=-Math.PI/2}else if(wl==='right'){sb.position.set((HO+H)*CS+off,yc,(HO+H/2)*CS);sb.rotation.y=Math.PI/2}else if(wl==='back'){sb.position.set((HO+H/2)*CS,yc,HO*CS-off);sb.rotation.y=Math.PI}else sb.position.set((HO+H-2.4)*CS,yc,(HO+H)*CS+off);
-    B(sb,'#1d3557',0,-.5,-.03,4.4,1.0,.06);const f=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.86),mallSign(sg.text,sg.c[0],sg.c[1]));f.position.set(0,0,.005);sb.add(f);
-    [-1.6,0,1.6].forEach(x=>{const l=new THREE.Mesh(G.ball,new THREE.MeshBasicMaterial({color:'#fff7c2'}));l.scale.setScalar(.12);l.position.set(x,.56,.12);sb.add(l)});g.add(sb)}
+  if(Pl.sign&&SIGNS[Pl.sign]&&SIGNS[Pl.sign].text&&Pl.roof&&!editing){const sg=SIGNS[Pl.sign],sb=new THREE.Group(),yc=.18+levelBase(Pl,n-1)+WALL_H-1.0,S8=H*CS,off=WT/2+.05,wl=Pl.signWall||'front';
+    if(wl==='left'){sb.position.set(HO*CS-off,yc,(HO+H/2)*CS);sb.rotation.y=-Math.PI/2}else if(wl==='right'){sb.position.set((HO+H)*CS+off,yc,(HO+H/2)*CS);sb.rotation.y=Math.PI/2}else if(wl==='back'){sb.position.set((HO+H/2)*CS,yc,HO*CS-off);sb.rotation.y=Math.PI}else sb.position.set((HO+H-2.1)*CS,yc,(HO+H)*CS+off);
+    B(sb,'#1d3557',0,-.6,-.03,5.2,1.2,.06);const f=new THREE.Mesh(new THREE.PlaneGeometry(5,1.1),mallSign(sg.text,sg.c[0],sg.c[1],1));f.position.set(0,0,.005);sb.add(f);
+    [-2,-.7,.7,2].forEach(x=>{const l=new THREE.Mesh(G.ball,new THREE.MeshBasicMaterial({color:'#fff7c2'}));l.scale.setScalar(.12);l.position.set(x,.66,.12);sb.add(l)});g.add(sb)}
   Object.entries(Pl.g).forEach(([k,v])=>{const x=(k%P_+.5)*CS,z=((k/P_|0)+.5)*CS;const gg=new THREE.Group();gg.userData.pick={type:'garden',k:+k};g.add(gg);gardenItem(gg,v.t,x,z,+k)});
   if(!Pl.sold&&Pl.by&&Pl.by!==USER){const l=label(memberName(Pl.by)+"'s plot",'#cfe9ff',7);l.position.set(PW/2,levelBase(Pl,n-1)+WALL_H+(Pl.roof?6.5:4),PW/2);l.visible=view!=='build';g.userData.label=l;g.add(l)}
   if(Pl.listed){const l=label('Offered to '+Pl.listed,'#ffd23f',7);l.position.set(PW/2,levelBase(Pl,n-1)+WALL_H+5,PW/2);g.add(l)}
@@ -696,10 +706,10 @@ function furn(t){const g=new THREE.Group();const C=CS*.92;
   }
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 const signMats={};
-function mallSign(text='MALL',c1='#ff4f7b',c2='#ff6b35'){const key=text+c1;if(signMats[key])return signMats[key];const c=document.createElement('canvas');c.width=512;c.height=224;const x=c.getContext('2d');
-  const gr=x.createLinearGradient(0,0,0,224);gr.addColorStop(0,c1);gr.addColorStop(1,c2);x.fillStyle=gr;x.fillRect(0,0,512,224);
-  x.strokeStyle='#ffd23f';x.lineWidth=14;x.strokeRect(10,10,492,204);for(let q=0;q<16;q++){x.fillStyle='#fff7c2';x.beginPath();x.arc(30+q*30.5,24,5,0,7);x.fill();x.beginPath();x.arc(30+q*30.5,200,5,0,7);x.fill()}
-  x.fillStyle='#ffffff';x.font='bold '+(text.length>4?110:150)+'px Fredoka, Arial Black, sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle='#1d3557';x.strokeText(text,256,118);x.fillText(text,256,118);
+function mallSign(text='MALL',c1='#ff4f7b',c2='#ff6b35',wide){const key=text+c1+(wide?'w':'');if(signMats[key])return signMats[key];const c=document.createElement('canvas'),W=wide?1024:512,Hc=224;c.width=W;c.height=Hc;const x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,0,Hc);gr.addColorStop(0,c1);gr.addColorStop(1,c2);x.fillStyle=gr;x.fillRect(0,0,W,Hc);
+  x.strokeStyle='#ffd23f';x.lineWidth=14;x.strokeRect(10,10,W-20,Hc-20);const nb=Math.round((W-60)/30.5)+1;for(let q=0;q<nb;q++){x.fillStyle='#fff7c2';x.beginPath();x.arc(30+q*30.5,24,5,0,7);x.fill();x.beginPath();x.arc(30+q*30.5,200,5,0,7);x.fill()}
+  x.fillStyle='#ffffff';let fs=wide?140:(text.length>4?110:150);const ff=()=>x.font='bold '+fs+'px Fredoka, Arial Black, sans-serif';ff();while(fs>40&&x.measureText(text).width>W-70){fs-=4;ff()}x.textAlign='center';x.textBaseline='middle';x.lineWidth=12;x.strokeStyle='#1d3557';x.strokeText(text,W/2,118);x.fillText(text,W/2,118);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return signMats[key]=new THREE.MeshStandardMaterial({map:tex,roughness:.6,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:.25})}
 function gardenItem(p,t,x,z,seed){
   if(t==='billboard'){const g=new THREE.Group();[-1.3,1.3].forEach(px=>B(g,'#5a6470',px,0,0,.16,2.4,.16));B(g,'#1d3557',0,2.3,-.06,3.2,1.5,.12);
@@ -886,7 +896,7 @@ function exteriorMenu(){
   <h3>Roof</h3><p>Buyers only buy a house with a roof. It hides while you build inside.</p><div class="btns">${Object.entries(ROOF).map(([k,o])=>opt('roof',k,o,Pl.roof===k)).join('')}</div>
   <h3>Outside walls</h3><div class="btns">${Object.entries(FACADE).map(([k,o])=>opt('fac',k,o,Pl.facade===k)).join('')}</div>
   <h3>Fence and gate</h3>${Pl.roof?'':'<p><small>Finish the house with a roof first, then build a fence and gate.</small></p>'}<div class="btns">${Object.entries(FENCES).map(([k,o])=>opt('fen',k,o,(Pl.fence||'none')===k,!Pl.roof)).join('')}</div>
-  <h3>Sign on the building</h3>${Pl.roof?'<p><small>A big sign on the front wall.</small></p>':'<p><small>Finish the house with a roof first, then put up a sign.</small></p>'}<div class="btns">${Object.entries(SIGNS).map(([k,o])=>opt('sgn',k,o,(Pl.sign||'none')===k,!Pl.roof)).join('')}</div>${Pl.sign&&Pl.sign!=='none'?`<p><small>Which wall? (free to move)</small></p><div class="btns">${[['front','Front wall'],['left','Left wall'],['right','Right wall'],['back','Back wall']].map(([k,nm])=>`<button class="btn ${(Pl.signWall||'front')===k?'go':''}" data-sw="${k}">${nm}</button>`).join('')}</div>`:''}
+  <h3>Sign on the building</h3>${Pl.roof?'<p><small>Put up a sign to make it a restaurant, coffee shop, school, hotel and more. When you sell it, a company for that business comes to buy it.</small></p>':'<p><small>Finish the house with a roof first, then put up a sign.</small></p>'}<div class="btns signs">${Object.entries(SIGNS).map(([k,o])=>opt('sgn',k,o,(Pl.sign||'none')===k,!Pl.roof)).join('')}</div>${Pl.sign&&Pl.sign!=='none'?`<p><small>Which wall? (free to move)</small></p><div class="btns">${[['front','Front wall'],['left','Left wall'],['right','Right wall'],['back','Back wall']].map(([k,nm])=>`<button class="btn ${(Pl.signWall||'front')===k?'go':''}" data-sw="${k}">${nm}</button>`).join('')}</div>`:''}
   <div class="btns"><button class="btn" id="xc">Done</button><button class="btn go" id="xv">Look at the outside</button></div>`,el=>{
     $('xc').onclick=closeModal;$('xv').onclick=()=>{closeModal();peek()};
     $('xAdd').onclick=()=>{if(!pay(FLOOR_COST))return;snap();SFX.play('build');S.money-=FLOOR_COST;Pl.lv.push(emptyLevel(false));fixStairs(Pl);cl=Pl.lv.length-1;changed();closeModal();hint('New floor added! You are now building floor '+(cl+1)+'. The stairs are in the corner')};
@@ -1209,17 +1219,17 @@ const plotIdx=Pl=>Pl.j*PLOTS+Pl.i;
 function sellMenu(){
   const Pl=cur,a=analyse(Pl);
   const no=m=>modal(`<h2>Not ready yet</h2><p>${m}</p><div class="btns"><button class="btn go" id="ok">OK</button></div>`,()=>$('ok').onclick=closeModal);
-  if(bizKind(Pl,a)){if(!Pl.roof)return no('Add a roof first. Tap the Outside button.');return bizSale(Pl,a)}
-  if(!a.hasBed)return no('A family needs somewhere to sleep. Add at least one bed.');
-  if(!Pl.roof)return no('Add a roof so the family stays dry. Tap the Outside button.');
+  const kind=bizKind(Pl,a)||'house',house=kind==='house',what=bizWhat(kind);
+  if(house&&!a.hasBed)return no('To sell it as a home, add at least one bed so a family can sleep.<br><br>Is it a business? Tap Outside and put up a sign (Restaurant, Coffee shop, School, Mall, Hotel...). Then a company will come to buy it.');
+  if(!Pl.roof)return no(house?'Add a roof so the family stays dry. Tap the Outside button.':'Add a roof first. Tap the Outside button.');
   const others=Object.keys(CDATA?.members||{}).filter(k=>k!==USER);
-  const nb=others.length?`<h3>Or sell to a neighbour in ${esc(S.name)}</h3><p><small>They get a message, on their own phone too.</small></p>
+  const nb=others.length?`<h3>Or sell your ${what} to a neighbour in ${esc(S.name)}</h3><p><small>They get a message, on their own phone too.</small></p>
    <div class="btns">${others.map(k=>`<button class="btn pl" data-u="${esc(k)}"><span class="mini">${avatarSVG(AVATARS[memberAv(k)],34)}</span>${esc(memberName(k))}</button>`).join('')}</div>
    <label class="lbl">Your price<input class="name" id="price" type="number" inputmode="numeric" min="0" step="100" value="${Math.round((SHELL_VALUE+a.spent)*1.3/10)*10}"></label>`:'';
   const nbWire=el=>el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const to=b.dataset.u,price=Math.max(0,Math.round(+$('price').value||0));
-      DB.set(`cities/${CITY}/offers/${uid()}`,{from:USER,fromName:ME.display,to,toName:memberName(to),price,value:Math.round((SHELL_VALUE+a.spent)*1.3/10)*10,plot:plotIdx(Pl)}).catch(netErr);
+      DB.set(`cities/${CITY}/offers/${uid()}`,{from:USER,fromName:ME.display,to,toName:memberName(to),price,value:Math.round((SHELL_VALUE+a.spent)*1.3/10)*10,plot:plotIdx(Pl),what}).catch(netErr);
       Pl.listed=memberName(to);closeModal();save();goCity();hint(`Offer sent! ${memberName(to)} will get a message`,4500)});
-  return bizSale(Pl,a,'house',nb,nbWire);
+  return bizSale(Pl,a,kind,nb,nbWire);
 }
 function celebrate(before,who,price){SFX.play('coin');const after=stageIdx();if(after>before)setTimeout(()=>SFX.play('fanfare'),600);const newItems=[...Object.values(ITEMS),...Object.values(ROOF),...Object.values(FACADE),...Object.values(FENCES)].filter(it=>it.unlock===S.sold).map(it=>it.name);
   if(after>before){buildGifts();modal(`<h2>${esc(S.name)} is now a ${STAGES[after].n}!</h2><p>${esc(who)} moved in, and a new ${STAGES[after].gift} was built for everyone in the city.</p>${newItems.length?`<p>New in the shop: ${newItems.join(', ')}</p>`:''}<div class="btns"><button class="btn go" id="ok">Hooray!</button></div>`,()=>$('ok').onclick=closeModal)}
@@ -1227,7 +1237,7 @@ function celebrate(before,who,price){SFX.play('coin');const after=stageIdx();if(
 function showInbox(){
   const list=inbox(),notes=myNotes();
   if(!list.length&&!notes.length)return hint('No messages');
-  modal(`<h2>Messages</h2>${notes.map(([,n])=>`<p>${esc(n)}</p>`).join('')}${list.map(m=>`<div class="dz" style="grid-template-columns:48px minmax(0,1fr)"><span>${avatarSVG(AVATARS[memberAv(m.from)],48)}</span><div><b>${esc(m.fromName)} wants to sell you a house</b><br><small>Price ${VC(m.price)}. A family would pay ${VC(m.value)} for it. The house and its plot become yours.</small><div class="btns"><button class="btn" data-no="${m.id}">No thanks</button><button class="btn sell" data-yes="${m.id}">Buy ${VC(m.price)}</button></div></div></div>`).join('')}<div class="btns"><button class="btn" id="ic">Close</button></div>`,el=>{
+  modal(`<h2>Messages</h2>${notes.map(([,n])=>`<p>${esc(n)}</p>`).join('')}${list.map(m=>`<div class="dz" style="grid-template-columns:48px minmax(0,1fr)"><span>${avatarSVG(AVATARS[memberAv(m.from)],48)}</span><div><b>${esc(m.fromName)} wants to sell you a ${esc(m.what||'house')}</b><br><small>Price ${VC(m.price)}. ${(m.what||'house')==='house'?'A family':'A company'} would pay ${VC(m.value)} for it. The ${esc(m.what||'house')} and its plot become yours.</small><div class="btns"><button class="btn" data-no="${m.id}">No thanks</button><button class="btn sell" data-yes="${m.id}">Buy ${VC(m.price)}</button></div></div></div>`).join('')}<div class="btns"><button class="btn" id="ic">Close</button></div>`,el=>{
     if(notes.length)DB.set(`cities/${CITY}/notes/${USER}`,null).catch(netErr);
     $('ic').onclick=()=>{closeModal();actUI()};
     el.querySelectorAll('[data-yes]').forEach(b=>b.onclick=async()=>{const m=list.find(x=>x.id===b.dataset.yes);if(!m)return;
@@ -1235,10 +1245,10 @@ function showInbox(){
       const Pl=S.plots[m.plot];if(!Pl||Pl.by!==m.from)return hint('That house is no longer for sale');
       try{const sm=await DB.get(`cities/${CITY}/members/${m.from}`)||{};
         Pl.by=USER;Pl.owned=true;Pl.listed=null;Pl.sold=false;Pl.boughtFrom=m.fromName;S.money-=m.price;
-        await DB.update({[`cities/${CITY}/offers/${m.id}`]:null,[`cities/${CITY}/members/${m.from}/money`]:(sm.money||0)+m.price,[`cities/${CITY}/members/${m.from}/sold`]:(sm.sold||0)+1,[`cities/${CITY}/members/${m.from}/pop`]:(sm.pop||0)+3,[`cities/${CITY}/notes/${m.from}/${uid()}`]:`${ME.display} bought your house for ${VC(m.price)}!`});
-        save();renderPlot(Pl);hud();closeModal();actUI();hint(`You bought ${m.fromName}'s house! Keep it, improve it, or sell it`,5000)}catch(e){netErr(e)}});
+        await DB.update({[`cities/${CITY}/offers/${m.id}`]:null,[`cities/${CITY}/members/${m.from}/money`]:(sm.money||0)+m.price,[`cities/${CITY}/members/${m.from}/sold`]:(sm.sold||0)+1,[`cities/${CITY}/members/${m.from}/pop`]:(sm.pop||0)+3,[`cities/${CITY}/notes/${m.from}/${uid()}`]:`${ME.display} bought your ${m.what||'house'} for ${VC(m.price)}!`});
+        save();renderPlot(Pl);hud();closeModal();actUI();hint(`You bought ${m.fromName}'s ${m.what||'house'}! Keep it, improve it, or sell it`,5000)}catch(e){netErr(e)}});
     el.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const m=list.find(x=>x.id===b.dataset.no);if(!m)return;const Pl=S.plots[m.plot];if(Pl&&Pl.by===m.from)Pl.listed=null;
-      DB.update({[`cities/${CITY}/offers/${m.id}`]:null,[`cities/${CITY}/notes/${m.from}/${uid()}`]:`${ME.display} said no thanks to your house. You can keep building or sell it again.`}).catch(netErr);save();closeModal();actUI()});
+      DB.update({[`cities/${CITY}/offers/${m.id}`]:null,[`cities/${CITY}/notes/${m.from}/${uid()}`]:`${ME.display} said no thanks to your ${m.what||'house'}. You can keep building or sell it again.`}).catch(netErr);save();closeModal();actUI()});
   });
 }
 async function buyPlot(Pl){const price=plotPrice();
@@ -1302,7 +1312,7 @@ function applyCity(d){if(!d||!S)return;const before=stageIdx();CDATA=d;
   for(let k=0;k<S.plots.length;k++){const raw=d.plots?.[k];if(!raw||raw===synced[k]||wasSent(raw))continue;if(view==='build'&&cur===S.plots[k])continue;
     try{const o=JSON.parse(raw);const Pl=S.plots[k];for(const key of Object.keys(Pl))if(!(key in o)&&key!=='i'&&key!=='j'&&key!=='x')delete Pl[key];Object.assign(Pl,o,{i:Pl.i,j:Pl.j});Pl.owned=Pl.by===USER;synced[k]=raw;renderPlot(Pl)}catch(e){}}
   const m=d.members[USER],mj=canon(m);if(mj!==synced.me&&!wasSent(mj)){synced.me=mj;S.money=m.money??S.money;S.sold=m.sold??S.sold;S.pop=m.pop??S.pop}
-  const offers=inbox();offers.forEach(o=>{if(!seenOffers.has(o.id)){seenOffers.add(o.id);hint(`New message: ${o.fromName} wants to sell you a house. Open Menu`,5000)}});
+  const offers=inbox();offers.forEach(o=>{if(!seenOffers.has(o.id)){seenOffers.add(o.id);hint(`New message: ${o.fromName} wants to sell you a ${o.what||'house'}. Open Menu`,5000)}});
   if(myNotes().length&&view==='city')hint('You have a new message. Open Menu',4000);
   if(stageIdx()!==before)buildGifts();hud();if(view==='city')actUI()}
 async function enterCity(cid){const d=await DB.get(`cities/${cid}`);if(!d||!d.members||!d.members[USER])return worldMap('That city is not open to you.');
@@ -1327,14 +1337,20 @@ function settingsMenu(){
     $('sEn').onclick=()=>pickAvatar(()=>{engUI();save();closeModal()});
     $('sLo').onclick=()=>{save();forget();location.reload()}})}
 
-// ================= selling a mall or a school: bargain with a company for a 20-40% gain =================
-const BIZ_BUYERS={mall:['Sunrise Retail Group','City Shopping Co.','Golden Market Ltd','Happy Shops Inc.'],school:['Bright Minds Education','Little Stars Academy','Future Leaders Schools','Rainbow Learning Group']};
-function bizKind(Pl,a){if(Pl.sign==='mall'||Pl.sign==='school')return Pl.sign;return a.typed.some(r=>r.type==='shop')?'mall':null}
+// ================= selling any building (home, mall, school, restaurant...): bargain for a 20-40% gain =================
+const BIZ_BUYERS={mall:['Sunrise Retail Group','City Shopping Co.','Golden Market Ltd','Happy Shops Inc.'],school:['Bright Minds Education','Little Stars Academy','Future Leaders Schools','Rainbow Learning Group'],
+  restaurant:['Tasty Table Group','Olive Tree Kitchens','Happy Plate Co.','Golden Spoon Ltd'],coffee:['Bean There Cafes','Morning Cup Co.','Cozy Corner Coffee','Mocha Valley Ltd'],
+  supermarket:['FreshMart Group','Daily Basket Co.','Green Valley Foods','Big Cart Markets'],bakery:['Warm Bread Co.','Sunny Bakes Ltd','Golden Crust Group','Sweet Oven Bakers'],
+  pharmacy:['CarePlus Pharmacies','Green Cross Health','Family Pharma Co.','Valley Medicines'],hotel:['Grand Stay Hotels','Sunset Resorts','Cozy Nights Group','Valley Inn Co.'],
+  office:['Bright Ideas Ltd','Valley Tech Co.','Smart Desk Group','Blue Sky Business']};
+const BIZ_POP={school:12,hotel:10,mall:8,supermarket:8,office:8,restaurant:6,coffee:5,bakery:5,pharmacy:5};
+const bizWhat=k=>k==='house'?'house':(SIGNS[k]&&SIGNS[k].what)||'building';
+function bizKind(Pl,a){if(Pl.sign&&BIZ_BUYERS[Pl.sign])return Pl.sign;return a.typed.some(r=>r.type==='shop')?'mall':null}
 function bizSale(Pl,a,kind,extra,wire){kind=kind||bizKind(Pl,a);const cost=SHELL_VALUE+a.spent,house=kind==='house';
   const fam=house?FAMILIES[citySold()%FAMILIES.length]:null,buyer=house?'The '+fam+' family':BIZ_BUYERS[kind][(plotIdx(Pl)+citySold())%BIZ_BUYERS[kind].length];
   const max=Math.min(.4,.2+Math.random()*.2+(house?Math.max(0,a.mult-1)*.2+(a.typed.length>=3?.05:0):0));
   let offer=.2,rounds=0,gone=false,last=false;const money=p=>Math.round(cost*(1+p)/10)*10;
-  const what=house?'house':kind==='school'?'school':'mall';
+  const what=bizWhat(kind);
   const draw=(msg)=>modal(`<h2>Sell your ${what}</h2><p><b>${esc(buyer)}</b> wants to buy it.</p>
     <div class="row"><span>What you spent building it</span><b>${VC(cost)}</b></div>
     ${house?`<div class="row"><span>${plotPlace(Pl.i,Pl.j)} location${a.typed.length?', '+a.typed.length+' furnished room'+(a.typed.length>1?'s':''):''}</span><b>${a.mult>1||a.typed.length>=3?'buyers like it':'normal'}</b></div>`:''}
@@ -1354,7 +1370,7 @@ function bizSale(Pl,a,kind,extra,wire){kind=kind||bizKind(Pl,a);const cost=SHELL
         if(offer>=mx||rounds>=2){last=true;offer=Math.max(offer,mx);return draw(`"This is our last offer: +${Math.round(offer*100)}%." Accept it, or ask again and risk losing them.`)}
         offer=mx;draw(`"Hmm, too high. We can go up to +${Math.round(offer*100)}%."`)})})
   const finish=price=>{const before=stageIdx();S.money+=price;S.sold++;
-    S.pop+=house?Math.max(2,a.typed.filter(r=>r.type==='bedroom').length*2+1):kind==='school'?12:8;Pl.sold=true;
+    S.pop+=house?Math.max(2,a.typed.filter(r=>r.type==='bedroom').length*2+1):(BIZ_POP[kind]||6);Pl.sold=true;
     if(house){Pl.family=fam;Pl.biz=null}else{Pl.biz=kind;Pl.family=buyer}closeModal();save();goCity();hud();celebrate(before,buyer,price)};
   draw(house?`"We love your house! We offer +20% on what you spent. Can we agree?"`:`"We offer +20% on what you spent. Can we agree?"`)}
 
