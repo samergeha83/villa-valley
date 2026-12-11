@@ -1503,7 +1503,9 @@ buildTerrain('valley');
 const GFX_KEY='villaValley.gfx',DN_KEY='villaValley.daynight';
 const lsGet=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let GFX=lsGet(GFX_KEY,'real'),DN=lsGet(DN_KEY,'auto');
-const DAY_MINUTES=12;                       // one full game day in real minutes (nights pass twice as fast)
+// real minutes for each part of the game day (Samer): day 6:00-18:00 = 30 min, sunset 18:00-19:30 = 3 min, night 19:30-5:00 = 15 min, dawn 5:00-6:00 = 1.5 min
+const DAY_PARTS=[[5,6,1.5],[6,18,30],[18,19.5,3],[19.5,29,15]];
+const minutesPerHour=h=>{const x=h<5?h+24:h;const P=DAY_PARTS.find(([a,b])=>x>=a&&x<b)||DAY_PARTS[1];return P[2]/(P[1]-P[0])};
 let gameHour=8.5;                           // game clock, 0..24
 const REAL=window.__vvReal={trees:window.__realTrees||(window.__realTrees=[]),pines:[],ready:false,loading:false,mixers:[],cars:[],people:[],assets:null};
 const lerp=THREE.MathUtils.lerp,clamp01=v=>Math.min(1,Math.max(0,v)),smooth=(a,b,v)=>{const t=clamp01((v-a)/(b-a));return t*t*(3-2*t)};
@@ -1609,7 +1611,7 @@ function treeHook(t,kind,s,seed){t.userData.treeKind=kind;t.userData.treeS=s;t.u
 function hourNow(){const d=new Date();return d.getHours()+d.getMinutes()/60}
 function fmtHour(h){const H=Math.floor(h)%24,M=Math.floor((h%1)*60/5)*5;return `${(H%12)||12}:${String(M).padStart(2,'0')} ${H<12?'AM':'PM'}`}
 let dnAcc=1,gradeAcc=0;
-function stepDayNight(dt){if(DN==='auto'){const h=gameHour,night=h<5||h>20;gameHour=(gameHour+dt*24/(DAY_MINUTES*60)*(night?2:1))%24}
+function stepDayNight(dt){if(DN==='auto')gameHour=(gameHour+dt/(minutesPerHour(gameHour)*60))%24;
   else if(DN==='day')gameHour=11;else if(DN==='night')gameHour=22;else gameHour=hourNow();
   dnAcc+=dt;if(dnAcc<.25)return;dnAcc=0;
   const dayT=gameHour>=6&&gameHour<19,ph=dayT?(gameHour-6)/13:((gameHour-19+24)%24)/11,e=dayT?Math.sin(Math.PI*ph):-Math.sin(Math.PI*ph); // sun up 6:00 to 19:00
@@ -1635,7 +1637,7 @@ function stepDayNight(dt){if(DN==='auto'){const h=gameHour,night=h<5||h>20;gameH
 function realStep(dt){stepDayNight(dt);walkers.forEach(w=>{if(w.mixer)w.mixer.update(dt)});traffic.forEach(t=>{if(!t.real||!t.o.visible)return;if(t.mixer)t.mixer.update(dt);else if(t.real.userData.wheels)t.real.userData.wheels.forEach(w=>w.rotation.x+=t.speed*dt/.34)})}
 // ---------- menu ----------
 function dayNightMenu(){const opt=(id,k,t,s)=>`<button class="btn ${k===(id==='dn'?DN:GFX)?'go':''}" data-${id}="${k}">${t}<br><small>${s}</small></button>`;
-  modal(`<h2>Day and night</h2><p>Now: <b>${fmtHour(gameHour)}</b></p><div class="btns">${opt('dn','auto','Day and night','A full day every 12 minutes')}${opt('dn','clock','Real time','Same time as your clock')}${opt('dn','day','Always day','Sun all the time')}${opt('dn','night','Always night','Lights and stars')}</div>
+  modal(`<h2>Day and night</h2><p>Now: <b>${fmtHour(gameHour)}</b></p><div class="btns">${opt('dn','auto','Day and night','30 min day, 3 min sunset, 15 min night')}${opt('dn','clock','Real time','Same time as your clock')}${opt('dn','day','Always day','Sun all the time')}${opt('dn','night','Always night','Lights and stars')}</div>
    <h3>Graphics</h3><div class="btns">${opt('gx','real','Real','Real people, cars and trees')}${opt('gx','simple','Simple','Toy look, for older phones')}</div><div class="btns"><button class="btn" id="dnC">Close</button></div>`,el=>{
     el.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{DN=b.dataset.dn;lsSet(DN_KEY,DN);if(DN==='auto'&&(gameHour<6||gameHour>21))gameHour=6.5;dnAcc=1;dayNightMenu()});
     el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{GFX=b.dataset.gx;lsSet(GFX_KEY,GFX);if(GFX==='real')realLoad();realApply();dayNightMenu()});$('dnC').onclick=closeModal})}
