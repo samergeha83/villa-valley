@@ -2069,18 +2069,20 @@ function bpFront(Pl){return withPlan(Pl.bp,()=>{const m=plan.open.find(o=>o.main
 let bpCat='living',bpGTool=null;
 function bpToolsUI(){const tray=$('tray');tray.style.display='';tray.classList.remove('shut');const Pl=cur;
   if(bpRise){$('tabs').innerHTML='';$('tools').innerHTML='';tray.style.display='none';return}
+  if(!trayOpen){tray.classList.add('shut');$('tabs').innerHTML=`<button class="tab on" id="tOpen">&#9650; ${bpMode==='out'?'Walls, roof and garden':'Items'}</button>`;$('tools').innerHTML='';$('tOpen').onclick=()=>setTray(true);return}
+  const bpHideT=`<button class="tab hide" id="tHide" style="flex:none;align-self:center">&#9660; Hide</button>`;
   if(bpMode==='out'){
-    $('tabs').innerHTML=`<div style="display:grid;gap:2px;flex:1;min-width:0"><div class="bporow"><b>Walls</b>${BP_WALLC.map(([n,c])=>`<button class="sw${(Pl.bp.wall||'').toLowerCase()===c?' on':''}" data-wc="${c}" aria-label="${n} walls" style="background:${c}"></button>`).join('')}</div>
+    $('tabs').innerHTML=`${bpHideT}<div style="display:grid;gap:2px;flex:1;min-width:0"><div class="bporow"><b>Walls</b>${BP_WALLC.map(([n,c])=>`<button class="sw${(Pl.bp.wall||'').toLowerCase()===c?' on':''}" data-wc="${c}" aria-label="${n} walls" style="background:${c}"></button>`).join('')}</div>
       <div class="bporow"><b>Roof</b>${Object.entries(BP_ROOF).map(([k,r])=>`<button class="tab${(Pl.bp.rf||'none')===k?' on':''}" data-rf="${k}">${r.name}${r.game?' '+fmt(ROOF[r.game].cost):''}</button>`).join('')}${BP_ROOFC.map(([n,c])=>`<button class="sw${Pl.bp.rc===c?' on':''}" data-rc="${c}" aria-label="${n} roof" style="background:${c}"></button>`).join('')}</div></div><button class="btn bpgo" id="bpIn">Go inside &#10140;</button>`;
     $('tools').innerHTML=BP_GARDEN.map(id=>{const it=ITEMS[id],lk=!unlocked(it);return `<div class="tool ${bpGTool===id?'on':''} ${lk?'lock':''}" data-g="${id}"><img src="${iconFor(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${it.name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):VC(it.cost)}</small></div>`}).join('');
-    $('bpIn').onclick=()=>bpSetMode('in');
+    $('bpIn').onclick=()=>bpSetMode('in');$('tHide').onclick=()=>setTray(false);
     $('tabs').querySelectorAll('[data-wc]').forEach(b=>b.onclick=()=>{Pl.bp.wall=b.dataset.wc;SFX.play('build');bpChanged();bpToolsUI()});
     $('tabs').querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{Pl.bp.rc=b.dataset.rc;if(!Pl.bp.rf||Pl.bp.rf==='none')return hint('Pick Flat or Sloped first');SFX.play('build');bpChanged();bpToolsUI()});
     $('tabs').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const k=b.dataset.rf,now=Pl.roof,nw=BP_ROOF[k].game;if((Pl.bp.rf||'none')===k)return;const c=(nw?ROOF[nw].cost:0)-(now?ROOF[now].cost:0);if(c>0&&!pay(c))return;S.money-=c;Pl.bp.rf=k;Pl.roof=nw;SFX.play('build');bpChanged();bpToolsUI();if(!nw)hint('No roof: buyers only buy a house with a roof')});
     $('tools').querySelectorAll('[data-g]').forEach(t=>t.onclick=()=>{const id=t.dataset.g,it=ITEMS[id];if(!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);bpGTool=bpGTool===id?null:id;bpToolsUI();if(bpGTool)hint('Tap the lawn around the house to put the '+it.name.toLowerCase())});
     return}
-  $('tabs').innerHTML=BP_CATS.map(([id,n])=>`<button class="tab ${bpCat===id?'on':''}" data-c="${id}">${n}</button>`).join('')+`<button class="tab" id="bpOutT">&#10140; Outside</button>`;
-  $('tabs').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{bpCat=b.dataset.c;bpToolsUI()});$('bpOutT').onclick=()=>bpSetMode('out');
+  $('tabs').innerHTML=bpHideT+BP_CATS.map(([id,n])=>`<button class="tab ${bpCat===id?'on':''}" data-c="${id}">${n}</button>`).join('')+`<button class="tab" id="bpOutT">&#10140; Outside</button>`;
+  $('tabs').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{bpCat=b.dataset.c;bpToolsUI()});$('bpOutT').onclick=()=>bpSetMode('out');$('tHide').onclick=()=>setTray(false);
   const ids=BP_CATS.find(c=>c[0]===bpCat)[2];
   $('tools').innerHTML=ids.map(id=>{const it=bfInfo(id),lk=it.unlock&&!unlocked(it);return `<div class="tool ${lk?'lock':''}" data-t="${id}"><img src="${bfIcon(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${it.name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):VC(it.cost)}</small></div>`}).join('');
   $('tools').querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{const id=t.dataset.t,it=bfInfo(id);if(it.unlock&&!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);bpAdd(id)})}
@@ -2265,7 +2267,7 @@ const socAgo=t=>{if(!t)return 'not seen yet';const d=Date.now()-t;if(d<SOC_ONLIN
 const socTime=t=>{const d=new Date(t),n=new Date();const hm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return d.toDateString()===n.toDateString()?hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 
 (()=>{const st=document.createElement('style');st.textContent=`
-#soc{left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:8px}
+#soc{left:max(10px,env(safe-area-inset-left));top:40%;transform:translateY(-50%);display:none;flex-direction:column;gap:8px}
 #soc .btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;min-width:0;height:54px;min-height:0;padding:2px 0 0;border-radius:16px;font-size:20px;line-height:1;box-shadow:0 3px 0 var(--ink)}
 #soc .btn small{font-size:11px;font-weight:700;margin-top:2px}
 #soc i,.plist i.new{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff4d4d;color:#fff;border:2px solid var(--ink);font:800 12px/16px Fredoka,sans-serif;font-style:normal;padding:0 4px;display:none}
