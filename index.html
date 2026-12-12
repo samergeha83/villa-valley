@@ -1448,11 +1448,11 @@ async function worldMap(msg=''){const body=$('startBody');$('start').querySelect
    <h3>Your cities</h3>${myIds.length?`<div class="clist">${myIds.map(id=>{const c=MAPDATA[id],l=levelOf(c);return `<button class="btn citem" data-c="${id}"><b>${esc(c.name)} ${'★'.repeat(l+1)}</b><small>Level ${levelIndexOf(c.shape)+1}, ${esc(SHAPES[c.shape].name)} · ${STAGES[l].n} · ${Object.keys(c.members||{}).length}/${MAX_MEMBERS} builders${c.admin===USER?' · admin':''}</small></button>`}).join('')}</div>`:`<p><small>You are not in a city yet. Tap Level 1 to make your own, or send your username to a friend who is an admin.</small></p>`}
    <p style="text-align:center;margin-top:12px">Your username: <b>${esc(USER)}</b></p>
    <div class="btns"><button class="btn wa" id="waMe">Send my username on WhatsApp</button></div>
-   <div class="btns"><button class="btn" id="wLo">Log out</button></div>`;
+   <div class="btns"><button class="btn go" id="wPpl">People</button><button class="btn" id="wLo">Log out</button></div>`;
   const cv=$('wm');requestAnimationFrame(()=>drawLevels(cv));mapTapHandler(cv,levelSheet);
   body.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>enterCity(b.dataset.c));
   $('waMe').onclick=()=>shareWA(`Hi! Please add me to your Villa Valley city 🏡\nMy username is: ${USER}`);
-  $('wLo').onclick=()=>{forget();location.reload()};
+  $('wLo').onclick=()=>{forget();location.reload()};$('wPpl').onclick=()=>peopleMenu();socBadge();
   if(!DB.online)body.insertAdjacentHTML('beforeend','<p><small>Test mode: playing on this device only.</small></p>')}
 function newCity(shape='valley'){const body=$('startBody');const sh=SHAPES[shape],L=levelIndexOf(shape);
   body.innerHTML=`<h2 style="margin-top:4px">New city on Level ${L+1}</h2>
@@ -1506,7 +1506,7 @@ async function importOld(){if(ME.imported)return;let old=null;try{old=JSON.parse
   const cid=uid(),plots={};old.plots.forEach((p,k)=>{if(p.owned){const o={...p,by:USER};delete o.owned;plots[k]=JSON.stringify(o)}});
   try{await DB.update({[`cities/${cid}`]:{name:old.name||ME.display+"'s Valley",shape:'valley',admin:USER,created:Date.now(),plots,members:{[USER]:{display:ME.display,avatar:ME.avatar??0,money:old.money??START_MONEY,sold:old.sold||0,pop:old.pop||0,mode:old.mode||'easy'}}},[`cityIndex/${cid}`]:{name:old.name||ME.display+"'s Valley",shape:'valley',admin:USER,adminName:ME.display,created:Date.now(),members:{[USER]:ME.display},sold:old.sold||0,houses:Object.keys(plots).length},[`users/${USER}/imported`]:true});
     ME.imported=true}catch(e){}}
-async function afterLogin(){
+async function afterLogin(){socStart();
   if(ME.avatar==null)return pickAvatar(afterLogin);
   await importOld();
   let last=null;try{last=localStorage.getItem('villaValley.lastCity.'+USER)}catch(e){}
@@ -2250,6 +2250,119 @@ const BP_M2={
 // test hook: a picture of any item in any colour
 window.__items={icon:(t,c)=>{const g=bfModel(t,c);iconScene.add(g);const box=new THREE.Box3().setFromObject(g),ct=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()).length();
   iconCam.position.set(ct.x+sz*.75,ct.y+sz*.6,ct.z+sz*1.05);iconCam.lookAt(ct);iconR.render(iconScene,iconCam);iconScene.remove(g);return iconR.domElement.toDataURL()},list:()=>Object.keys(BP_NEW).concat(Object.keys(TINT))};
+
+// ================= v35 people, chat and photo sharing (usernames only, family players) =================
+// DB: people/{u} = {a: avatar index, seen}, chats/{a~b}/{id} = {f, at, t?, p?}, pics/{a~b}/{id} = jpeg data URL, inbox/{to}/{from} = {at, last}
+const SOC_ONLINE=3*60*1000, SOC_MAXPIC=900000;
+let socPeople={}, socInbox={}, socOn=false, socOff=false, socStarted=false, socChatOff=null, socChatWith=null, socLastNote=0;
+const socPics=new Map();
+const socPair=u=>[USER,u].sort().join('~');
+const socReadKey=()=>'villaValley.read.'+USER;
+function socRead(){try{return JSON.parse(localStorage.getItem(socReadKey()))||{}}catch(e){return {}}}
+function socMarkRead(u){const r=socRead();r[u]=Date.now();try{localStorage.setItem(socReadKey(),JSON.stringify(r))}catch(e){}socBadge()}
+function socUnread(){const r=socRead();return Object.entries(socInbox||{}).filter(([u,m])=>m&&m.at>(r[u]||0)).map(([u])=>u)}
+const socAgo=t=>{if(!t)return 'not seen yet';const d=Date.now()-t;if(d<SOC_ONLINE)return 'online now';const m=Math.round(d/60000);if(m<60)return `seen ${m} min ago`;const h=Math.round(m/60);if(h<24)return `seen ${h} h ago`;const dd=Math.round(h/24);return `seen ${dd} day${dd>1?'s':''} ago`};
+const socTime=t=>{const d=new Date(t),n=new Date();const hm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return d.toDateString()===n.toDateString()?hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
+
+(()=>{const st=document.createElement('style');st.textContent=`
+#soc{left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:8px}
+#soc .btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;min-width:0;height:54px;min-height:0;padding:2px 0 0;border-radius:16px;font-size:20px;line-height:1;box-shadow:0 3px 0 var(--ink)}
+#soc .btn small{font-size:11px;font-weight:700;margin-top:2px}
+#soc i,.plist i.new{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff4d4d;color:#fff;border:2px solid var(--ink);font:800 12px/16px Fredoka,sans-serif;font-style:normal;padding:0 4px;display:none}
+@media(max-width:600px){#soc .btn{width:50px;height:48px;font-size:18px}#soc .btn small{font-size:10px}}
+.plist{display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:52vh;overflow:auto;text-align:left;padding:4px 2px}
+.plist .prow{position:relative;display:flex;align-items:center;gap:10px;padding:6px 10px;text-align:left;flex:none;width:100%}
+.plist .prow svg{flex:none;width:40px;height:40px}.plist .prow span{flex:1;display:flex;flex-direction:column}.plist .prow b{font-size:17px}.plist .prow small{font-weight:500;color:#4a5a73}
+.plist .prow small.on{color:#16803a;font-weight:700}.plist .prow small.on:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#2fbf4f;margin-right:5px}
+.plist i.new{display:block;position:static;flex:none}
+.plist label.prow{cursor:pointer}.plist input[type=checkbox]{width:24px;height:24px;accent-color:#ff6b35;flex:none}
+.chatH{display:flex;align-items:center;gap:10px;margin-bottom:8px}.chatH b{font-size:19px;flex:1;text-align:left}.chatH .btn{flex:none;min-width:44px}
+.chatL{display:flex;flex-direction:column;gap:6px;height:min(50vh,420px);overflow:auto;background:#eef6ff;border:2px solid var(--ink);border-radius:16px;padding:10px 8px;text-align:left}
+.msg{max-width:80%;align-self:flex-start;background:#fff;border:2px solid var(--ink);border-radius:14px 14px 14px 4px;padding:6px 10px;word-wrap:break-word}
+.msg.me{align-self:flex-end;background:#fff3b0;border-radius:14px 14px 4px 14px}
+.msg small{display:block;font-size:11px;color:#5b6b82;margin-top:2px}.msg img{display:block;max-width:100%;max-height:220px;border-radius:10px;margin:2px 0;cursor:zoom-in;background:#cfe3f7;min-width:120px;min-height:80px}
+.chatL .empty{margin:auto;text-align:center;color:#5b6b82}
+.chatF{display:flex;gap:6px;margin-top:8px}.chatF input{flex:1;min-width:0;font:500 16px Fredoka,sans-serif;border:3px solid var(--ink);border-radius:14px;padding:8px 10px}.chatF .btn{flex:none;min-width:48px}
+.shotP{display:block;max-width:100%;max-height:32vh;margin:6px auto;object-fit:contain;border:3px solid var(--ink);border-radius:14px}
+.note{width:100%;box-sizing:border-box;font:500 16px Fredoka,sans-serif;border:3px solid var(--ink);border-radius:14px;padding:8px 10px;margin:4px 0}
+#socView{position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px}
+#socView img{max-width:100%;max-height:80vh;border-radius:12px;border:3px solid #fff}#socView p{color:#fff;margin:0;text-align:center}
+`;document.head.appendChild(st)})();
+const socEl=document.createElement('div');socEl.id='soc';socEl.className='hud';
+socEl.innerHTML=`<button class="btn" id="socP" aria-label="People">👥<small>People</small><i id="socN"></i></button><button class="btn" id="socS" aria-label="Share a photo of my city">📷<small>Share</small></button>`;
+document.body.appendChild(socEl);
+const socView=document.createElement('div');socView.id='socView';document.body.appendChild(socView);
+socView.onclick=()=>{socView.style.display='none'};
+$('socP').onclick=()=>peopleMenu();$('socS').onclick=()=>shareMenu();
+setInterval(()=>{socEl.style.display=(S&&USER&&$('start').style.display==='none')?'flex':'none';
+  if(socChatOff&&!document.getElementById('chL')){socChatOff();socChatOff=null;socChatWith=null}},400);
+
+function socBadge(){const n=socUnread().length,b=$('socN');if(b){b.textContent=n;b.style.display=n?'block':'none'}const w=document.getElementById('wPpl');if(w)w.textContent='People'+(n?` (${n} new)`:'')}
+async function socPresence(){if(!USER||socOff)return;try{await DB.set(`people/${USER}`,{a:ME&&ME.avatar!=null?ME.avatar:0,seen:Date.now()});socOn=true}catch(e){socOn=false}}
+// start after login: presence every minute, live people list and my inbox
+async function socStart(){if(socStarted||!USER)return;socStarted=true;
+  try{socPeople=(await DB.get('people'))||{}}catch(e){socOff=true;socStarted=false;return}
+  socOff=false;await socPresence();setInterval(socPresence,60000);
+  addEventListener('visibilitychange',()=>{if(!document.hidden)socPresence()});
+  DB.listen('people',v=>{socPeople=v||{};if(document.getElementById('pplL'))peopleList()});
+  DB.listen(`inbox/${USER}`,v=>{const old=socInbox;socInbox=v||{};socBadge();
+    Object.entries(socInbox).forEach(([u,m])=>{if(!m||(old[u]&&old[u].at>=m.at)||m.at<=socLastNote)return;if(Date.now()-m.at>60000||u===socChatWith)return;
+      socLastNote=m.at;SFX.play('coin');if(S&&typeof hint==='function')hint(`New message from ${u}: ${m.last||''}. Tap People to read it`,5000)})})}
+function socNotReady(){modal(`<h2>People</h2><p>Chat and photo sharing are not switched on for the family yet. Try again a bit later.</p><div class="btns"><button class="btn" id="soX">Close</button></div>`,()=>{$('soX').onclick=closeModal})}
+
+// ---- People: every Villa Valley player, by username
+function peopleMenu(){if(!DB.online&&!socStarted)socStart();if(socOff){socStarted=false;socStart().then(()=>socOff?socNotReady():peopleMenu());return}
+  modal(`<h2>People in Villa Valley</h2><p><small>Tap a name to chat. You are <b>${esc(USER)}</b>.</small></p><div class="plist" id="pplL"></div>
+   <div class="btns"><button class="btn go" id="pSh">📷 Share a photo</button><button class="btn" id="pCl">Close</button></div>`,()=>{$('pCl').onclick=closeModal;$('pSh').onclick=()=>shareMenu();peopleList()})}
+function socList(){const unread=new Set(socUnread());return Object.entries(socPeople||{}).filter(([u])=>u!==USER)
+  .sort((a,b)=>(unread.has(b[0])-unread.has(a[0]))||((socInbox[b[0]]?.at||0)-(socInbox[a[0]]?.at||0))||((b[1]?.seen||0)-(a[1]?.seen||0))).map(([u,p])=>({u,p:p||{},nw:unread.has(u)}))}
+function peopleList(){const el=document.getElementById('pplL');if(!el)return;const L=socList();
+  el.innerHTML=L.length?L.map(({u,p,nw})=>{const on=p.seen&&Date.now()-p.seen<SOC_ONLINE;return `<button class="btn prow" data-u="${esc(u)}">${avatarSVG(AVATARS[p.a]||AVATARS[0],40)}<span><b>${esc(u)}</b><small class="${on?'on':''}">${socAgo(p.seen)}</small></span>${nw?'<i class="new">new</i>':''}</button>`}).join('')
+   :'<p style="text-align:center"><small>No other players yet. Players show up here after they open the game.</small></p>';
+  el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>chatWith(b.dataset.u))}
+
+// ---- Chat with one player
+function chatWith(u){if(socChatOff){socChatOff();socChatOff=null}socChatWith=u;const p=socPeople[u]||{};
+  modal(`<div class="chatH"><button class="btn" id="chB" aria-label="Back to people">&#8249;</button>${avatarSVG(AVATARS[p.a]||AVATARS[0],36)}<b>${esc(u)}</b></div>
+   <div class="chatL" id="chL"><p class="empty">Loading...</p></div>
+   <div class="chatF"><button class="btn" id="chPh" aria-label="Send a photo of my city">📷</button><input id="chT" maxlength="300" placeholder="Write a message" enterkeyhint="send"><button class="btn go" id="chS">Send</button></div>`,()=>{
+    $('chB').onclick=()=>peopleMenu();
+    const send=async()=>{const t=$('chT').value.trim();if(!t)return;$('chT').value='';try{await socSend([u],{t})}catch(e){$('chT').value=t;hint('Could not send. Check the internet and try again')}};
+    $('chS').onclick=send;$('chT').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};
+    $('chPh').onclick=()=>{if(!S)return hint('Open one of your cities first to take a photo');shareMenu([u])}});
+  socMarkRead(u);
+  socChatOff=DB.listen(`chats/${socPair(u)}`,v=>{const el=document.getElementById('chL');if(!el||socChatWith!==u)return;socMarkRead(u);socDrawChat(el,u,v||{})})}
+function socDrawChat(el,u,v){const ms=Object.entries(v).map(([id,m])=>({id,...m})).filter(m=>m&&m.at).sort((a,b)=>a.at-b.at).slice(-120);
+  const atEnd=el.scrollHeight-el.scrollTop-el.clientHeight<60||!el.dataset.n;
+  el.innerHTML=ms.length?ms.map(m=>`<div class="msg ${m.f===USER?'me':''}">${m.p?`<img data-id="${esc(m.id)}" alt="Photo from ${esc(m.f)}">`:''}${m.t?esc(m.t):''}<small>${m.f===USER?'You':esc(m.f)} · ${socTime(m.at)}</small></div>`).join(''):`<p class="empty">No messages yet.<br>Say hi to ${esc(u)}, or send a photo of what you are building.</p>`;
+  el.dataset.n=ms.length;if(atEnd)el.scrollTop=el.scrollHeight;
+  el.querySelectorAll('img[data-id]').forEach(img=>{const id=img.dataset.id,k=socPair(u)+'/'+id;
+    const show=src=>{img.src=src;img.onload=()=>{if(atEnd)el.scrollTop=el.scrollHeight};img.onclick=()=>{socView.innerHTML=`<img src="${src}" alt=""><p>Press and hold the photo to save it. Tap to close.</p>`;socView.style.display='flex'}};
+    if(socPics.has(k))return show(socPics.get(k));DB.get(`pics/${k}`).then(src=>{if(src&&typeof src==='string'&&src.startsWith('data:image/')){socPics.set(k,src);show(src)}}).catch(()=>{})})}
+async function socSend(to,{t,pic}){const at=Date.now(),up={};
+  to.forEach(u=>{const id=uid(),pair=socPair(u);up[`chats/${pair}/${id}`]=Object.assign({f:USER,at},t?{t:String(t).slice(0,300)}:{},pic?{p:1}:{});if(pic)up[`pics/${pair}/${id}`]=pic;up[`inbox/${u}/${USER}`]={at,last:pic?(t?'📷 '+String(t).slice(0,50):'📷 Photo'):String(t).slice(0,60)}});
+  await DB.update(up)}
+
+// ---- Share: a photo of the city or house, sent to anyone in Villa Valley
+function socShot(){try{if(!S)return null;renderer.render(scene,camera);const src=renderer.domElement,W=Math.min(960,src.width),H=Math.round(src.height*W/src.width);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(src,0,0,W,H);
+  const txt=`Villa Valley · ${S.name} · by ${USER}`;const fs=Math.max(14,Math.round(W/34));g.font=`700 ${fs}px Fredoka,sans-serif`;const tw=g.measureText(txt).width;
+  g.fillStyle='rgba(29,53,87,.78)';g.beginPath();g.roundRect(10,H-fs-22,tw+24,fs+14,10);g.fill();g.fillStyle='#fff';g.fillText(txt,22,H-17);
+  let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>SOC_MAXPIC&&q>.35){q-=.15;d=c.toDataURL('image/jpeg',q)}return d.length>SOC_MAXPIC?null:d}catch(e){return null}}
+function shareMenu(pre){if(!S)return hint('Open one of your cities first to take a photo');if(socOff){socStarted=false;socStart().then(()=>socOff?socNotReady():shareMenu(pre));return}
+  const shot=socShot();if(!shot)return hint('Could not take the photo. Try again');
+  const L=socList(),sel=new Set(pre||[]);
+  modal(`<h2>Share a photo</h2><img class="shotP" src="${shot}" alt="Photo of your city"><input class="note" id="shN" maxlength="120" placeholder="Add a few words (you can leave this empty)">
+   <p style="margin:6px 0 0"><small>Send it to:</small></p>
+   ${L.length?`<div class="plist" style="max-height:30vh"><label class="btn prow"><input type="checkbox" id="shAll" ${sel.size&&sel.size===L.length?'checked':''}><span><b>Everyone</b></span></label>${L.map(({u,p})=>`<label class="btn prow"><input type="checkbox" data-u="${esc(u)}" ${sel.has(u)?'checked':''}>${avatarSVG(AVATARS[p.a]||AVATARS[0],32)}<span><b>${esc(u)}</b></span></label>`).join('')}</div>`:'<p><small>No other players yet. Players show up after they open the game.</small></p>'}
+   <div class="btns"><button class="btn" id="shC">Cancel</button><button class="btn go" id="shGo" ${sel.size?'':'disabled'}>Send photo</button></div>`,el=>{
+    const boxes=[...el.querySelectorAll('input[data-u]')],upd=()=>{const n=boxes.filter(b=>b.checked).length;$('shGo').disabled=!n;$('shGo').textContent=n?`Send photo (${n})`:'Send photo';if($('shAll'))$('shAll').checked=n&&n===boxes.length};
+    boxes.forEach(b=>b.onchange=upd);if($('shAll'))$('shAll').onchange=()=>{boxes.forEach(b=>b.checked=$('shAll').checked);upd()};upd();
+    $('shC').onclick=closeModal;
+    $('shGo').onclick=async()=>{const to=boxes.filter(b=>b.checked).map(b=>b.dataset.u);if(!to.length)return;$('shGo').disabled=true;$('shGo').textContent='Sending...';
+      try{await socSend(to,{pic:shot,t:$('shN').value.trim()});SFX.play('coin');closeModal();hint(`Photo sent to ${to.length>2?to.length+' players':to.join(' and ')}`)}
+      catch(e){$('shGo').disabled=false;$('shGo').textContent='Try again';hint('Could not send. Check the internet and try again')}}})}
+window.__soc={get list(){return socPeople},get inbox(){return socInbox},get off(){return socOff},start:socStart,people:peopleMenu,chat:chatWith,share:shareMenu,shot:socShot,send:socSend,pair:socPair};
 
 loop();
 }
