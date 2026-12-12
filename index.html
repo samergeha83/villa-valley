@@ -545,18 +545,18 @@ function renderPlot(Pl){doorLeaves=doorLeaves.filter(d=>d.Pl!==Pl);
   B(g,mat('#d7d2c6'),PW/2,0,PW/2,PW+.6,.12,PW+.6,false);
   B(g,MT.lawn,PW/2,.12,PW/2,PW,.06,PW,false);
   // driveway to the front door
-  B(g,mat('#cfc8b8'),(HO+3.5)*CS,.13,(HO+H)*CS+(P_-HO-H)*CS/2,CS*1.2,.06,(P_-HO-H)*CS,false);
+  if(!Pl.bp)B(g,mat('#cfc8b8'),(HO+3.5)*CS,.13,(HO+H)*CS+(P_-HO-H)*CS/2,CS*1.2,.06,(P_-HO-H)*CS,false);
   if(!Pl.by){const pp=plotPrice();const s=label(pp?VC(pp):'FREE',pp?'#ffd23f':'#7ed957',7);s.position.set(PW/2,2.6,PW/2);s.visible=view!=='build';g.userData.label=s;g.add(s);B(g,'#7a5230',PW/2,0,PW/2,.18,1.6,.18);return}
   const editing=view==='build'&&Pl===cur, n=Pl.lv.length;
   if(Pl.parking)renderParking(g,Pl,editing);
-  for(let L=0;L<n;L++){
+  if(Pl.bp)bpRender(g,Pl,editing);else for(let L=0;L<n;L++){
     if(editing&&L>cl)break;
     const house=new THREE.Group();house.position.set(HO*CS,.18+levelBase(Pl,L),HO*CS);g.add(house);
     renderLevel(house,Pl,Pl.lv[L],L,editing&&L===cl);
   }
-  if(Pl.roof&&!editing){const r=new THREE.Group();r.position.set(HO*CS,.18+levelBase(Pl,n-1),HO*CS);g.add(r);roof(r,Pl.roof)}
+  if(Pl.roof&&!editing&&!Pl.bp){const r=new THREE.Group();r.position.set(HO*CS,.18+levelBase(Pl,n-1),HO*CS);g.add(r);roof(r,Pl.roof)}
   if(Pl.fence&&Pl.fence!=='none')renderFence(g,Pl.fence);
-  if(Pl.sign&&SIGNS[Pl.sign]&&SIGNS[Pl.sign].text&&Pl.roof&&!editing){const sg=SIGNS[Pl.sign],sb=new THREE.Group(),yc=.18+levelBase(Pl,n-1)+WALL_H-1.0,S8=H*CS,off=WT/2+.05,wl=Pl.signWall||'front';
+  if(Pl.sign&&SIGNS[Pl.sign]&&SIGNS[Pl.sign].text&&Pl.roof&&!editing&&!Pl.bp){const sg=SIGNS[Pl.sign],sb=new THREE.Group(),yc=.18+levelBase(Pl,n-1)+WALL_H-1.0,S8=H*CS,off=WT/2+.05,wl=Pl.signWall||'front';
     if(wl==='left'){sb.position.set(HO*CS-off,yc,(HO+H/2)*CS);sb.rotation.y=-Math.PI/2}else if(wl==='right'){sb.position.set((HO+H)*CS+off,yc,(HO+H/2)*CS);sb.rotation.y=Math.PI/2}else if(wl==='back'){sb.position.set((HO+H/2)*CS,yc,HO*CS-off);sb.rotation.y=Math.PI}else sb.position.set((HO+H-2.1)*CS,yc,(HO+H)*CS+off);
     B(sb,'#1d3557',0,-.6,-.03,5.2,1.2,.06);const f=new THREE.Mesh(new THREE.PlaneGeometry(5,1.1),mallSign(sg.text,sg.c[0],sg.c[1],1));f.position.set(0,0,.005);sb.add(f);
     [-2,-.7,.7,2].forEach(x=>{const l=new THREE.Mesh(G.ball,new THREE.MeshBasicMaterial({color:'#fff7c2'}));l.scale.setScalar(.12);l.position.set(x,.66,.12);sb.add(l)});g.add(sb)}
@@ -631,16 +631,16 @@ function levelRooms(Lv){const seen=new Uint8Array(H*H),rooms=[];
     while(st.length){const c=st.pop(),i=c%H,j=c/H|0;size++;if(Lv.f[c])has.add(Lv.f[c].t);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=H||nj>=H)return;const n=nj*H+ni;if(!seen[n]&&!blocked(i,j,ni,nj)){seen[n]=1;st.push(n)}})}
     let type=null;for(const [id,rt] of Object.entries(ROOMTYPES))if(rt.has.some(h=>has.has(h))){type=id;break}
     rooms.push({size,type})}return rooms}
-function spentOn(Pl){let s=0;Pl.lv.forEach((Lv,L)=>{s+=(Lv.wr||0)*WALL_RUN;Object.entries(Lv.e).forEach(([k,v])=>{if(isFD(Lv,L,k)&&v==='door')return;s+=ITEMS[v].cost});if(L===0)s+=FD[Lv.fd||1].cost;Object.values(Lv.f).forEach(v=>s+=ITEMS[v.t].cost);Object.values(Lv.fl).forEach(v=>s+=ITEMS[v].cost)});
+function spentOn(Pl){let s=Pl.bp?bpSpent(Pl):0;Pl.lv.forEach((Lv,L)=>{s+=(Lv.wr||0)*WALL_RUN;Object.entries(Lv.e).forEach(([k,v])=>{if(isFD(Lv,L,k)&&v==='door')return;s+=ITEMS[v].cost});if(L===0)s+=FD[Lv.fd||1].cost;Object.values(Lv.f).forEach(v=>s+=ITEMS[v.t].cost);Object.values(Lv.fl).forEach(v=>s+=ITEMS[v].cost)});
   Object.values(Pl.g).forEach(v=>s+=ITEMS[v.t].cost);s+=(Pl.lv.length-1)*FLOOR_COST+(Pl.parking?PARKING_COST:0)+(Pl.roof?ROOF[Pl.roof].cost:0)+FACADE[Pl.facade].cost+FENCES[Pl.fence||'none'].cost+SIGNS[Pl.sign||'none'].cost;return s}
 function analyse(Pl){
   let trees=0,flowers=0,pool=0,car=0;Object.values(Pl.g).forEach(v=>{if(v.t==='tree'||v.t==='bush')trees++;if(v.t==='flowers')flowers++;if(v.t==='pool')pool++;if(v.t==='car')car++});
-  const rooms=[];Pl.lv.forEach(Lv=>rooms.push(...levelRooms(Lv)));const typed=rooms.filter(r=>r.type);
+  const rooms=[];if(Pl.bp)rooms.push(...bpRooms(Pl));else Pl.lv.forEach(Lv=>rooms.push(...levelRooms(Lv)));const typed=rooms.filter(r=>r.type);
   const D=Pl.design&&DESIGNS.find(d=>d.id===Pl.design);const spent=spentOn(Pl);
   const building=SHELL_VALUE+spent*1.5,roomBonus=typed.reduce((s,r)=>s+ROOMTYPES[r.type].bonus,0);
   const extras=trees*30+flowers*10+(pool?1500:0)+car*300+(Pl.parking?1000:0)+(Pl.fence&&Pl.fence!=='none'?300:0);
   const mult=plotMult(Pl.i,Pl.j),style=D?D.bonus:0;const offer=Math.round((building+roomBonus+extras)*mult*(1+style)/10)*10;
-  const hasBed=Pl.lv.some(Lv=>Object.values(Lv.f).some(v=>['bed','kidbed','single','king'].includes(v.t)));
+  const hasBed=(Pl.bp&&bpHasBed(Pl))||Pl.lv.some(Lv=>Object.values(Lv.f).some(v=>['bed','kidbed','single','king'].includes(v.t)));
   return {spent,building,typed,roomBonus,extras,pool,mult,style,styleName:D?D.name:null,offer,hasBed}}
 
 function roof(house,type){
@@ -762,7 +762,7 @@ function iconFor(id){
 
 let trayOpen=localStorage.getItem('villaValley.tray')!=='0',actOpen=false;
 function setTray(v){trayOpen=v;localStorage.setItem('villaValley.tray',v?'1':'0');toolsUI()}
-function toolsUI(){
+function toolsUI(){if(view!=='build'||!cur||!cur.bp)bpSelect(null);if(view==='build'&&cur&&cur.bp)return bpToolsUI();
   const tray=$('tray');
   if(view!=='build'){tray.style.display='none';return}tray.style.display='';
   if(!trayOpen){const nm=tool?(KITS[tool]?KITS[tool].name:ITEMS[tool].name):'';tray.classList.add('shut');$('tabs').innerHTML=`<button class="tab on" id="tOpen">&#9650; Items${nm?': '+esc(nm):''}</button>`;$('tools').innerHTML='';$('tOpen').onclick=()=>setTray(true);return}
@@ -776,7 +776,7 @@ function toolsUI(){
     const k=KITS[id]?'kit':it.kind;hint(k==='edge'?(id==='wall'?'Tap the dot where the wall starts, then the dot where it ends. Any size costs '+VC(WALL_RUN):'Tap the green part of a wall to put the '+it.name.toLowerCase()+' exactly there'):k==='floor'?'Tap squares inside the house to lay floor':k==='furn'||k==='kit'?'Tap an empty square inside the house':k==='garden'?'Tap the lawn around the house':'Tap something to remove it and get your money back')});
 }
 function actUI(){
-  const el=$('act');
+  const el=$('act');if(view==='build'&&cur&&cur.bp)return bpActUI();
   const zoom=`<div class="zr"><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zOut" aria-label="Zoom out">&minus;</button></div>`;
   if(view==='city'){el.innerHTML=zoom+`<button class="btn" id="bMenu">Menu${inbox().length?' ('+inbox().length+')':''}</button>`;$('bMenu').onclick=menu;bindZoom();return}
   const n=cur.lv.length;
@@ -840,7 +840,7 @@ function wallTap(hx,hz){const Lv=LV(),px=Math.max(0,Math.min(H,Math.round(hx))),
   else{if(sx===0||sx===H){renderPlot(cur);return hint('That is the outside wall already')}for(let z=Math.min(sz,pz);z<Math.max(sz,pz);z++)keys.push('v:'+sx+':'+z)}
   const add=keys.filter(k=>!Lv.e[k]);if(!add.length){renderPlot(cur);return hint('There is a wall there already')}
   if(!pay(WALL_RUN)){renderPlot(cur);return}snap();SFX.play('build');S.money-=WALL_RUN;Lv.wr=(Lv.wr||0)+1;add.forEach(k=>Lv.e[k]='wall');changed();hint('Wall built for '+VC(WALL_RUN)+'. Tap a dot to start another')}
-function placeAt(lx,lz){buildSpot=[lx,lz];
+function placeAt(lx,lz){if(cur&&cur.bp)return bpTap(lx,lz);buildSpot=[lx,lz];
   const Pl=cur,Lv=LV(),t=tool,it=t&&ITEMS[t],kind=t?(KITS[t]?'kit':it.kind):null;
   const hx=lx/CS-HO,hz=lz/CS-HO,inside=hx>=0&&hz>=0&&hx<H&&hz<H;
   const cx=Math.floor(hx),cz=Math.floor(hz),ck=cz*H+cx;
@@ -939,7 +939,7 @@ function showLabels(v){plotGroups.forEach(g=>{if(g&&g.userData.label)g.userData.
 function goCity(){const was=cur;view='city';cur=null;tool=null;undo=[];peeking=false;showLabels(true);if(was)renderPlot(was);const k=camera.aspect<1?.95/camera.aspect:1;flyTo([0,0,4],[0,82*k,92*k]);toolsUI();actUI();if(was){const[ox,oz]=plotOrigin(was.i,was.j);heroPlace(ox+PW/2,oz+PW+GAPW/2,.2)}else if(!hero.placed)heroPlace(0,HALF-GAPW/2,.2);joyUI();hint('Walk with the joystick or tap the ground. Tap a plot to build on it')}
 function goBuild(Pl){
   if(Pl.listed)return modal(`<h2>Waiting for ${esc(Pl.listed)}</h2><p>You offered this house to ${esc(Pl.listed)}. Wait for an answer, or take the offer back.</p><div class="btns"><button class="btn" id="w1">Wait</button><button class="btn hot" id="w2">Take it back</button></div>`,()=>{$('w1').onclick=closeModal;$('w2').onclick=()=>{Object.entries(CDATA?.offers||{}).forEach(([id,m])=>{if(m.from===USER&&m.plot===plotIdx(Pl))DB.set(`cities/${CITY}/offers/${id}`,null).catch(netErr)});Pl.listed=null;save();closeModal();renderPlot(Pl);hint('Offer taken back')}});
-  const was=cur;view='build';cur=Pl;cl=0;tool=null;undo=[];peeking=false;showLabels(false);if(was&&was!==Pl)renderPlot(was);renderPlot(Pl);const[ox,oz]=plotOrigin(Pl.i,Pl.j),cx=ox+PW/2,cz=oz+PW/2;const k=camera.aspect<1?.85/camera.aspect:1;flyTo([cx,0,cz+1],[cx,17*k,cz+15*k]);toolsUI();actUI();heroPlace(ox+(HO+3.5)*CS,oz+(HO+H)*CS+1.4);heroWalk(ox+(HO+4)*CS,oz+(HO+4.5)*CS,null,.9);joyUI();hint(S.mode==='easy'?'Pick a tab, then a room set, and tap inside the house':'Start with Walls and floors: tap grid lines inside the house to divide it',4500)}
+  const was=cur;view='build';if(Pl.bp&&!(bpRise&&bpRise.Pl===Pl))bpMode=Pl.roof?'in':'out';cur=Pl;cl=0;tool=null;undo=[];peeking=false;showLabels(false);if(was&&was!==Pl)renderPlot(was);renderPlot(Pl);const[ox,oz]=plotOrigin(Pl.i,Pl.j),cx=ox+PW/2,cz=oz+PW/2;const k=camera.aspect<1?.85/camera.aspect:1;flyTo([cx,0,cz+1],[cx,17*k,cz+15*k]);toolsUI();actUI();heroPlace(ox+(HO+3.5)*CS,oz+(HO+H)*CS+1.4);heroWalk(ox+(HO+4)*CS,oz+(HO+4.5)*CS,null,.9);joyUI();if(Pl.bp)return bpEnter(Pl);hint(S.mode==='easy'?'Pick a tab, then a room set, and tap inside the house':'Start with Walls and floors: tap grid lines inside the house to divide it',4500)}
 
 // ================= input =================
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitP=new THREE.Vector3();
@@ -970,7 +970,7 @@ function tap(x,y){
     const gu=ghostAt(hitP.x,hitP.z);if(gu)return hint(`This is ${memberName(gu)}, building in ${S.name}`);
     if(Pl.sold)return hint(Pl.owner?`${Pl.owner} bought this house`:`The ${Pl.family} family lives here`+(Pl.by&&Pl.by!==USER?`. ${memberName(Pl.by)} built it`:''));
     if(Pl.by&&Pl.by!==USER)return hint(`This is ${memberName(Pl.by)}'s plot`);
-    return heroWalk(ox+PW/2,oz+PW+1,()=>Pl.owned?goBuild(Pl):buyPlot(Pl),.9)}}
+    return heroWalk(ox+PW/2,oz+PW+1,()=>Pl.owned?openPlot(Pl):buyPlot(Pl),.9)}}
   if(view==='city'){const gu=ghostAt(hitP.x,hitP.z);if(gu)return hint(`This is ${memberName(gu)}, building in ${S.name}`);heroWalk(hitP.x,hitP.z)}
 }
 
@@ -979,7 +979,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=i
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
 let loopN=0;
-function loop(){const dt=Math.min(clock.getDelta(),.05);
+function loop(){if(window.__bpOpen){clock.getDelta();requestAnimationFrame(loop);return}const dt=Math.min(clock.getDelta(),.05);
   if(camGoal){const a=1-Math.pow(.0015,dt);controls.target.lerp(camGoal.t,a);camera.position.lerp(camGoal.p,a);camera.lookAt(controls.target);if(camera.position.distanceTo(camGoal.p)<.05&&controls.target.distanceTo(camGoal.t)<.05){camera.position.copy(camGoal.p);controls.target.copy(camGoal.t);camGoal=null;controls.enabled=true;controls.update()}}
   else{stepZoom(dt);controls.update()}
   clouds.forEach((c,k)=>{c.position.x+=dt*(1+k*.15);if(c.position.x>200)c.position.x=-200});
@@ -1162,7 +1162,7 @@ function wallBlock(x,z,nx,nz){if(!S)return[nx,nz];const r=.22/CS;
     const inN=nx>bx&&nx<bx+E&&nz>bz&&nz<bz+E,inO=x>bx&&x<bx+E&&z>bz&&z<bz+E;
     if(inN&&!inO){if(performance.now()>soldMsgT){soldMsgT=performance.now()+3500;SFX.play('no');hint(`This house is sold. It is not yours any more: it belongs to ${soldOwner(Pl)} now`,3200)}return[x,z]}}
   for(const Pl of S.plots){if(!Pl.by)continue;const[ox,oz]=plotOrigin(Pl.i,Pl.j),bx=ox+HO*CS,bz=oz+HO*CS,E=H*CS+1;
-    if(nx<bx-1||nx>bx+E||nz<bz-1||nz>bz+E)continue;const Lv=(view==='build'&&Pl===cur)?Pl.lv[cl]:Pl.lv[0];
+    if(nx<bx-1||nx>bx+E||nz<bz-1||nz>bz+E)continue;if(Pl.bp){[nx,nz]=bpBlock(Pl,x,z,nx,nz);continue}const Lv=(view==='build'&&Pl===cur)?Pl.lv[cl]:Pl.lv[0];
     const u=(x-bx)/CS,v=(z-bz)/CS;let nu=(nx-bx)/CS,nv=(nz-bz)/CS;
     for(const k of EDGES){const t=edgeType(Lv,k);if(!t||t==='door')continue;const[d,a,b]=k.split(':'),A=+a,Bb=+b;
       if(d==='v'){if(nv<Bb-r||nv>Bb+1+r)continue;const sd=u>=A?1:-1;if((nu-A)*sd<r)nu=A+sd*r}
@@ -1186,7 +1186,7 @@ let doorT=0;
 function houseAt(x,z){for(const Pl of S.plots){if(Pl.by!==USER||Pl.sold||Pl.listed)continue;const[ox,oz]=plotOrigin(Pl.i,Pl.j),a=HO*CS,b=(HO+H)*CS;
   if(x>ox+a+.3&&x<ox+b-.3&&z>oz+a+.3&&z<oz+b-.3)return Pl}return null}
 function keepCam(fn){const t=controls.target.clone(),p=camera.position.clone(),hx=hero.x,hz=hero.z;fn();camGoal=null;zoomGoal=null;controls.enabled=true;controls.target.copy(t);camera.position.copy(p);heroPlace(hx,hz);hero.follow=FOLLOW.linger;doorT=performance.now()+1200}
-function walkIn(Pl){keepCam(()=>goBuild(Pl));if(cur!==Pl)return;hint('You are inside! Build what you need. Walk out of the garden to see your house from outside',4500)}
+function walkIn(Pl){if(bpAskBlock===Pl||$('modal').classList.contains('show')||bpEl.classList.contains('show'))return;if(bpFresh(Pl)){bpAskBlock=Pl;bpChoose(Pl);return}keepCam(()=>goBuild(Pl));if(cur!==Pl)return;hint('You are inside! Build what you need. Walk out of the garden to see your house from outside',4500)}
 function walkOut(x,z){const Pl=cur;keepCam(()=>goCity());hero.y=.2;heroPlace(x,z,.2);hint(Pl&&Pl.roof?'Here is your house from outside. Walk back in to keep building':'Your house has no roof yet. Walk back in to finish it',4000)}
 // build after walking there: the item appears when your builder reaches it
 let buildSpot=null,buildQueued=false;
@@ -1255,7 +1255,7 @@ async function buyPlot(Pl){const price=plotPrice();
   modal(`<h2>${price?'Buy this plot?':'Take your free plot?'}</h2><p>${price?'Every new plot costs 500 coins.':'Your first plot in '+esc(S.name)+' is free!'} It comes with an empty square house shell, ready for you to divide and furnish.</p><div class="row"><span>Location</span><b>${plotPlace(Pl.i,Pl.j)}</b></div><div class="row"><span>Houses here sell for</span><b>x${plotMult(Pl.i,Pl.j)}</b></div><div class="row total"><span>Price</span><b>${price?VC(price):'FREE'}</b></div><div class="btns"><button class="btn" id="no">Not now</button><button class="btn go" id="yes">${price?'Buy':'Take it'}</button></div>`,()=>{
     $('no').onclick=closeModal;$('yes').onclick=async()=>{if(!pay(price))return;
       try{const j=await DB.get(`cities/${CITY}/plots/${plotIdx(Pl)}`);if(j){const o=JSON.parse(j);if(o.by&&o.by!==USER){closeModal();return hint(`${memberName(o.by)} just took this plot. Pick another one`)}}}catch(e){}
-      S.money-=price;Pl.by=USER;Pl.owned=true;closeModal();hud();save();S.plots.forEach(p=>{if(!p.by&&!p.x)renderPlot(p)});goBuild(Pl)}})}
+      S.money-=price;Pl.by=USER;Pl.owned=true;closeModal();hud();save();S.plots.forEach(p=>{if(!p.by&&!p.x)renderPlot(p)});openPlot(Pl)}})}
 function menu(){
   modal(`<h2>${esc(S.name)}</h2><p>Player: ${esc(ME.display)}. Mode: ${S.mode==='easy'?'Easy (ready room sets)':'Architect (every item yourself)'}</p>
   <div class="btns"><button class="btn go" id="mi">Messages${inbox().length+myNotes().length?' ('+(inbox().length+myNotes().length)+')':''}</button><button class="btn go" id="mc2">Community</button><button class="btn sell" id="mBuy">Buy coins</button></div>
@@ -1666,6 +1666,464 @@ function dayNightMenu(){const opt=(id,k,t,s)=>`<button class="btn ${k===(id==='d
 if(DN==='clock')gameHour=hourNow();
 $('clock').onclick=()=>dayNightMenu();
 window.__real={setHour:h=>{gameHour=h;dnAcc=1},get hour(){return gameHour},R:REAL};
+
+// ================= blueprint: "Draw it myself" =================
+// A plot can be built two ways. "Build as before" keeps the square shell divided room by room.
+// "Draw it myself" opens a blueprint on blue grid paper: the house area of the plot (12 x 12 m), the main door on the road side.
+// The plan is stored on the plot as Pl.bp (metres, house-local, 0..BPW), furniture as Pl.bf [{t,x,z,r,c}].
+const BPW=H*CS, BP_WH=WALL_H, BP_HALF=v=>Math.round(v*2)/2;
+const BP_TYPES={house:{name:'House',sign:null,wall:'#f6f0e4'},restaurant:{name:'Restaurant',sign:'restaurant',wall:'#fbe7d3'},coffee:{name:'Coffee shop',sign:'coffee',wall:'#f3e6d6'},school:{name:'School',sign:'school',wall:'#fff3c9'},shop:{name:'Shop',sign:'supermarket',wall:'#e9f2fb'}};
+const BP_PRICE={wall:40,floor:15,main:400,door:150,window:100};
+const BP_TILES={ceramic:{name:'Beige ceramic',price:25,base:'#e9dcc3',grout:'#c9b48c',size:0.6,pat:'grid'},
+  marble:{name:'White marble',price:70,base:'#f4f3ef',grout:'#d4d1c9',size:0.8,pat:'marble'},
+  wood:{name:'Wood planks',price:45,base:'#c48a52',grout:'#8f5a2e',size:0.2,pat:'planks'},
+  stone:{name:'Grey stone',price:50,base:'#a3a8ad',grout:'#7b8086',size:0.6,pat:'grid'},
+  bath:{name:'Blue bathroom',price:35,base:'#8fd0ee',grout:'#ffffff',size:0.2,pat:'grid'},
+  checker:{name:'Black and white',price:40,base:'#f2f2f2',alt:'#2b2b2b',grout:'#bbbbbb',size:0.4,pat:'checker'},
+  terracotta:{name:'Terracotta',price:30,base:'#cf7a4f',grout:'#a85a35',size:0.4,pat:'grid'},
+  mosaic:{name:'Green mosaic',price:55,base:'#5fb489',alt:'#4a9d74',grout:'#e8f3ec',size:0.15,pat:'mosaic'}};
+// new furniture for drawn houses (the room-by-room build keeps its own list)
+const BP_NEW={kcab:{name:'Kitchen cabinets',cost:280,room:'kitchen'},kpantry:{name:'Tall kitchen cupboard',cost:220,room:'kitchen'},kisland:{name:'Kitchen island',cost:300,room:'kitchen'},
+  mcorner:{name:'Corner sofa',cost:420,room:'living',fab:1},msofa3:{name:'3-seat sofa',cost:280,room:'living',fab:1},msofa2:{name:'2-seat sofa',cost:220,room:'living',fab:1},marm:{name:'Armchair',cost:140,room:'living',fab:1}};
+const BP_CATS=[['living','Living room',['msofa3','msofa2','mcorner','marm','tv','coffee','plant','piano']],['kitchen','Kitchen',['kcab','kpantry','kisland','fridge','stove','counter','dining','dining6']],
+  ['bedroom','Bedroom',['bed','single','king','kidbed','wardrobe','wardrobe2','desk','lamp']],['bathroom','Bathroom',['toilet','shower','basin','bathtub']],['shop','Shop and café',['shelves','cashier','display','pstand','cstand','roundt']]];
+const BP_FAB=[['Grey','#8a8f98'],['Navy','#2c3e66'],['Emerald','#1f7a5a'],['Mustard','#d9a521'],['Terracotta','#c4623d'],['Blush','#e8a7a7'],['Cream','#efe6d2'],['Charcoal','#3a3d42']];
+const BP_WALLC=[['Cream','#f6f0e4'],['White','#ffffff'],['Sand','#ead2a8'],['Sky blue','#bfdcf2'],['Mint','#cdeedd'],['Peach','#f7cdb4'],['Lavender','#dcd3f2'],['Grey','#c9cdd2']];
+const BP_ROOFC=[['Red','#c0503a'],['Grey','#6e747c'],['Brown','#7a4a2b'],['Blue','#3d6fb6'],['Green','#3f8a5a']];
+const BP_ROOF={none:{name:'No roof',game:null},flat:{name:'Flat',game:'flat'},sloped:{name:'Sloped',game:'tiles'}};
+const BP_GARDEN=['tree','bush','flowers','pool','car'];
+const bfInfo=t=>BP_NEW[t]||ITEMS[t];
+const bpFmtM=L=>Math.abs(L-Math.round(L))<0.01?String(Math.round(L)):L.toFixed(1);
+
+// ---------- plan geometry (works on the plan given to withPlan) ----------
+let plan=null;
+function withPlan(p,f){const old=plan;plan=p;try{return f()}finally{plan=old}}
+const bpBlank=()=>({type:'house',out:{x:0,y:0,w:BPW,h:BPW},walls:[],open:[],tiles:[],paid:0,wall:null,rf:'none',rc:'#c0503a'});
+const nearP=(a,b)=>Math.abs(a.x-b.x)<1e-6&&Math.abs(a.y-b.y)<1e-6;
+const OW=o=>{const t=typeof o==='string'?o:o.type;return o&&o.main?1.6:t==='door'?1:t==='swin'?0.6:1.2};
+const NM={door:'door',window:'window',swin:'small window'};
+function outWalls(o){const a={x:o.x,y:o.y},b={x:o.x+o.w,y:o.y},c={x:o.x+o.w,y:o.y+o.h},d={x:o.x,y:o.y+o.h};return[{a,b,ext:true},{a:b,b:c,ext:true},{a:c,b:d,ext:true},{a:d,b:a,ext:true}]}
+const bpWalls=()=>[...outWalls(plan.out),...plan.walls];
+const BCS=0.5;const regCache=new Map();
+function segX(p,q,a,b){const d=(u,v,w)=>(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x);const d1=d(a,b,p),d2=d(a,b,q),d3=d(p,q,a),d4=d(p,q,b);return((d1>1e-9&&d2<-1e-9)||(d1<-1e-9&&d2>1e-9))&&((d3>1e-9&&d4<-1e-9)||(d3<-1e-9&&d4>1e-9))}
+function regions(){const key=JSON.stringify([plan.out,plan.walls]);if(regCache.has(key))return regCache.get(key);
+  const o=plan.out,nx=Math.round(o.w/BCS),ny=Math.round(o.h/BCS),id=new Int32Array(nx*ny).fill(-1),regs=[];
+  const C=(i,j)=>({x:o.x+(i+0.5)*BCS,y:o.y+(j+0.5)*BCS}),bl=(p,q)=>plan.walls.some(w=>segX(p,q,w.a,w.b));
+  for(let s0=0;s0<nx*ny;s0++){if(id[s0]>=0)continue;const r={cells:[],sx:0,sy:0};const st=[s0];id[s0]=regs.length;
+    while(st.length){const c=st.pop(),i=c%nx,j=(c/nx)|0;r.cells.push(c);const pc=C(i,j);r.sx+=pc.x;r.sy+=pc.y;
+      for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;const n=jj*nx+ii;if(id[n]>=0)continue;if(bl(pc,C(ii,jj)))continue;id[n]=regs.length;st.push(n)}}
+    r.area=r.cells.length*BCS*BCS;r.cx=r.sx/r.cells.length;r.cy=r.sy/r.cells.length;regs.push(r)}
+  const v={nx,ny,id,regs,C};if(regCache.size>40)regCache.clear();regCache.set(key,v);return v}
+function regionAt(p){const g=regions(),o=plan.out,i=Math.floor((p.x-o.x)/BCS),j=Math.floor((p.y-o.y)/BCS);if(i<0||j<0||i>=g.nx||j>=g.ny)return -1;return g.id[j*g.nx+i]}
+function tileOf(ri){let t=null;for(const s of plan.tiles)if(regionAt(s)===ri)t=s.t;return t}
+function paintTiles(g,t,x0,y0,w,h,ppm,ox,oy){const T=BP_TILES[t],s=T.size*ppm;g.fillStyle=T.base;g.fillRect(x0,y0,w,h);
+  const i0=Math.floor((x0-ox)/s)-1,i1=Math.ceil((x0+w-ox)/s)+1,j0=Math.floor((y0-oy)/s)-1,j1=Math.ceil((y0+h-oy)/s)+1,hs=(i,j)=>((i*73856093)^(j*19349663))>>>0;
+  if(T.pat==='planks'){const pl=1.2*ppm;for(let j=j0;j<=j1;j++){const off=(hs(0,j)%4)*0.3*ppm;for(let k=Math.floor((x0-ox-off)/pl)-1;k<=Math.ceil((x0+w-ox-off)/pl)+1;k++){const sh=hs(k,j)%3;g.fillStyle=['#c48a52','#b97c46','#cf9660'][sh];g.fillRect(ox+off+k*pl,oy+j*s,pl,s)}}
+    g.strokeStyle=T.grout;g.lineWidth=Math.max(1,ppm/40);for(let j=j0;j<=j1;j++){g.beginPath();g.moveTo(x0,oy+j*s);g.lineTo(x0+w,oy+j*s);g.stroke();const off=(hs(0,j)%4)*0.3*ppm;for(let k=Math.floor((x0-ox-off)/pl)-1;k<=Math.ceil((x0+w-ox-off)/pl)+1;k++){g.beginPath();g.moveTo(ox+off+k*pl,oy+j*s);g.lineTo(ox+off+k*pl,oy+(j+1)*s);g.stroke()}}return}
+  if(T.pat==='checker'||T.pat==='mosaic')for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(T.pat==='checker'?((i+j)&1):(hs(i,j)%3===0)){g.fillStyle=T.alt;g.fillRect(ox+i*s,oy+j*s,s,s)}}
+  if(T.pat==='marble'){g.strokeStyle='rgba(150,150,160,.35)';g.lineWidth=Math.max(1,ppm/50);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const r=hs(i,j);if(r%3)continue;g.beginPath();g.moveTo(ox+i*s,oy+j*s+(r%7)/7*s);g.quadraticCurveTo(ox+i*s+s/2,oy+j*s+((r>>3)%7)/7*s,ox+(i+1)*s,oy+j*s+((r>>6)%7)/7*s);g.stroke()}}
+  g.strokeStyle=T.grout;g.lineWidth=Math.max(1,ppm/(T.size<0.3?60:40));
+  for(let i=i0;i<=i1;i++){g.beginPath();g.moveTo(ox+i*s,y0);g.lineTo(ox+i*s,y0+h);g.stroke()}
+  for(let j=j0;j<=j1;j++){g.beginPath();g.moveTo(x0,oy+j*s);g.lineTo(x0+w,oy+j*s);g.stroke()}}
+const swatchCache={};
+function swatch(t){if(swatchCache[t])return swatchCache[t];const c=document.createElement('canvas');c.width=112;c.height=80;const g=c.getContext('2d');paintTiles(g,t,0,0,112,80,90,0,0);return swatchCache[t]=c.toDataURL()}
+function regionPath(r,g,tx,ty,sc){const p=new Path2D(),o=plan.out;for(const c of r.cells){const i=c%g.nx,j=(c/g.nx)|0;p.rect(tx(o.x+i*BCS)-0.5,ty(o.y+j*BCS)-0.5,BCS*sc+1,BCS*sc+1)}return p}
+function onWall(p,w){const dx=w.b.x-w.a.x,dy=w.b.y-w.a.y,L=Math.hypot(dx,dy);return{t:((p.x-w.a.x)*dx+(p.y-w.a.y)*dy)/L,d:Math.abs((p.x-w.a.x)*dy-(p.y-w.a.y)*dx)/L,L}}
+function wallOpenings(w,list){const r=[];for(const o of list){const q=onWall(o,w);if(q.d<0.02&&q.t>0.05&&q.t<q.L-0.05)r.push({...o,t:q.t})}return r.sort((a,b)=>a.t-b.t)}
+const inOut=p=>{const o=plan.out;return p.x>=o.x-1e-9&&p.y>=o.y-1e-9&&p.x<=o.x+o.w+1e-9&&p.y<=o.y+o.h+1e-9};
+const snapIn=p=>{const o=plan.out;return{x:Math.max(o.x,Math.min(o.x+o.w,BP_HALF(p.x))),y:Math.max(o.y,Math.min(o.y+o.h,BP_HALF(p.y)))}};
+function straight(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)<Math.abs(dy)*0.25)return{x:a.x,y:b.y};if(Math.abs(dy)<Math.abs(dx)*0.25)return{x:b.x,y:a.y};return b}
+// the main door starts in the middle of the road side (the front, toward the driveway)
+function mainSpot(ws,list,pref){let best=null;
+  for(const w of ws){if(!w.ext)continue;const L=Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y);if(L<2.1)continue;
+    const ux=(w.b.x-w.a.x)/L,uy=(w.b.y-w.a.y)/L,taken=wallOpenings(w,list.filter(o=>!o.main));
+    for(let t=0.5;t<=L-0.5+1e-9;t+=0.5){if(t<1||t>L-1)continue;if(taken.some(q=>Math.abs(q.t-t)<(OW(q)+1.6)/2+0.05))continue;
+      if(plan.walls.some(iw=>[iw.a,iw.b].some(p=>onWall(p,w).d<0.02&&Math.abs(onWall(p,w).t-t)<0.9)))continue;
+      const x=w.a.x+ux*t,y=w.a.y+uy*t;
+      const score=pref?-Math.hypot(x-pref.x,y-pref.y):((w.a.y+w.b.y)/2)*10-Math.abs(t-L/2)*0.3;
+      if(!best||score>best.score)best={x:+x.toFixed(3),y:+y.toFixed(3),score}}}
+  return best}
+function ensureMain(){const ws=bpWalls(),list=plan.open;
+  const onExt=o=>ws.some(w=>w.ext&&wallOpenings(w,[o]).length);
+  const blocked=o=>plan.walls.some(iw=>[iw.a,iw.b].some(p=>Math.hypot(p.x-o.x,p.y-o.y)<0.85));
+  if(list.some(o=>o.main&&onExt(o)&&!blocked(o)))return;
+  for(let i=list.length-1;i>=0;i--)if(list[i].main)list.splice(i,1);
+  const sp=mainSpot(ws,list);if(sp)list.push({x:sp.x,y:sp.y,type:'door',main:true})}
+function prune(){const o=plan.out,cl2=p=>({x:Math.max(o.x,Math.min(o.x+o.w,p.x)),y:Math.max(o.y,Math.min(o.y+o.h,p.y))});plan.walls=plan.walls.map(w=>({a:cl2(w.a),b:cl2(w.b)})).filter(w=>Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y)>=0.5&&!outWalls(o).some(e=>onWall(w.a,e).d<0.02&&onWall(w.b,e).d<0.02));
+  const ws=bpWalls();plan.open=plan.open.filter(op=>ws.some(w=>{const q=onWall(op,w);return q.d<0.02&&q.t>0.05&&q.t<q.L-0.05}));ensureMain()}
+function bpCost(){const ws=bpWalls();let len=0;for(const w of ws)len+=Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y);
+  const area=plan.out.w*plan.out.h,d=plan.open.filter(o=>o.type==='door'&&!o.main).length,wi=plan.open.filter(o=>o.type!=='door').length;
+  let tA=0,tC=0;const g=regions();g.regs.forEach((r,i)=>{const t=tileOf(i);if(t){tA+=r.area;tC+=r.area*BP_TILES[t].price}});
+  return{len,area,d,wi,tA,tC,total:Math.round(len*BP_PRICE.wall+area*BP_PRICE.floor+BP_PRICE.main+d*BP_PRICE.door+wi*BP_PRICE.window+tC)}}
+
+// ---------- the blueprint screen ----------
+(function bpStyle(){const s=document.createElement('style');s.textContent=`
+#bpv{position:fixed;inset:0;z-index:35;background:#1d5cb4;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);touch-action:none}
+#bpv.show{display:flex}
+#bpv .btn{min-height:42px;padding:6px 12px;font-size:15px;white-space:nowrap;flex:none;border-radius:16px;box-shadow:0 3px 0 var(--ink)}
+#bpv .btn.on{background:var(--sun)}
+#bpTop{padding:10px 12px 6px;display:grid;gap:8px;color:#fff}
+#bpTop .r1{display:flex;align-items:center;gap:10px}
+#bpTop .ttl{flex:1;font-weight:700;font-size:22px;line-height:1.05}
+#bpTop .ttl small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.bpchips{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:2px 2px 6px}
+.bpchips::-webkit-scrollbar{display:none}
+#bpWrap{flex:1;position:relative;overflow:hidden}
+#bpC{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#bpHint{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:94%;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:6px 12px;font-size:14px;font-weight:600;text-align:center;pointer-events:none}
+#bpHint.warn{background:#ffe08a}
+#bpSheet{background:#fff;border-top:3px solid var(--ink);border-radius:22px 22px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.bpcards{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:2px 2px 6px}
+.bpcards::-webkit-scrollbar{display:none}
+.bpcard{flex:none;width:92px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--ink);padding:6px 4px;display:grid;justify-items:center;gap:3px;font:600 13px/1.1 Fredoka,sans-serif;color:var(--ink);text-align:center}
+.bpcard.on{background:var(--sun)}
+.bpcard img{width:56px;height:40px;border-radius:6px;border:2px solid var(--ink)}
+.bpcard small{color:#16803a;font-weight:700}
+#bpLaunch{background:var(--sun);font-size:19px!important;width:100%;min-height:52px!important}
+#bpLaunch:disabled{background:#e3e7ee;color:#6c7690;box-shadow:none;font-size:15px!important;white-space:normal}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);flex:none;padding:0;box-shadow:0 2px 0 var(--ink);cursor:pointer}
+.sw.on{outline:3px solid var(--sun);outline-offset:2px}
+#bpSel{position:fixed;left:50%;transform:translateX(-50%);z-index:6;display:none;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw}
+#bpSel.show{display:flex}
+#bpSel .swr{display:flex;gap:6px;flex-basis:100%;justify-content:center;flex-wrap:wrap;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px}
+.bporow{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}.bporow b{flex:none;width:48px;color:#fff;text-shadow:0 1px 2px #1d3557}
+.bporow::-webkit-scrollbar{display:none}
+#tray .bpgo{flex:none;align-self:stretch;background:var(--sun);font-size:17px;width:104px;white-space:normal;line-height:1.15}
+`;document.head.appendChild(s)})();
+const bpEl=document.createElement('div');bpEl.id='bpv';bpEl.innerHTML=`
+<div id="bpTop"><div class="r1"><button class="btn" id="bpX" aria-label="Close blueprint">&#10005;</button><div class="ttl">Blueprint<small>House area ${BPW} × ${BPW} m · 1 square = 1 m</small></div><div class="pill" style="flex:none;color:var(--ink)"><span class="coin"></span><b id="bpCoins">0</b></div></div>
+<div id="bpTypes" class="bpchips"></div></div>
+<div id="bpWrap"><canvas id="bpC"></canvas><div id="bpHint"></div></div>
+<div id="bpSheet"><div id="bpTools" class="bpchips"></div><div id="bpTiles" class="bpcards" style="display:none"></div><button class="btn" id="bpLaunch">Launch</button></div>`;
+document.body.appendChild(bpEl);
+const bpSel=document.createElement('div');bpSel.id='bpSel';document.body.appendChild(bpSel);
+let bpPl=null,bpTool='draw',bpCurTile='ceramic',bpHist=[],bpSayT=0;
+function bpSay(t,warn){const h=$('bpHint');h.textContent=t;h.classList.toggle('warn',!!warn);bpSayT=performance.now()+2600}
+function bpSave(){bpHist.push(JSON.stringify(plan));if(bpHist.length>80)bpHist.shift()}
+function bpUndo(){if(!bpHist.length)return bpSay('Nothing to undo');plan=JSON.parse(bpHist.pop());bpRefresh()}
+function bpProblem(){return plan.open.some(o=>o.main)?'':'Make room for a main door on an outside wall'}
+function bpAddWall(a,b){b=straight(a,b);b=snapIn(b);if(Math.hypot(b.x-a.x,b.y-a.y)<0.5)return;
+  if(bpWalls().some(w=>(nearP(w.a,a)&&nearP(w.b,b))||(nearP(w.a,b)&&nearP(w.b,a))))return;
+  const o=plan.out;if((a.x===b.x&&(a.x===o.x||a.x===o.x+o.w))||(a.y===b.y&&(a.y===o.y||a.y===o.y+o.h)))return bpSay('That is already an outside wall',1);
+  bpSave();plan.walls.push({a,b});SFX.play('build');bpSay('Wall '+bpFmtM(Math.hypot(b.x-a.x,b.y-a.y))+' m added');bpRefresh()}
+function bpEraseAt(p){let best=null;for(const w of plan.walls){const q=onWall(p,w);if(q.t<-0.3||q.t>q.L+0.3)continue;if(q.d<0.7&&(!best||q.d<best.d))best={w,d:q.d}}
+  if(!best)return bpSay('Tap an inside wall to remove it. Drag the yellow dots to change the outside walls.',1);
+  bpSave();plan.walls.splice(plan.walls.indexOf(best.w),1);SFX.play('remove');bpSay('Wall removed');bpRefresh()}
+function bpOpening(p,type){const list=plan.open,ws=bpWalls();
+  const hi=list.findIndex(o=>Math.hypot(o.x-p.x,o.y-p.y)<(o.main?0.8:0.5));
+  if(hi>=0&&list[hi].main)return bpSay('Drag the main door to move it along an outside wall');
+  if(hi>=0){bpSave();const o=list.splice(hi,1)[0];SFX.play('remove');bpSay(o.type==='door'?'Door removed':o.type==='swin'?'Small window removed':'Window removed');return bpRefresh()}
+  let best=null;for(const w of ws){const q=onWall(p,w);if(q.t<-0.2||q.t>q.L+0.2)continue;if(q.d<0.8&&(!best||q.d<best.q.d))best={w,q}}
+  if(!best)return bpSay('Tap right on a wall to add a '+NM[type],1);
+  const W=OW(type),L=best.q.L,w=best.w;if(L<W+0.3)return bpSay('That wall is too short for a '+NM[type],1);
+  let t=BP_HALF(best.q.t);t=Math.max(W/2+0.1,Math.min(L-W/2-0.1,t));
+  for(const q of wallOpenings(w,list))if(Math.abs(q.t-t)<(OW(q)+W)/2+0.05)return bpSay('Too close to another '+(q.main?'door':NM[q.type]),1);
+  const ux=(w.b.x-w.a.x)/L,uy=(w.b.y-w.a.y)/L;bpSave();list.push({x:+(w.a.x+ux*t).toFixed(3),y:+(w.a.y+uy*t).toFixed(3),type});SFX.play('build');
+  bpSay(type==='door'?'Door added':type==='swin'?'Small window added':'Window added');bpRefresh()}
+function bpTileAt(p){const ri=regionAt(p);if(ri<0)return bpSay('Tap inside the house to tile a room',1);const g=regions(),r=g.regs[ri];
+  bpSave();plan.tiles=plan.tiles.filter(s=>regionAt(s)!==ri);
+  if(bpCurTile!=='none'){const c=r.cells[0],pc=g.C(c%g.nx,(c/g.nx)|0);plan.tiles.push({x:pc.x,y:pc.y,t:bpCurTile});const T=BP_TILES[bpCurTile];SFX.play('build');bpSay(T.name+': '+bpFmtM(r.area)+' m² × '+T.price+' = '+fmt(r.area*T.price)+' coins')}
+  else bpSay('Tiles removed from this room');bpRefresh()}
+function bpClear(){bpSave();plan.walls=[];plan.tiles=[];plan.open=plan.open.filter(o=>o.main);bpSay('Inside walls, doors, windows and tiles cleared');bpRefresh()}
+
+const bcv=$('bpC'),bcx=bcv.getContext('2d');
+let S2=20,OX=0,OY=0,bdpr=1,bptr=null,bdrag=null,bLastBox='';
+function bpLayout(){const b=$('bpWrap').getBoundingClientRect();if(!b.width)return;bLastBox=b.width+'x'+b.height;bdpr=Math.min(devicePixelRatio||1,2);bcv.width=b.width*bdpr;bcv.height=b.height*bdpr;const px=36,top=50;S2=Math.min((b.width-px*2)/BPW,(b.height-top-px-16)/BPW);OX=(b.width-BPW*S2)/2;OY=top+(b.height-top-px-16-BPW*S2)/2;bpDraw()}
+const X=x=>OX+x*S2,Y=y=>OY+y*S2;
+const toPlan=e=>{const r=bcv.getBoundingClientRect();if(r.width+'x'+r.height!==bLastBox)bpLayout();return{x:(e.clientX-r.left-OX)/S2,y:(e.clientY-r.top-OY)/S2}};
+function seg(x1,y1,x2,y2){bcx.beginPath();bcx.moveTo(x1,y1);bcx.lineTo(x2,y2);bcx.stroke()}
+function blabel(t,x,y,bg,fg,size){bcx.font='600 '+size+'px Fredoka,sans-serif';const w=bcx.measureText(t).width+10,h=size+7;bcx.fillStyle=bg;bcx.beginPath();bcx.roundRect(x-w/2,y-h/2,w,h,h/2);bcx.fill();bcx.fillStyle=fg;bcx.textAlign='center';bcx.textBaseline='middle';bcx.fillText(t,x,y+1)}
+const HANDLES=[[0,0],[.5,0],[1,0],[1,.5],[1,1],[.5,1],[0,1],[0,.5]];
+const hPos=(fx,fy)=>{const o=plan.out,dx=fx===0?-1:fx===1?1:0,dy=fy===0?-1:fy===1?1:0,k=dx&&dy?17:30;return[X(o.x+o.w*fx)+dx*k,Y(o.y+o.h*fy)+dy*k]};
+function handleHit(p,tol){for(const[fx,fy]of HANDLES){const[hx,hy]=hPos(fx,fy);if(Math.hypot(hx-X(p.x),hy-Y(p.y))<=tol)return{L:fx===0,R:fx===1,T:fy===0,B:fy===1}}return null}
+const cursorFor=h=>!h?'':(h.L||h.R)&&(h.T||h.B)?((h.L&&h.T)||(h.R&&h.B)?'nwse-resize':'nesw-resize'):(h.L||h.R)?'ew-resize':'ns-resize';
+function bpDraw(){if(!plan)return;
+  const w=bcv.width/bdpr,h=bcv.height/bdpr,cx=bcx;cx.setTransform(bdpr,0,0,bdpr,0,0);
+  cx.fillStyle='#1d5cb4';cx.fillRect(0,0,w,h);
+  cx.lineWidth=1;cx.strokeStyle='rgba(255,255,255,.09)';
+  for(let i=Math.floor(-OX/S2);i<=(w-OX)/S2+1;i++)seg(X(i),0,X(i),h);
+  for(let j=Math.floor(-OY/S2);j<=(h-OY)/S2+1;j++)seg(0,Y(j),w,Y(j));
+  const o=plan.out;
+  cx.fillStyle='rgba(126,217,87,.22)';cx.fillRect(X(0),Y(0),BPW*S2,BPW*S2);
+  cx.fillStyle='rgba(255,223,158,.92)';cx.fillRect(X(o.x),Y(o.y),o.w*S2,o.h*S2);
+  cx.strokeStyle='rgba(29,43,79,.18)';
+  for(let i=Math.ceil(o.x);i<o.x+o.w;i++)if(i>o.x)seg(X(i),Y(o.y),X(i),Y(o.y+o.h));for(let j=Math.ceil(o.y);j<o.y+o.h;j++)if(j>o.y)seg(X(o.x),Y(j),X(o.x+o.w),Y(j));
+  cx.setLineDash([6,5]);cx.lineWidth=2;cx.strokeStyle='rgba(255,255,255,.85)';cx.strokeRect(X(0),Y(0),BPW*S2,BPW*S2);cx.setLineDash([]);
+  cx.fillStyle='rgba(255,255,255,.8)';cx.font='500 11px Fredoka,sans-serif';cx.textAlign='center';cx.textBaseline='bottom';
+  for(let i=0;i<=BPW;i+=2)cx.fillText(i+(i===BPW?' m':''),X(i),Y(0)-4);
+  cx.textAlign='right';cx.textBaseline='middle';for(let j=2;j<=BPW;j+=2)cx.fillText(j,X(0)-5,Y(j));
+  cx.textAlign='center';cx.font='600 13px Fredoka,sans-serif';cx.fillText('Road side',X(BPW/2),Y(BPW)+30);
+  const fs=Math.max(10,Math.min(14,S2*0.5));
+  const RG=regions();
+  RG.regs.forEach((r,i)=>{const t=tileOf(i);if(!t)return;cx.save();cx.clip(regionPath(r,RG,X,Y,S2));paintTiles(cx,t,X(o.x),Y(o.y),o.w*S2,o.h*S2,S2,X(0),Y(0));cx.restore()});
+  RG.regs.forEach((r,i)=>{if(r.cells.length<4)return;const t=tileOf(i),x=X(r.cx),y=Y(r.cy);
+    const one=RG.regs.length===1&&!t;const top=one?bpFmtM(o.w)+' × '+bpFmtM(o.h)+' m · '+bpFmtM(r.area)+' m²':bpFmtM(r.area)+' m²';
+    if(t){blabel(BP_TILES[t].name,x,y-11,'rgba(255,255,255,.92)','#1d2b4f',Math.max(10,fs-2));blabel(bpFmtM(r.area)+' m² · '+fmt(r.area*BP_TILES[t].price),x,y+10,'rgba(29,43,79,.85)','#fff',Math.max(10,fs-2))}
+    else{cx.fillStyle='rgba(29,43,79,.55)';cx.font='600 '+(fs+(one?2:0))+'px Fredoka,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(top,x,y)}});
+  const ws=bpWalls(),os=plan.open,wt=Math.max(4,.2*S2),gx=o.x+o.w/2,gy=o.y+o.h/2;
+  cx.lineCap='square';
+  for(const pass of[0,1]){cx.strokeStyle=pass?'#fff':'#1d2b4f';cx.lineWidth=pass?wt:wt+3;
+    for(const wl of ws){const L=Math.hypot(wl.b.x-wl.a.x,wl.b.y-wl.a.y),ux=(wl.b.x-wl.a.x)/L,uy=(wl.b.y-wl.a.y)/L;let s=0;const P=t=>[X(wl.a.x+ux*t),Y(wl.a.y+uy*t)];
+      for(const op of wallOpenings(wl,os)){const a=op.t-OW(op)/2;if(a>s){const p=P(s),q=P(a);seg(p[0],p[1],q[0],q[1])}s=op.t+OW(op)/2}
+      if(L>s){const p=P(s),q=P(L);seg(p[0],p[1],q[0],q[1])}}}
+  cx.lineCap='butt';
+  for(const wl of ws){const L=Math.hypot(wl.b.x-wl.a.x,wl.b.y-wl.a.y),ux=(wl.b.x-wl.a.x)/L,uy=(wl.b.y-wl.a.y)/L;
+    let nx=-uy,ny=ux;const mx=(wl.a.x+wl.b.x)/2,my=(wl.a.y+wl.b.y)/2;if((mx-gx)*nx+(my-gy)*ny<0){nx=-nx;ny=-ny}
+    for(const op of wallOpenings(wl,os)){const W=OW(op),ax=wl.a.x+ux*(op.t-W/2),ay=wl.a.y+uy*(op.t-W/2),bx=ax+ux*W,by=ay+uy*W;
+      if(op.type!=='door'){cx.lineWidth=wt;cx.strokeStyle='#1d2b4f';seg(X(ax),Y(ay),X(bx),Y(by));cx.lineWidth=Math.max(2,wt-3);cx.strokeStyle='#8fe3ff';seg(X(ax),Y(ay),X(bx),Y(by));cx.lineWidth=1.5;cx.strokeStyle='#1d2b4f';seg(X(ax),Y(ay),X(bx),Y(by))}
+      else{const ix=-nx,iy=-ny;cx.strokeStyle=op.main?'#3ddc84':'#ffcc33';cx.lineWidth=op.main?5:3;
+        if(op.main){const h2=W/2,cxm=ax+ux*h2,cym=ay+uy*h2;seg(X(ax),Y(ay),X(ax+ix*h2),Y(ay+iy*h2));seg(X(bx),Y(by),X(bx+ix*h2),Y(by+iy*h2));cx.setLineDash([4,4]);cx.lineWidth=1.5;
+          const st=Math.atan2(iy,ix),e1=Math.atan2(uy,ux),e2=Math.atan2(-uy,-ux);const arc=(px,py,a0,a1)=>{let d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;cx.beginPath();cx.arc(X(px),Y(py),h2*S2,a0,a1,d<0);cx.stroke()};arc(ax,ay,st,e1);arc(bx,by,st,e2);cx.setLineDash([]);
+          cx.fillStyle='#3ddc84';cx.strokeStyle='#1d2b4f';cx.lineWidth=2.5;cx.beginPath();cx.arc(X(op.x),Y(op.y),8,0,7);cx.fill();cx.stroke();blabel('Main door',X(op.x-nx*0.9),Y(op.y-ny*0.9),'#3ddc84','#0d2a18',13)}
+        else{seg(X(ax),Y(ay),X(ax+ix*W),Y(ay+iy*W));cx.setLineDash([4,4]);cx.lineWidth=1.5;cx.beginPath();const st=Math.atan2(iy,ix),en=Math.atan2(uy,ux);let d=en-st;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;cx.arc(X(ax),Y(ay),W*S2,st,en,d<0);cx.stroke();cx.setLineDash([])}}}
+    if(L>=1)blabel(bpFmtM(L)+' m',X(mx+nx*(wl.ext?0.6:0.45)),Y(my+ny*(wl.ext?0.6:0.45)),wl.ext?'rgba(10,35,80,.9)':'rgba(29,43,79,.75)','#fff',Math.max(10,fs-2))}
+  cx.fillStyle='#ffcc33';
+  for(const[fx,fy]of HANDLES){const cr=fx!==.5&&fy!==.5,[hx,hy]=hPos(fx,fy);cx.strokeStyle='#ffcc33';cx.lineWidth=2;seg(X(o.x+o.w*fx),Y(o.y+o.h*fy),hx,hy);cx.strokeStyle='#1d2b4f';cx.lineWidth=2.5;cx.beginPath();cx.arc(hx,hy,cr?10:9,0,7);cx.fill();cx.stroke()}
+  if(bdrag&&bdrag.kind==='size')blabel(bpFmtM(o.w)+' × '+bpFmtM(o.h)+' m',X(o.x+o.w/2),Y(o.y+o.h/2),'#ffcc33','#1d2b4f',16);
+  if(bdrag&&bdrag.kind==='wall'&&bptr){const a=bdrag.a,b=snapIn(straight(a,snapIn(bptr)));const L=Math.hypot(b.x-a.x,b.y-a.y);
+    cx.strokeStyle='#ffcc33';cx.setLineDash([7,5]);cx.lineWidth=wt;seg(X(a.x),Y(a.y),X(b.x),Y(b.y));cx.setLineDash([]);
+    cx.fillStyle='#ffcc33';for(const p of[a,b]){cx.beginPath();cx.arc(X(p.x),Y(p.y),6,0,7);cx.fill()}
+    if(L>0)blabel(bpFmtM(L)+' m',X((a.x+b.x)/2),Y((a.y+b.y)/2)-18,'#ffcc33','#1d2b4f',14)}
+  if(bpTool==='draw'&&bptr&&!bdrag&&matchMedia('(hover:hover)').matches&&inOut(bptr)){const s=snapIn(bptr);cx.strokeStyle='#1d2b4f';cx.lineWidth=2;cx.beginPath();cx.arc(X(s.x),Y(s.y),6,0,7);cx.stroke()}}
+function bpDue(){return Math.max(0,bpCost().total-(plan.paid||0))+bpSignDue()}
+function bpSignDue(){const want=BP_TYPES[plan.type].sign||'none',have=(bpPl&&bpPl.bp&&bpPl.sign)||'none';return want===have?0:Math.max(0,SIGNS[want].cost-SIGNS[have].cost)}
+function bpRefresh(){prune();
+  $('bpTypes').innerHTML=Object.entries(BP_TYPES).map(([k,t])=>`<button class="btn${plan.type===k?' on':''}" data-t="${k}">${t.name}</button>`).join('');
+  const tl=[['draw','Walls'],['door','Door'],['window','Window'],['swin','Small window'],['tiles','Tiles'],['erase','Erase']];
+  $('bpTools').innerHTML=tl.map(([k,n])=>`<button class="btn${bpTool===k?' on':''}" data-tool="${k}">${n}</button>`).join('')+'<button class="btn" data-act="undo">Undo</button><button class="btn" data-act="clear">Clear</button>';
+  $('bpTiles').style.display=bpTool==='tiles'?'':'none';
+  if(bpTool==='tiles')$('bpTiles').innerHTML=Object.entries(BP_TILES).map(([k,T])=>`<button class="bpcard${bpCurTile===k?' on':''}" data-tile="${k}"><img alt="" src="${swatch(k)}">${T.name}<small>${T.price} per m²</small></button>`).join('')+`<button class="bpcard${bpCurTile==='none'?' on':''}" data-tile="none">No tiles<small style="color:#555">remove</small></button>`;
+  const pr=bpProblem(),Lb=$('bpLaunch');
+  if(pr){Lb.disabled=true;Lb.textContent=pr}else{Lb.disabled=false;Lb.innerHTML=`${bpPl&&bpPl.bp?'Rebuild':'Launch'} · <span class="coin"></span>${fmt(bpDue())}`}
+  $('bpCoins').textContent=fmt(S.money);
+  if(performance.now()>bpSayT)bpHintNow();bpDraw()}
+function bpHintNow(){const h=$('bpHint');h.classList.remove('warn');
+  h.textContent=bpTool==='door'?'Tap a wall to add a door. Tap a door to remove it.':bpTool==='window'?'Tap a wall to add a window. Tap a window to remove it.':bpTool==='swin'?'Tap a wall to add a small window, good for toilets.':bpTool==='tiles'?'Pick a tile below, then tap a room to tile all of it.':bpTool==='erase'?'Tap an inside wall to remove it.':
+    plan.walls.length?'Draw more walls with your finger. Drag the green main door to move it.':'Drag a line inside to draw a wall. Drag the yellow dots to make the house smaller and leave a garden.'}
+setInterval(()=>{if(bpEl.classList.contains('show')&&bpSayT&&performance.now()>bpSayT){bpSayT=0;bpHintNow()}},400);
+$('bpTypes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;plan.type=b.dataset.t;bpSay(plan.type==='house'?'Building a house':'Building a '+BP_TYPES[plan.type].name.toLowerCase()+'. It gets a sign on the front (100 coins)');bpRefresh()});
+$('bpTiles').addEventListener('click',e=>{const b=e.target.closest('[data-tile]');if(!b)return;bpCurTile=b.dataset.tile;bpSay(bpCurTile==='none'?'Tap a room to remove its tiles':BP_TILES[bpCurTile].name+' picked. Tap a room to tile it.');bpRefresh()});
+$('bpTools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tool){bpTool=b.dataset.tool;bpSayT=0;bpRefresh();return}({undo:bpUndo,clear:bpClear})[b.dataset.act]()});
+bcv.addEventListener('pointerdown',e=>{if(bdrag)return;bcv.setPointerCapture(e.pointerId);const p=toPlan(e);bptr=p;const snapS=JSON.stringify(plan);
+  const md=plan.open.find(o=>o.main);
+  if(md&&bpTool!=='erase'&&bpTool!=='tiles'&&Math.hypot(X(md.x)-X(p.x),Y(md.y)-Y(p.y))<Math.max(18,0.7*S2)){bdrag={kind:'main',o:md,snap:snapS};bpDraw();return}
+  if(bpTool==='draw'){const hh=handleHit(p,e.pointerType==='mouse'?11:16);
+    if(hh){bdrag={kind:'size',h:hh,start:p,o0:{...plan.out},snap:snapS};bpDraw();return}
+    if(p.x>plan.out.x-0.6&&p.y>plan.out.y-0.6&&p.x<plan.out.x+plan.out.w+0.6&&p.y<plan.out.y+plan.out.h+0.6){bdrag={kind:'wall',a:snapIn(p)};bpDraw()}return}
+  bdrag={kind:'tap',sx:e.clientX,sy:e.clientY}});
+bcv.addEventListener('pointermove',e=>{bptr=toPlan(e);const d=bdrag;
+  if(d&&d.kind==='main'){const sp=mainSpot(bpWalls(),plan.open,bptr);if(sp&&(sp.x!==d.o.x||sp.y!==d.o.y)){d.o.x=sp.x;d.o.y=sp.y;d.moved=true;bpDraw()}}
+  else if(d&&d.kind==='size'){const a=d.o0,h=d.h,dx=BP_HALF(bptr.x-d.start.x),dy=BP_HALF(bptr.y-d.start.y),n={...a};
+    if(h.L){n.x=Math.max(0,Math.min(a.x+a.w-4,a.x+dx));n.w=a.x+a.w-n.x}if(h.R)n.w=Math.max(4,Math.min(BPW-a.x,a.w+dx));
+    if(h.T){n.y=Math.max(0,Math.min(a.y+a.h-4,a.y+dy));n.h=a.y+a.h-n.y}if(h.B)n.h=Math.max(4,Math.min(BPW-a.y,a.h+dy));
+    if(n.x!==plan.out.x||n.y!==plan.out.y||n.w!==plan.out.w||n.h!==plan.out.h){plan.out=n;d.moved=true;bpDraw()}}
+  else if(d&&d.kind==='wall')bpDraw();
+  else if(!d&&e.pointerType==='mouse'){bcv.style.cursor=bpTool==='draw'?(cursorFor(handleHit(bptr,12))||(inOut(bptr)?'crosshair':'')):'pointer';bpDraw()}});
+bcv.addEventListener('pointerup',e=>{const p=toPlan(e),d=bdrag;bdrag=null;if(!d)return;
+  if(d.kind==='tap'){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<14){if(bpTool==='erase')bpEraseAt(p);else if(bpTool==='tiles')bpTileAt(p);else bpOpening(p,bpTool)}}
+  else if(d.kind==='main'){if(d.moved){bpHist.push(d.snap);bpSay('Main door moved')}bpRefresh()}
+  else if(d.kind==='size'){if(d.moved){bpHist.push(d.snap);prune();bpSay('House is now '+bpFmtM(plan.out.w)+' × '+bpFmtM(plan.out.h)+' m')}bpRefresh()}
+  else if(d.kind==='wall')bpAddWall(d.a,snapIn(p));
+  if(e.pointerType!=='mouse')bptr=null;bpDraw()});
+bcv.addEventListener('pointercancel',()=>{bdrag=null;bptr=null;bpRefresh()});
+bcv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!bdrag){bptr=null;bpDraw()}});
+new ResizeObserver(()=>{if(bpEl.classList.contains('show'))bpLayout()}).observe($('bpWrap'));
+addEventListener('resize',()=>{if(bpEl.classList.contains('show'))bpLayout()});
+function bpOpen(Pl){bpPl=Pl;window.__bpOpen=true;plan=Pl.bp?JSON.parse(JSON.stringify(Pl.bp)):bpBlank();if(!Pl.bp){const sp=mainSpot(bpWalls(),[],{x:4.5,y:BPW});if(sp)plan.open.push({x:sp.x,y:sp.y,type:'door',main:true})}plan.tiles=plan.tiles||[];bpHist=[];bpTool='draw';bpSayT=0;closeModal();bpSelect(null);
+  bpEl.classList.add('show');prune();bpRefresh();requestAnimationFrame(bpLayout)}
+function bpClose(){bpEl.classList.remove('show');window.__bpOpen=false;if(bpPl&&!bpPl.bp)bpAskBlock=bpPl;bpPl=null;plan=null}
+$('bpX').onclick=bpClose;
+$('bpLaunch').onclick=()=>{const Pl=bpPl;if(!Pl||bpProblem())return;const c=bpCost(),paid=plan.paid||0,due=Math.max(0,c.total-paid),sg=bpSignDue(),tot=due+sg,T=BP_TYPES[plan.type];
+  const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  modal(`<h2>${Pl.bp?'Rebuild':'Build'} your ${T.name.toLowerCase()}?</h2>
+   ${row(`Walls, ${bpFmtM(c.len)} m`,fmt(c.len*BP_PRICE.wall))}${row(`Floor, ${bpFmtM(c.area)} m²`,fmt(c.area*BP_PRICE.floor))}${row(`Inside doors, ${c.d}`,fmt(c.d*BP_PRICE.door))}${row('Main double door',fmt(BP_PRICE.main))}${row(`Windows, ${c.wi}`,fmt(c.wi*BP_PRICE.window))}${c.tA?row(`Tiles, ${bpFmtM(c.tA)} m²`,fmt(c.tC)):''}${sg?row(T.name+' sign',fmt(sg)):''}${paid?row('Already paid','−'+fmt(Math.min(paid,c.total))):''}
+   <div class="row total"><span><span class="coin"></span> To pay</span><b>${VC(tot)}</b></div><p><small>You have ${VC(S.money)}.</small></p>
+   <div class="btns"><button class="btn" id="bpN">Keep drawing</button><button class="btn go" id="bpY" ${tot>S.money?'disabled':''}>${tot>S.money?'Not enough coins':'Build it'}</button></div>`,()=>{
+    $('bpN').onclick=closeModal;$('bpY').onclick=()=>{if(!pay(tot))return;closeModal();S.money-=tot;plan.paid=Math.max(paid,c.total);
+      if(!plan.wall)plan.wall=BP_TYPES[plan.type].wall;const want=BP_TYPES[plan.type].sign;if(want)Pl.sign=want;else delete Pl.sign;delete Pl.signWall;
+      const first=!Pl.bp;Pl.bp=JSON.parse(JSON.stringify(plan));Pl.bf=Pl.bf||[];bpFitFurniture(Pl);
+      if(first){Pl.bp.rf='none';Pl.roof=null}
+      bpClose();SFX.play('build');bpLaunch3D(Pl)}})};
+// keep furniture inside after the outline shrinks
+function bpFitFurniture(Pl){const o=Pl.bp.out;(Pl.bf||[]).forEach(f=>{f.x=Math.max(o.x+.4,Math.min(o.x+o.w-.4,f.x));f.z=Math.max(o.y+.4,Math.min(o.y+o.h-.4,f.z))});
+  Object.keys(Pl.g||{}).forEach(k=>{const x=(k%P_+.5)*CS-HO*CS,z=((k/P_|0)+.5)*CS-HO*CS;if(x>o.x-.4&&x<o.x+o.w+.4&&z>o.y-.4&&z<o.y+o.h+.4){S.money+=ITEMS[Pl.g[k].t].cost;delete Pl.g[k]}})}
+
+// ---------- choosing how to build ----------
+function bpFresh(Pl){if(!Pl||Pl.bp||Pl.sold||Pl.listed||Pl.lv.length!==1||Pl.parking||Pl.roof||Pl.design)return false;const L=Pl.lv[0];
+  return Object.keys(L.e).every(k=>k==='h:3:8'&&L.e[k]==='door')&&!Object.keys(L.f).length&&!Object.keys(L.fl).length&&!Object.keys(Pl.g||{}).length&&!L.fd}
+function openPlot(Pl){if(bpFresh(Pl))return bpChoose(Pl);goBuild(Pl)}
+let bpAskBlock=null;
+function bpChoose(Pl){modal(`<h2>How do you want to build?</h2>
+  <div class="btns" style="flex-direction:column"><button class="btn go" id="cDraw" style="font-size:19px;min-height:56px">Draw it myself<br><small style="font-weight:500">Draw the plan on blueprint paper, then it rises in 3D</small></button>
+  <button class="btn" id="cOld" style="font-size:19px;min-height:56px">Build as before<br><small style="font-weight:500">The square house, room by room</small></button>
+  <button class="btn" id="cNo">Not now</button></div>`,()=>{
+    $('cDraw').onclick=()=>{closeModal();bpOpen(Pl)};$('cOld').onclick=()=>{closeModal();goBuild(Pl)};$('cNo').onclick=()=>{closeModal();bpAskBlock=Pl}})}
+
+// ---------- 3D: the drawn house ----------
+const bpFloorTex=new Map();
+function bpFloorMat(bp){const key=JSON.stringify([bp.out,bp.walls,bp.tiles]);if(bpFloorTex.has(key))return bpFloorTex.get(key);
+  return withPlan(bp,()=>{const o=plan.out,ppm=48,c=document.createElement('canvas');c.width=Math.round(o.w*ppm);c.height=Math.round(o.h*ppm);const g2=c.getContext('2d');g2.fillStyle='#e3cfa8';g2.fillRect(0,0,c.width,c.height);
+    const RG=regions(),tx=x=>(x-o.x)*ppm,ty=y=>(y-o.y)*ppm;
+    RG.regs.forEach((r,i)=>{const t=tileOf(i);if(!t)return;g2.save();g2.clip(regionPath(r,RG,tx,ty,ppm));paintTiles(g2,t,0,0,c.width,c.height,ppm,tx(0),ty(0));g2.restore()});
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;const m=new THREE.MeshStandardMaterial({map:tex,roughness:.6});if(bpFloorTex.size>12){for(const v of bpFloorTex.values()){v.map.dispose();v.dispose()}bpFloorTex.clear()}bpFloorTex.set(key,m);return m})}
+let bpMode='out',bpRise=null;
+function bpRender(g,Pl,editing){const bp=Pl.bp;bp.tiles=bp.tiles||[];
+  const hg=new THREE.Group();hg.position.set(HO*CS,.18,HO*CS);g.add(hg);const o=bp.out,cut=editing&&bpMode==='in';
+  withPlan(bp,()=>{
+  B(hg,MT.slab,o.x+o.w/2,0,o.y+o.h/2,o.w+.2,.12,o.h+.2,false);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(o.w,o.h),bpFloorMat(bp));fl.rotation.x=-Math.PI/2;fl.position.set(o.x+o.w/2,.125,o.y+o.h/2);fl.receiveShadow=true;fl.userData.own=true;hg.add(fl);
+  const ws=bpWalls(),os=bp.open,outer=mat(bp.wall||'#f6f0e4',{r:.95}),gx=o.x+o.w/2,gy=o.y+o.h/2,wh=cut?1.05:BP_WH,rising=bpRise&&bpRise.Pl===Pl,groups=[];
+  let front=null;
+  ws.forEach((w,i)=>{const dx=w.b.x-w.a.x,dy=w.b.y-w.a.y,L=Math.hypot(dx,dy);
+    const wg=new THREE.Group();wg.position.set(w.a.x,.12,w.a.y);wg.rotation.y=-Math.atan2(dy,dx);hg.add(wg);
+    const nx=-dy/L,ny=dx/L,mx=(w.a.x+w.b.x)/2,my=(w.a.y+w.b.y)/2,inSide=((gx-mx)*nx+(gy-my)*ny)>=0?1:-1; // +local z = (nx,ny)
+    const m=w.ext?outer:MT.inner,ex=WT/2;let s=0;const piece=(a,b,ya,yb)=>{yb=Math.min(yb,wh);if(b-a>0.01&&yb-ya>0.01)B(wg,m,(a+b)/2,ya,0,b-a,yb-ya,WT)};
+    for(const op of wallOpenings(w,os)){const W=OW(op),a=op.t-W/2,b=op.t+W/2;piece(s===0?-ex:s,a,0,BP_WH);
+      if(op.type==='door'){const DH=op.main?2.35:2.1;if(!cut)piece(a,b,DH,BP_WH);const fh=Math.min(DH,wh+.3);B(wg,MT.frame,a+.04,0,0,.08,fh,WT+.05);B(wg,MT.frame,b-.04,0,0,.08,fh,WT+.05);
+        const lh=cut?.9:DH-.03;
+        if(op.main){const lw=W/2-.06;[[a+.06,1],[b-.06,-1]].forEach(([px,sd])=>{const pv=new THREE.Group();pv.position.set(px,0,0);if(sd<0)pv.scale.x=-1;wg.add(pv);const hp=new THREE.Group();pv.add(hp);B(hp,MT.door,lw/2,0,0,lw,lh,.07);if(!cut){B(hp,mat('#e6c35a',{m:.8,r:.3}),lw-.12,1.0,.06,.05,.35,.05);B(hp,mat('#e6c35a',{m:.8,r:.3}),lw-.12,1.0,-.06,.05,.35,.05);B(hp,MT.glass,lw/2,1.45,0,lw-.3,.7,.075,false)}doorLeaves.push({p:hp,Pl,o:0})});
+          if(w.ext&&!cut){const os2=-inSide;B(wg,mat('#e9e4da'),op.t,BP_WH-.02,os2*.5,W+.6,.12,1);B(wg,mat('#6b8f3a'),op.t,.0,os2*.55,W,.03,.7,false);const lm=new THREE.Mesh(G.ball,new THREE.MeshBasicMaterial({color:'#fff2b3'}));lm.scale.setScalar(.16);lm.position.set(op.t+W/2+.3,2.1,os2*.15);wg.add(lm)}
+          if(w.ext)front={x:op.x,y:op.y,nx:-inSide*nx,ny:-inSide*ny}}
+        else{const hp=new THREE.Group();hp.position.set(a+.06,0,0);wg.add(hp);B(hp,MT.door,(W-.12)/2,0,0,W-.12,lh,.06);if(!cut)B(hp,mat('#e6c35a',{m:.8,r:.3}),W-.24,1,.06,.06,.06,.06);doorLeaves.push({p:hp,Pl,o:0})}}
+      else{const y0=op.type==='swin'?1.45:.9,y1=op.type==='swin'?2.1:2.15;piece(a,b,0,y0);if(!cut){piece(a,b,y1,BP_WH);B(wg,MT.glass,op.t,y0,0,W,y1-y0,.04,false);B(wg,MT.frame,op.t,y0,0,W,.06,WT+.06);B(wg,MT.frame,op.t,y1-.06,0,W,.06,WT+.06);if(op.type!=='swin')B(wg,MT.frame,op.t,y0,0,.05,y1-y0,WT+.02)}else B(wg,MT.frame,op.t,Math.min(y0,wh),0,W,.06,WT+.06)}
+      s=b}
+    piece(s===0?-ex:s,L+ex,0,BP_WH);
+    if(rising){wg.scale.y=.001;groups.push({g:wg,delay:.2+i*.07})}});
+  if(rising)bpRise.groups=groups;
+  // path from the main door to the edge of the plot
+  if(front){const px=front.x+HO*CS,pz=front.y+HO*CS;let len=0;for(let t=.8;t<30;t+=.7){const x=px+front.nx*t,z=pz+front.ny*t;if(x<.3||z<.3||x>PW-.3||z>PW-.3)break;len=t}
+    for(let t=.9;t<=len;t+=.7){const st=B(g,mat('#cfc6b4'),px+front.nx*t,.13,pz+front.ny*t,Math.abs(front.nx)>.5?.5:.9,.05,Math.abs(front.nx)>.5?.9:.5,false)}}
+  // roof
+  if(!cut&&bp.rf&&bp.rf!=='none'&&!rising){const rm=mat(bp.rc||'#c0503a',{r:.7});
+    if(bp.rf==='flat'){B(hg,rm,o.x+o.w/2,BP_WH+.12,o.y+o.h/2,o.w+.5,.22,o.h+.5);B(hg,mat('#e8e4dc'),o.x+o.w/2,BP_WH+.34,o.y-.15,o.w+.5,.25,.12);B(hg,mat('#e8e4dc'),o.x+o.w/2,BP_WH+.34,o.y+o.h+.15,o.w+.5,.25,.12)}
+    else{const along=o.w>=o.h,sh=(along?o.h:o.w)+.8,ln=(along?o.w:o.h)+.8,ht=sh*.32;const sp=new THREE.Shape([new THREE.Vector2(-sh/2,0),new THREE.Vector2(sh/2,0),new THREE.Vector2(0,ht)]);
+      const geo=new THREE.ExtrudeGeometry(sp,{depth:ln,bevelEnabled:false});geo.translate(0,0,-ln/2);const r=new THREE.Mesh(geo,rm);r.castShadow=true;r.receiveShadow=true;r.userData.own=true;r.position.set(o.x+o.w/2,BP_WH+.1,o.y+o.h/2);if(along)r.rotation.y=Math.PI/2;hg.add(r)}}
+  // sign above the main door
+  if(Pl.sign&&SIGNS[Pl.sign]&&SIGNS[Pl.sign].text&&front&&!cut&&!rising){const sg=SIGNS[Pl.sign],sb=new THREE.Group();sb.position.set(front.x+front.nx*(WT/2+.12),BP_WH+.75,front.y+front.ny*(WT/2+.12));sb.rotation.y=Math.atan2(front.nx,front.ny);
+    B(sb,'#1d3557',0,-.5,-.03,4.2,1,.06);const f=new THREE.Mesh(new THREE.PlaneGeometry(4,.9),mallSign(sg.text,sg.c[0],sg.c[1],1));f.position.set(0,0,.005);sb.add(f);sb.position.y+=0;hg.add(sb)}
+  });
+  // furniture
+  const fg=new THREE.Group();fg.userData.bf=true;hg.add(fg);g.userData.bfG=fg;
+  (Pl.bf||[]).forEach((f,i)=>{const it=bfModel(f.t,f.c);it.position.set(f.x,.15,f.z);it.rotation.y=-(f.r||0)*Math.PI/2;it.userData.bfi=i;fg.add(it)});
+  if(editing&&bpSelI!=null&&Pl===cur)bpRing(fg)}
+
+// new furniture models (front faces +z, like the rest of the game)
+function bfModel(t,c){if(!BP_NEW[t]){const o=furn(t);return o}
+  const g=new THREE.Group(),Bx=(w,h,d,m,x=0,y=0,z=0)=>B(g,m,x,y,z,w,h,d),Cy=(rt,h,m,x=0,y=0,z=0)=>{const o=mk(G.cyl,m,x,y+h/2,z,rt*2,h,rt*2);g.add(o);return o};
+  const wood='#f1ede4',top='#3b3f46',steel=mat('#b8c2cc',{m:.6,r:.3}),hnd=mat('#8892a0',{m:.6,r:.35});
+  switch(t){
+  case'kcab':Bx(2.4,.86,.6,wood,0,0,-.3);Bx(2.45,.05,.63,top,0,.86,-.3);for(let i=0;i<3;i++)Bx(.02,.7,.01,'#c9c3b6',-1.2+.6*(i+1),.08,.005);for(let i=0;i<4;i++)Bx(.16,.03,.03,hnd,-.9+.6*i,.72,.015);
+    Bx(.55,.02,.4,steel,.6,.91,-.28);Cy(.02,.28,steel,.6,.91,-.52);Bx(2.4,.7,.35,wood,0,1.45,-.43);for(let i=0;i<4;i++)Bx(.16,.03,.03,hnd,-.9+.6*i,1.5,-.24);break;
+  case'kpantry':Bx(.9,2.1,.6,wood,0,0,-.3);Bx(.02,2,.01,'#c9c3b6',0,.05,.005);Bx(.88,.02,.01,'#c9c3b6',0,1.35,.005);[-.08,.08].forEach(x=>{Bx(.03,.3,.03,hnd,x,.9,.02);Bx(.03,.2,.03,hnd,x,1.5,.02)});break;
+  case'kisland':Bx(1.8,.88,.9,'#5b6b7a');Bx(1.95,.05,1.05,'#f4f3ef',0,.88);[-.55,0,.55].forEach(x=>{Cy(.18,.06,'#d9a521',x,.7,.75);Cy(.03,.7,'#333333',x,0,.75)});break;
+  case'msofa3':case'msofa2':case'marm':{const fab=new THREE.MeshStandardMaterial({color:c||'#8a8f98',roughness:.95});g.userData.fab=fab;const W=t==='msofa3'?2.2:t==='msofa2'?1.6:.9,n=t==='msofa3'?3:t==='msofa2'?2:1,cw=(W-.24)/n;
+    Bx(W,.22,.92,fab,0,.1);for(let i=0;i<n;i++)Bx(cw-.03,.14,.74,fab,-W/2+.12+cw*(i+.5),.32,.06);Bx(W,.42,.18,fab,0,.32,-.37);Bx(.12,.24,.92,fab,-W/2+.06,.32);Bx(.12,.24,.92,fab,W/2-.06,.32);
+    for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])Bx(.05,.1,.05,'#222222',a*(W/2-.1),0,b*.38);break}
+  case'mcorner':{const fab=new THREE.MeshStandardMaterial({color:c||'#8a8f98',roughness:.95});g.userData.fab=fab;
+    Bx(2.6,.22,.92,fab,0,.1,0);Bx(.92,.22,1.5,fab,.84,.1,1.21);for(let i=0;i<3;i++)Bx(.72,.14,.74,fab,-1.15+.36+i*.74,.32,.06);Bx(.74,.14,1.4,fab,.84,.32,1.21);
+    Bx(2.6,.42,.18,fab,0,.32,-.37);Bx(.18,.42,2.42,fab,1.21,.32,.75);Bx(.12,.24,.92,fab,-1.24,.32,0);
+    for(const[a,b]of[[-1.2,-.38],[1.2,-.38],[-1.2,.38],[1.2,1.88],[.45,1.88]])Bx(.05,.1,.05,'#222222',a,0,b);break}}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
+const bfIcons={};
+function bfIcon(t){if(bfIcons[t])return bfIcons[t];if(!BP_NEW[t])return bfIcons[t]=iconFor(t);
+  const g=bfModel(t);iconScene.add(g);const box=new THREE.Box3().setFromObject(g),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()).length();
+  iconCam.position.set(c.x+sz*.75,c.y+sz*.6,c.z+sz*1.05);iconCam.lookAt(c);iconR.render(iconScene,iconCam);iconScene.remove(g);return bfIcons[t]=iconR.domElement.toDataURL()}
+
+// ---------- launch: walls rise, then the outside, then inside ----------
+function bpLaunch3D(Pl){bpMode='out';bpSelI=null;bpRise={Pl,t0:performance.now(),groups:[]};
+  if(view!=='build'||cur!==Pl)goBuild(Pl);else{renderPlot(Pl);toolsUI();actUI()}
+  hud();save();hint('Up go the walls!',2500)}
+function bpTick(){requestAnimationFrame(bpTick);
+  if(bpRise){const t=(performance.now()-bpRise.t0)/1000;let done=true;for(const q of bpRise.groups){const k=Math.max(0,Math.min(1,(t-q.delay)/.7));const c1=1.70158,c3=c1+1;const e=k<=0?.001:1+c3*(k-1)**3+c1*(k-1)**2;q.g.scale.y=Math.max(.001,e);if(k<1)done=false}
+    if(done&&t>1){const Pl=bpRise.Pl;bpRise=null;if(cur===Pl&&view==='build'){bpMode='out';renderPlot(Pl);toolsUI();actUI();SFX.play('coin');hint('Your '+(BP_TYPES[Pl.bp.type]||BP_TYPES.house).name.toLowerCase()+' is up! First the outside: pick wall and roof colours and the garden. Then tap Go inside',6000)}}}
+  if(bpAskBlock&&hero.g&&!houseAt(hero.x,hero.z))bpAskBlock=null;
+  const jy=$('joy');if(jy)jy.style.visibility=bpSel.classList.contains('show')?'hidden':'';
+  if(bpSel.classList.contains('show')){const tr=$('tray');const h=tr&&tr.style.display!=='none'?tr.getBoundingClientRect().height:0;bpSel.style.bottom=(h+10)+'px'}}
+requestAnimationFrame(bpTick);
+function bpEnter(Pl){if(!Pl.bp)return;bpMode=bpMode||'out';const[ox,oz]=plotOrigin(Pl.i,Pl.j),f=bpFront(Pl);
+  if(f){heroPlace(ox+HO*CS+f.x+f.nx*2.2,oz+HO*CS+f.y+f.ny*2.2);if(bpMode==='in')heroWalk(ox+HO*CS+f.x-f.nx*1.2,oz+HO*CS+f.y-f.ny*1.2,null,.9)}
+  if(!bpRise)hint(bpMode==='in'?'Pick furniture below. Drag it to move it. Tap the floor to walk':'Pick wall and roof colours and the garden, then tap Go inside',4500)}
+function bpFront(Pl){return withPlan(Pl.bp,()=>{const m=plan.open.find(o=>o.main);if(!m)return null;const o=plan.out,gx=o.x+o.w/2,gy=o.y+o.h/2;
+  for(const w of bpWalls()){if(!w.ext||!wallOpenings(w,[m]).length)continue;const L=Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y),nx=-(w.b.y-w.a.y)/L,ny=(w.b.x-w.a.x)/L,s=((gx-m.x)*nx+(gy-m.y)*ny)>=0?-1:1;return{x:m.x,y:m.y,nx:nx*s,ny:ny*s}}return null})}
+
+// ---------- the tray and buttons while on a drawn house ----------
+let bpCat='living',bpGTool=null;
+function bpToolsUI(){const tray=$('tray');tray.style.display='';tray.classList.remove('shut');const Pl=cur;
+  if(bpRise){$('tabs').innerHTML='';$('tools').innerHTML='';tray.style.display='none';return}
+  if(bpMode==='out'){
+    $('tabs').innerHTML=`<div style="display:grid;gap:2px;flex:1;min-width:0"><div class="bporow"><b>Walls</b>${BP_WALLC.map(([n,c])=>`<button class="sw${(Pl.bp.wall||'').toLowerCase()===c?' on':''}" data-wc="${c}" aria-label="${n} walls" style="background:${c}"></button>`).join('')}</div>
+      <div class="bporow"><b>Roof</b>${Object.entries(BP_ROOF).map(([k,r])=>`<button class="tab${(Pl.bp.rf||'none')===k?' on':''}" data-rf="${k}">${r.name}${r.game?' '+fmt(ROOF[r.game].cost):''}</button>`).join('')}${BP_ROOFC.map(([n,c])=>`<button class="sw${Pl.bp.rc===c?' on':''}" data-rc="${c}" aria-label="${n} roof" style="background:${c}"></button>`).join('')}</div></div><button class="btn bpgo" id="bpIn">Go inside &#10140;</button>`;
+    $('tools').innerHTML=BP_GARDEN.map(id=>{const it=ITEMS[id],lk=!unlocked(it);return `<div class="tool ${bpGTool===id?'on':''} ${lk?'lock':''}" data-g="${id}"><img src="${iconFor(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${it.name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):VC(it.cost)}</small></div>`}).join('');
+    $('bpIn').onclick=()=>bpSetMode('in');
+    $('tabs').querySelectorAll('[data-wc]').forEach(b=>b.onclick=()=>{Pl.bp.wall=b.dataset.wc;SFX.play('build');bpChanged();bpToolsUI()});
+    $('tabs').querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{Pl.bp.rc=b.dataset.rc;if(!Pl.bp.rf||Pl.bp.rf==='none')return hint('Pick Flat or Sloped first');SFX.play('build');bpChanged();bpToolsUI()});
+    $('tabs').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const k=b.dataset.rf,now=Pl.roof,nw=BP_ROOF[k].game;if((Pl.bp.rf||'none')===k)return;const c=(nw?ROOF[nw].cost:0)-(now?ROOF[now].cost:0);if(c>0&&!pay(c))return;S.money-=c;Pl.bp.rf=k;Pl.roof=nw;SFX.play('build');bpChanged();bpToolsUI();if(!nw)hint('No roof: buyers only buy a house with a roof')});
+    $('tools').querySelectorAll('[data-g]').forEach(t=>t.onclick=()=>{const id=t.dataset.g,it=ITEMS[id];if(!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);bpGTool=bpGTool===id?null:id;bpToolsUI();if(bpGTool)hint('Tap the lawn around the house to put the '+it.name.toLowerCase())});
+    return}
+  $('tabs').innerHTML=BP_CATS.map(([id,n])=>`<button class="tab ${bpCat===id?'on':''}" data-c="${id}">${n}</button>`).join('')+`<button class="tab" id="bpOutT">&#10140; Outside</button>`;
+  $('tabs').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{bpCat=b.dataset.c;bpToolsUI()});$('bpOutT').onclick=()=>bpSetMode('out');
+  const ids=BP_CATS.find(c=>c[0]===bpCat)[2];
+  $('tools').innerHTML=ids.map(id=>{const it=bfInfo(id),lk=it.unlock&&!unlocked(it);return `<div class="tool ${lk?'lock':''}" data-t="${id}"><img src="${bfIcon(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${it.name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):VC(it.cost)}</small></div>`}).join('');
+  $('tools').querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{const id=t.dataset.t,it=bfInfo(id);if(it.unlock&&!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);bpAdd(id)})}
+function bpActUI(){const el=$('act');
+  const zoom=`<div class="zr"><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zOut" aria-label="Zoom out">&minus;</button></div>`;
+  el.innerHTML=zoom+`<button class="btn" id="bMore" aria-label="Show or hide the menu">${actOpen?'&#10005;':'&#9776;'}</button>`+(actOpen?`<button class="btn" id="bBack">City</button><button class="btn go" id="bPlan">Edit plan</button><button class="btn" id="bSide">${bpMode==='in'?'Outside':'Inside'}</button><button class="btn" id="bNew">Start over</button><button class="btn sell" id="bSell">Sell</button>`:'');
+  bindZoom();$('bMore').onclick=()=>{actOpen=!actOpen;actUI()};if(!actOpen)return;
+  $('bBack').onclick=goCity;$('bPlan').onclick=()=>{bpSelect(null);bpOpen(cur)};$('bSide').onclick=()=>bpSetMode(bpMode==='in'?'out':'in');$('bSell').onclick=()=>{bpSelect(null);sellMenu()};
+  $('bNew').onclick=()=>{const Pl=cur,sp=spentOn(Pl);modal(`<h2>Start over?</h2><p>The drawn house, its furniture, garden and roof are removed and you get ${VC(sp)} back. Then you can pick how to build again.</p><div class="btns"><button class="btn" id="n">Cancel</button><button class="btn hot" id="y">Start over</button></div>`,()=>{$('n').onclick=closeModal;$('y').onclick=()=>{S.money+=sp;const f=newPlot(Pl.i,Pl.j);['lv','parking','g','roof','facade','fence','design'].forEach(k=>Pl[k]=f[k]);delete Pl.sign;delete Pl.signWall;delete Pl.bp;delete Pl.bf;bpSelect(null);closeModal();renderPlot(Pl);hud();save();toolsUI();actUI();hint('Money refunded. Pick how you want to build');bpChoose(Pl)}})}}
+function bpSetMode(m){bpMode=m;bpSelect(null);bpGTool=null;actOpen=false;renderPlot(cur);toolsUI();actUI();const[ox,oz]=plotOrigin(cur.i,cur.j),o=cur.bp.out,cx=ox+HO*CS+o.x+o.w/2,cz=oz+HO*CS+o.y+o.h/2,sz=Math.max(o.w,o.h),k=camera.aspect<1?.85/camera.aspect:1;
+  if(m==='in'){flyTo([cx,0,cz],[cx,(sz*.95+5)*k,cz+(sz*.75+5)*k]);const f=bpFront(cur);if(f)heroWalk(ox+HO*CS+f.x-f.nx*1.3,oz+HO*CS+f.y-f.ny*1.3,null,1);hint('Now inside! Pick furniture below. Drag it to move it',4500)}
+  else{flyTo([cx,1,cz],[cx+sz*.35*k,(sz*.45+6)*k,cz+(sz*.8+12)*k]);hint('Outside: walls, roof and garden',3000)}}
+function bpChanged(){renderPlot(cur);hud();actUI();save()}
+// furniture: add, select, drag, turn, colour, remove
+let bpSelI=null,bpDrag=null,bpPickT=0;
+function bpLocalTarget(){const[ox,oz]=plotOrigin(cur.i,cur.j),o=cur.bp.out;let x=controls.target.x-ox-HO*CS,z=controls.target.z-oz-HO*CS;x=Math.max(o.x+.8,Math.min(o.x+o.w-.8,x));z=Math.max(o.y+.8,Math.min(o.y+o.h-.8,z));return[Math.round(x*4)/4,Math.round(z*4)/4]}
+function bpAdd(t){const it=bfInfo(t);if(!pay(it.cost))return;S.money-=it.cost;const[x,z]=bpLocalTarget();const f={t,x,z,r:0};if(BP_NEW[t]&&BP_NEW[t].fab)f.c=BP_FAB[0][1];cur.bf=cur.bf||[];cur.bf.push(f);SFX.place('furn');bpSelI=cur.bf.length-1;bpChanged();bpSelect(bpSelI);
+  const[ox,oz]=plotOrigin(cur.i,cur.j);heroWalk(ox+HO*CS+x+.9,oz+HO*CS+z+.9,null,1);hint(it.name+' added. Drag it to the right place',3000)}
+let bpRingM=null;
+function bpRing(fg){const o=fg.children.find(c=>c.userData.bfi===bpSelI);if(!o)return;const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3()),r=Math.max(s.x,s.z)/2+.2;
+  if(!bpRingM)bpRingM=new THREE.Mesh(new THREE.RingGeometry(1,1.12,48),new THREE.MeshBasicMaterial({color:'#ffd23f'}));bpRingM.rotation.x=-Math.PI/2;bpRingM.scale.set(r,r,1);bpRingM.position.set(o.position.x,.2,o.position.z);fg.add(bpRingM)}
+function bpSelect(i){bpSelI=i;if(i==null||!cur||!cur.bf||!cur.bf[i]){bpSelI=null;bpSel.classList.remove('show');if(bpRingM&&bpRingM.parent)bpRingM.parent.remove(bpRingM);return}
+  const f=cur.bf[i],it=bfInfo(f.t),fab=BP_NEW[f.t]&&BP_NEW[f.t].fab;
+  bpSel.innerHTML=(fab?`<div class="swr">${BP_FAB.map(([n,c])=>`<button class="sw${f.c===c?' on':''}" data-fc="${c}" aria-label="${n}" style="background:${c}"></button>`).join('')}</div>`:'')+`<button class="btn" id="sTurn">Turn</button><button class="btn hot" id="sDel">Remove +${fmt(it.cost)}</button><button class="btn go" id="sOk">Done</button>`;
+  bpSel.classList.add('show');
+  $('sTurn').onclick=()=>{f.r=((f.r||0)+1)%4;bpChanged()};$('sOk').onclick=()=>{bpSelect(null);renderPlot(cur)};
+  $('sDel').onclick=()=>{S.money+=it.cost;cur.bf.splice(i,1);SFX.play('remove');bpSelect(null);bpChanged();hint(it.name+' removed. You got '+VC(it.cost)+' back')};
+  bpSel.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{f.c=b.dataset.fc;bpChanged();bpSelect(i)});
+  const pg=plotGroups[cur.j*PLOTS+cur.i];if(pg&&pg.userData.bfG)bpRing(pg.userData.bfG)}
+const bpRay=new THREE.Raycaster(),bpNdc=new THREE.Vector2(),bpHit=new THREE.Vector3(),bpPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.3);
+function bpSetRay(e){const r=canvas.getBoundingClientRect();bpNdc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);bpRay.setFromCamera(bpNdc,camera)}
+canvas.addEventListener('pointerdown',e=>{if(view!=='build'||!cur||!cur.bp||bpRise||bpDrag)return;const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg||!pg.userData.bfG)return;
+  bpSetRay(e);const h=bpRay.intersectObject(pg.userData.bfG,true).find(x=>x.object!==bpRingM);if(!h)return;let o=h.object;while(o.parent&&o.userData.bfi==null)o=o.parent;if(o.userData.bfi==null)return;
+  bpPickT=performance.now();const i=o.userData.bfi;if(bpSelI!==i)bpSelect(i);controls.enabled=false;
+  const p=bpRay.ray.intersectPlane(bpPlane,bpHit)?bpHit.clone():null;bpDrag={id:e.pointerId,o,i,dx:p?o.position.x-(p.x-plotOrigin(cur.i,cur.j)[0]-HO*CS):0,dz:p?o.position.z-(p.z-plotOrigin(cur.i,cur.j)[1]-HO*CS):0,moved:false}},{capture:true});
+addEventListener('pointermove',e=>{if(!bpDrag||e.pointerId!==bpDrag.id||!cur||!cur.bp)return;bpSetRay(e);if(!bpRay.ray.intersectPlane(bpPlane,bpHit))return;const[ox,oz]=plotOrigin(cur.i,cur.j),o=cur.bp.out;
+  let x=bpHit.x-ox-HO*CS+bpDrag.dx,z=bpHit.z-oz-HO*CS+bpDrag.dz;x=Math.round(Math.max(o.x+.3,Math.min(o.x+o.w-.3,x))*4)/4;z=Math.round(Math.max(o.y+.3,Math.min(o.y+o.h-.3,z))*4)/4;
+  const f=cur.bf[bpDrag.i];if(!f||(f.x===x&&f.z===z))return;f.x=x;f.z=z;bpDrag.o.position.set(x,.15,z);if(bpRingM)bpRingM.position.set(x,.2,z);bpDrag.moved=true});
+addEventListener('pointerup',e=>{if(!bpDrag||e.pointerId!==bpDrag.id)return;const m=bpDrag.moved;bpDrag=null;controls.enabled=true;bpPickT=performance.now();if(m){SFX.place('furn');save()}});
+addEventListener('pointercancel',()=>{if(bpDrag){bpDrag=null;controls.enabled=true}});
+// a tap on the plot while on a drawn house (the game's own tap handler sends it here)
+function bpTap(lx,lz){if(performance.now()-bpPickT<600)return;const Pl=cur,u=lx-HO*CS,v=lz-HO*CS,o=Pl.bp.out,inside=u>o.x-.3&&u<o.x+o.w+.3&&v>o.y-.3&&v<o.y+o.h+.3;
+  if(bpSelI!=null){bpSelect(null);renderPlot(Pl)}
+  if(bpGTool&&bpMode==='out'){if(inside)return hint('Garden things go on the lawn, outside the house');const gx=Math.floor(lx/CS),gz=Math.floor(lz/CS),gk=gz*P_+gx;if(gx<0||gz<0||gx>=P_||gz>=P_)return;
+    const cx=(gx+.5)*CS-HO*CS,cz=(gz+.5)*CS-HO*CS;if(cx>o.x-.4&&cx<o.x+o.w+.4&&cz>o.y-.4&&cz<o.y+o.h+.4)return hint('Too close to the house. Tap the lawn a bit further out');
+    if(Pl.g[gk])return hint('Something is already there');const it=ITEMS[bpGTool];if(bpGTool==='pool'&&Object.values(Pl.g).some(x=>x.t==='pool'))return hint('One pool per house is enough!');
+    if(!pay(it.cost))return;S.money-=it.cost;Pl.g[gk]={t:bpGTool};SFX.place('garden');buildAt(Pl,lx,lz,()=>{if(cur===Pl)renderPlot(Pl)});hud();actUI();save();return}
+  const[ox,oz]=plotOrigin(Pl.i,Pl.j);heroWalk(ox+lx,oz+lz);if(bpMode==='out'&&!bpGTool)hint('Pick a garden thing from the tray, or tap Go inside')}
+// walls of drawn houses block the builder, doors let you through
+function bpBlock(Pl,x,z,nx,nz){const[ox,oz]=plotOrigin(Pl.i,Pl.j),bx=ox+HO*CS,bz=oz+HO*CS,r=.22;let u=x-bx,v=z-bz,nu=nx-bx,nv=nz-bz;
+  withPlan(Pl.bp,()=>{for(const w of bpWalls()){const L=Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y),ux=(w.b.x-w.a.x)/L,uy=(w.b.y-w.a.y)/L;
+    const doors=wallOpenings(w,plan.open).filter(op=>op.type==='door');const t=(nu-w.a.x)*ux+(nv-w.a.y)*uy;if(t<-r||t>L+r)continue;
+    if(doors.some(op=>Math.abs(t-op.t)<OW(op)/2-.15))continue;
+    const d0=(u-w.a.x)*-uy+(v-w.a.y)*ux,d1=(nu-w.a.x)*-uy+(nv-w.a.y)*ux,sd=d0>=0?1:-1;if(d1*sd<r){const push=sd*r-d1;nu+=-uy*push;nv+=ux*push}}});
+  return[bx+nu,bz+nv]}
+// value: rooms of a drawn house, found from its walls and the furniture in each room
+const BP_ROOMOF={kcab:'kitchen',kpantry:'kitchen',kisland:'kitchen',mcorner:'living',msofa3:'living',msofa2:'living',marm:'living'};
+function bpRooms(Pl){return withPlan(Pl.bp,()=>{const g=regions(),has=g.regs.map(()=>new Set());(Pl.bf||[]).forEach(f=>{const ri=regionAt({x:f.x,y:f.z});if(ri>=0)has[ri].add(f.t)});
+  return g.regs.filter(r=>r.area>=2).map((r,i)=>{const hs=has[g.regs.indexOf(r)];let type=null;for(const[id,rt]of Object.entries(ROOMTYPES))if(rt.has.some(h=>hs.has(h))||[...hs].some(t=>BP_ROOMOF[t]===id)){type=id;break}return{size:Math.round(r.area/(CS*CS)),type}})})}
+function bpSpent(Pl){return(Pl.bp.paid||0)+(Pl.bf||[]).reduce((s,f)=>s+(bfInfo(f.t)?.cost||0),0)}
+const bpHasBed=Pl=>(Pl.bf||[]).some(f=>['bed','kidbed','single','king'].includes(f.t));
+window.__bp={get plan(){return plan},get mode(){return bpMode},get sel(){return bpSelI},get rising(){return !!bpRise},open:()=>bpOpen(cur),add:t=>bpAdd(t),mode2:m=>bpSetMode(m),rooms:()=>cur&&cur.bp?bpRooms(cur):null,analyse:()=>cur?analyse(cur):null,toScr:(u,v)=>({x:bcv.getBoundingClientRect().left+X(u),y:bcv.getBoundingClientRect().top+Y(v)})};
 
 loop();
 }
