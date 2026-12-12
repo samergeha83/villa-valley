@@ -410,6 +410,7 @@ function addWalkers(g,P){for(let q=0;q<2;q++){const p=new THREE.Group();p.add(mk
 
 // ================= v3 additions to the catalogue =================
 ITEMS.stairs={name:'Stairs',cost:150,cat:'build',kind:'furn'};
+ITEMS.zstairs={name:'Zig-zag stairs',cost:300,cat:'build',kind:'furn'};
 const FLOOR_COST=2500, PARKING_COST=2000, MAX_FLOORS=4, LEVEL_H=WALL_H+.3, PARK_H=2.8;
 const FENCES={none:{name:'No fence',cost:0},wood:{name:'Wooden fence and gate',cost:300,col:'#a8743f'},picket:{name:'White picket fence',cost:500,col:'#ffffff'},iron:{name:'Black iron fence and gate',cost:900,col:'#2b2f36'},stonewall:{name:'Stone wall with big gate',cost:1500,col:'#b9b2a2',unlock:1}};
 const STAIR_CELL=7; // top-right corner square of every floor when there is more than one
@@ -567,8 +568,8 @@ function renderPlot(Pl){doorLeaves=doorLeaves.filter(d=>d.Pl!==Pl);
 }
 function renderLevel(house,Pl,Lv,L,cut){
   const wh=cut?1.05:WALL_H;
-  B(house,MT.slab,H*CS/2,0,H*CS/2,H*CS+.2,.12,H*CS+.2,false);
-  for(let k=0;k<H*H;k++){const fl=Lv.fl[k];if(!fl)continue;const x=(k%H+.5)*CS,z=((k/H|0)+.5)*CS;B(house,MT[fl],x,.12,z,CS,.03,CS,false)}
+  const holes=stairHoles(Pl,L);slabCut(house,MT.slab,[-.1,-.1,H*CS+.1,H*CS+.1],0,.12,holes);
+  for(let k=0;k<H*H;k++){const fl=Lv.fl[k];if(!fl)continue;const x=(k%H+.5)*CS,z=((k/H|0)+.5)*CS;slabCut(house,MT[fl],[x-CS/2,z-CS/2,x+CS/2,z+CS/2],.12,.03,holes)}
   if(cut){const lm=new THREE.LineBasicMaterial({color:'#1d3557',transparent:true,opacity:.25});const pts=[];for(let k=0;k<=H;k++){pts.push(k*CS,.17,0,k*CS,.17,H*CS,0,.17,k*CS,H*CS,.17,k*CS)}const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const l=new THREE.LineSegments(lg,lm);l.userData.own=true;house.add(l)}
   const outer=MT[Pl.facade]||MT.plaster;
   EDGES.forEach(key=>{const t=edgeType(Lv,key);if(!t)return;const [d,a,b]=key.split(':'),A=+a,Bb=+b,shell=isShellEdge(d,A,Bb);
@@ -585,7 +586,7 @@ function renderLevel(house,Pl,Lv,L,cut){
     else if(t==='window'){const sill=.9,top=2.15;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);B(seg,MT.glass,0,sill,0,CS-.1,top-sill,.04,false);B(seg,MT.frame,0,sill,0,CS,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,CS,.06,WT+.06);B(seg,MT.frame,0,sill,0,.05,top-sill,WT+.02)}else B(seg,MT.frame,0,sill,0,CS,.06,WT+.06)}
     if(cut){seg.userData.pick={type:'edge',key};if(t!=='wall')B(seg,MT.pk,0,0,0,CS-.1,1.1,.6,false);if(tool==='door'||tool==='window'||tool==='swindow')B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
   if(cut&&tool==='wall'){for(let x=0;x<=H;x++)for(let z=0;z<=H;z++){const st=wallStart&&wallStart[0]===x&&wallStart[1]===z;B(house,st?MT.hlS:MT.hlD,x*CS,.12,z*CS,st?.45:.28,st?.5:.12,st?.45:.28,false)}}
-  Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5+(v.dx||0))*CS,z=((k/H|0)+.5+(v.dz||0))*CS;const o=furn(v.t,v.c);o.userData.fk=k;o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const sw=v.w||v.s||1,sl=v.l||v.s||1;o.scale.set(sw,Math.min(1.3,1+(Math.max(sw,sl)-1)*.3),sl);if(moving&&moving.k===+k&&cut)o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45}});if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
+  Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5+(v.dx||0))*CS,z=((k/H|0)+.5+(v.dz||0))*CS;const o=v.t==='zstairs'?zStairs(!cut&&L<Pl.lv.length-1):furn(v.t,v.c);o.userData.fk=k;o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const zs=v.t==='zstairs',sw=zs?1:v.w||v.s||1,sl=zs?1:v.l||v.s||1;o.scale.set(sw,Math.min(1.3,1+(Math.max(sw,sl)-1)*.3),sl);if(moving&&moving.k===+k&&cut)o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45}});if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
 }
 function renderParking(g,Pl,editing){
   const p=new THREE.Group();p.position.set(HO*CS,.18,HO*CS);g.add(p);const S8=H*CS;
@@ -701,6 +702,7 @@ function furn(t,c){if(c||(window.__BPN&&window.__BPN[t]))return furnC(t,c);const
   case 'tv':B(g,'#5a3a1c',0,0,-.4,1.3,.45,.4);B(g,'#111',0,.5,-.42,1.15,.68,.05);B(g,'#1d3557',0,.53,-.395,1.08,.62,.01,false);break;
   case 'coffee':B(g,'#9a6a3c',0,.38,0,.9,.05,.55);[[-.4,-.22],[.4,-.22],[-.4,.22],[.4,.22]].forEach(([x,z])=>B(g,'#5a3a1c',x,0,z,.05,.38,.05));B(g,'#ff6b35',.2,.43,0,.15,.1,.15);break;
   case 'plant':g.add(mk(G.cyl,'#c45a3a',0,.2,0,.4,.4,.4));g.add(mk(G.ico,'#3f9b3a',0,.75,0,.7,.8,.7));break;
+  case 'zstairs':g.add(zStairs(false));break;
   case 'stairs':for(let q=0;q<7;q++)B(g,'#c8945a',0,q*.32,-.6+q*.19,1.2,.32,.22);B(g,'#5a3a1c',.62,0,0,.05,2.4,1.4);break;
   case 'piano':B(g,'#111',0,0,-.35,1.3,1.15,.55);B(g,'#fafafa',0,.72,.02,1.2,.04,.22);B(g,'#111',0,.25,-.05,1.2,.04,.05);break;
   }
@@ -783,8 +785,8 @@ function actUI(){
   el.innerHTML=zoom+(n>1?`<div class="flr"><button class="btn" id="fUp" ${cl>=n-1?'disabled':''} aria-label="Floor up">&#9650;</button><span>Floor ${cl+1}/${n}</span><button class="btn" id="fDn" ${cl<=0?'disabled':''} aria-label="Floor down">&#9660;</button></div>`:'')+
    `<button class="btn" id="bMore" aria-label="Show or hide the menu">${actOpen?'&#10005;':'&#9776;'}</button>`+(actOpen?`<button class="btn" id="bBack">City</button><button class="btn" id="bUndo" ${undo.length?'':'disabled'}>Undo</button><button class="btn" id="bExt">Outside</button><button class="btn go" id="bDes">Designs</button><button class="btn" id="bClr">Clear</button><button class="btn sell" id="bSell">Sell</button>`:'');
   bindZoom();$('bMore').onclick=()=>{actOpen=!actOpen;actUI()};
-  if(!actOpen){if(n>1){$('fUp').onclick=()=>{cl=Math.min(n-1,cl+1);renderPlot(cur);actUI();hint('Building floor '+(cl+1))};$('fDn').onclick=()=>{cl=Math.max(0,cl-1);renderPlot(cur);actUI();hint('Building floor '+(cl+1))}}return}
-  if(n>1){$('fUp').onclick=()=>{cl=Math.min(n-1,cl+1);renderPlot(cur);actUI();hint('Building floor '+(cl+1))};$('fDn').onclick=()=>{cl=Math.max(0,cl-1);renderPlot(cur);actUI();hint('Building floor '+(cl+1))}}
+  if(!actOpen){if(n>1){$('fUp').onclick=()=>floorGo(1);$('fDn').onclick=()=>floorGo(-1)}return}
+  if(n>1){$('fUp').onclick=()=>floorGo(1);$('fDn').onclick=()=>floorGo(-1)}
   $('bBack').onclick=goCity;
   $('bUndo').onclick=()=>{const u=undo.pop();if(!u)return;Object.assign(cur,JSON.parse(u.p));S.money=u.money;cl=Math.min(cl,cur.lv.length-1);changed()};
   $('bExt').onclick=exteriorMenu;$('bDes').onclick=designsMenu;$('bSell').onclick=sellMenu;
@@ -802,17 +804,17 @@ function nearEdge(hx,hz){const vx=Math.round(hx),hzR=Math.round(hz);const dv=Mat
   const x=Math.min(H-1,Math.max(0,Math.floor(hx)));return{key:'h:'+x+':'+Math.min(H,Math.max(0,hzR)),d:dh}}
 function itemPopup(target){
   const Lv=LV();let name,refund,canTurn=false;
-  if(target.type==='furn'){const o=Lv.f[target.k];if(o.t==='stairs'&&cl<cur.lv.length-1&&stairsOn(Lv)<2)return hint('These stairs go up to the next floor. Build other stairs first, or remove the top floor');name=ITEMS[o.t].name;refund=o.free?0:ITEMS[o.t].cost;canTurn=true}
+  if(target.type==='furn'){const o=Lv.f[target.k];if(isStair(o.t)&&cl<cur.lv.length-1&&stairsOn(Lv)<2)return hint('These stairs go up to the next floor. Build other stairs first, or remove the top floor');name=ITEMS[o.t].name;refund=o.free?0:ITEMS[o.t].cost;canTurn=true}
   else if(target.type==='edge'){const v=Lv.e[target.key];name=ITEMS[v].name;refund=v==='wall'?((Lv.wr||0)>0?WALL_RUN:0):(cl===0&&target.key==='h:3:8')?0:ITEMS[v].cost;if(cl===0&&isFD(Lv,0,target.key))return frontDoorMenu()}
   else {const o=cur.g[target.k];name=ITEMS[o.t].name;refund=ITEMS[o.t].cost}
   const shell=target.type==='edge'&&isShellEdge(...(([d,a,b])=>[d,+a,+b])(target.key.split(':')));
   const fo=canTurn?Lv.f[target.k]:null,pw=fo?Math.round((fo.w||fo.s||1)*100):100,pl=fo?Math.round((fo.l||fo.s||1)*100):100;
-  const sizeRow=canTurn?`<div class="sz"><label>Width <b id="pWv">${pw}%</b><input type="range" id="pW" min="50" max="250" step="5" value="${pw}"></label><label>Length <b id="pLv">${pl}%</b><input type="range" id="pL" min="50" max="250" step="5" value="${pl}"></label></div>`:'';
+  const sizeRow=canTurn&&fo.t!=='zstairs'?`<div class="sz"><label>Width <b id="pWv">${pw}%</b><input type="range" id="pW" min="50" max="250" step="5" value="${pw}"></label><label>Length <b id="pLv">${pl}%</b><input type="range" id="pL" min="50" max="250" step="5" value="${pl}"></label></div>`:'';
   modal(`<h2>${esc(name)}</h2>${sizeRow}${fo&&canColour(fo.t)?'<p style="margin:6px 0 0"><b>Colour</b></p>'+colRow(fo.c,'data-oc'):''}<p>What do you want to do?</p><div class="btns">${fo&&SEATS[fo.t]?'<button class="btn sell" id="pSit">Sit here</button>':''}${canTurn?'<button class="btn" id="pT">Turn it</button><button class="btn go" id="pM">Move it</button>':''}<button class="btn hot" id="pR">Remove${refund?' (+'+VC(refund)+')':''}</button><button class="btn" id="pC">Cancel</button></div>${shell?'<p><small>Removing it puts the outside wall back.</small></p>':''}`,()=>{
     $('pC').onclick=closeModal;
     if(canTurn){$('pT').onclick=()=>{snap();Lv.f[target.k].r=(Lv.f[target.k].r+1)%4;closeModal();changed()};
       $('pM').onclick=()=>{moving={k:+target.k};closeModal();renderPlot(cur);hint('Tap the spot where you want the '+name.toLowerCase()+'. Tap it again to keep it where it is',0)};
-      let snapped=false,rt=0;const live=(id,key)=>{const inp=$(id);inp.oninput=()=>{const o=Lv.f[target.k];if(!o)return;if(!snapped){snap();snapped=true}if(o.s){o.w=o.w||o.s;o.l=o.l||o.s;delete o.s}o[key]=inp.value/100;if(o[key]===1)delete o[key];$(id+'v').textContent=inp.value+'%';cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>renderPlot(cur))};inp.onchange=()=>{actUI();save()}};
+      let snapped=false,rt=0;const live=(id,key)=>{const inp=$(id);if(!inp)return;inp.oninput=()=>{const o=Lv.f[target.k];if(!o)return;if(!snapped){snap();snapped=true}if(o.s){o.w=o.w||o.s;o.l=o.l||o.s;delete o.s}o[key]=inp.value/100;if(o[key]===1)delete o[key];$(id+'v').textContent=inp.value+'%';cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>renderPlot(cur))};inp.onchange=()=>{actUI();save()}};
       live('pW','w');live('pL','l');
       $('mc').querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{const o=Lv.f[target.k];if(!o)return;snap();if(b.dataset.oc)o.c=b.dataset.oc;else delete o.c;SFX.play('build');$('mc').querySelectorAll('[data-oc]').forEach(x=>x.classList.toggle('on',x===b));renderPlot(cur);save()})}
     if($('pSit'))$('pSit').onclick=()=>{closeModal();sitOn(target.k)};$('pR').onclick=()=>{snap();SFX.play('remove');if(target.type==='edge'&&Lv.e[target.key]==='wall'){const r=removeWall(Lv,target.key);closeModal();changed();return hint('Wall removed'+(r?'. You got '+VC(r)+' back':''))}S.money+=refund;if(target.type==='furn')delete Lv.f[target.k];else if(target.type==='edge')delete Lv.e[target.key];else delete cur.g[target.k];closeModal();changed();hint(name+' removed'+(refund?'. You got '+VC(refund)+' back':''))};
@@ -865,7 +867,7 @@ function placeAt(lx,lz){if(cur&&cur.bp)return bpTap(lx,lz);buildSpot=[lx,lz];
   // tapping something that is already there opens the turn/remove choice
   if(!t||(kind==='furn'||kind==='kit')&&Lv.f[ck]||(kind==='erase')){
     if(edgeHit&&(!t||kind==='erase')){if(kind==='erase'){if(cl===0&&isFD(Lv,0,ne.key))return frontDoorMenu();snap();SFX.place(kind);if(Lv.e[ne.key]==='wall'){const r=removeWall(Lv,ne.key);changed();return hint('Wall removed'+(r?'. You got '+VC(r)+' back':''))}S.money+=ITEMS[Lv.e[ne.key]].cost;delete Lv.e[ne.key];return changed()}return itemPopup({type:'edge',key:ne.key})}
-    if(Lv.f[ck]){if(kind==='erase'){if(Lv.f[ck].t==='stairs'&&cl<Pl.lv.length-1&&stairsOn(Lv)<2)return hint('These stairs go up to the next floor. Build other stairs first, or remove the top floor');snap();SFX.place(kind);S.money+=Lv.f[ck].free?0:ITEMS[Lv.f[ck].t].cost;delete Lv.f[ck];return changed()}return itemPopup({type:'furn',k:ck})}
+    if(Lv.f[ck]){if(kind==='erase'){if(isStair(Lv.f[ck].t)&&cl<Pl.lv.length-1&&stairsOn(Lv)<2)return hint('These stairs go up to the next floor. Build other stairs first, or remove the top floor');snap();SFX.place(kind);S.money+=Lv.f[ck].free?0:ITEMS[Lv.f[ck].t].cost;delete Lv.f[ck];return changed()}return itemPopup({type:'furn',k:ck})}
     if(kind==='erase'&&Lv.fl[ck]){snap();SFX.place(kind);S.money+=ITEMS[Lv.fl[ck]].cost;delete Lv.fl[ck];return changed()}
     if(!t)return hint('Pick something from the tray below first');return}
   if(kind==='garden')return hint('Garden things go on the lawn, outside the house');
@@ -877,20 +879,20 @@ function placeAt(lx,lz){if(cur&&cur.bp)return bpTap(lx,lz);buildSpot=[lx,lz];
     if(cl===0&&isFD(Lv,0,key))return frontDoorMenu();
     const refund=Lv.e[key]?ITEMS[Lv.e[key]].cost:0;if(!pay(it.cost-refund))return;snap();SFX.place(kind);S.money+=refund-it.cost;Lv.e[key]=t;return changed()}
   if(kind==='floor'){const old=Lv.fl[ck];if(old===t)return;const refund=old?ITEMS[old].cost:0;if(!pay(it.cost-refund))return;snap();SFX.place(kind);S.money+=refund-it.cost;Lv.fl[ck]=t;return changed()}
-  if(t==='stairs'&&cl===Pl.lv.length-1){const n=Pl.lv.length;if(n>=MAX_FLOORS)return hint('The house has '+MAX_FLOORS+' floors already, the most you can build');const c=it.cost+FLOOR_COST;
+  if(isStair(t)&&cl===Pl.lv.length-1){const n=Pl.lv.length;if(n>=MAX_FLOORS)return hint('The house has '+MAX_FLOORS+' floors already, the most you can build');const c=it.cost+FLOOR_COST;
     return modal(`<h2>Stairs to floor ${n+1}</h2><p>These stairs go up, so a new floor ${n+1} is built on top of the house.</p><p>Stairs ${VC(it.cost)} + new floor ${VC(FLOOR_COST)} = <b>${VC(c)}</b></p><div class="btns"><button class="btn" id="stN">Cancel</button><button class="btn go" id="stY">Build them</button></div>`,()=>{
-      $('stN').onclick=closeModal;$('stY').onclick=()=>{if(!pay(c))return;snap();SFX.place(kind);S.money-=c;Lv.f[ck]={t:'stairs',r:0};Pl.lv.push(emptyLevel(false));closeModal();changed();hint('Stairs built and floor '+(n+1)+' added! Use the arrows to go up')}})}
+      $('stN').onclick=closeModal;$('stY').onclick=()=>{if(!pay(c))return;snap();SFX.place(kind);S.money-=c;const so={t,r:0};if(odx)so.dx=odx;if(odz)so.dz=odz;Lv.f[ck]=so;Pl.lv.push(emptyLevel(false));closeModal();changed();hint('Stairs built and floor '+(n+1)+' added! '+(t==='zstairs'?'Tap the up arrow and your builder walks up them':'Use the arrows to go up'))}})}
   if(kind==='furn'){if(!pay(it.cost))return;snap();SFX.place(kind);S.money-=it.cost;const o={t,r:0};if(odx)o.dx=odx;if(odz)o.dz=odz;Lv.f[ck]=o;return changed()}
   if(kind==='kit'){const items=KITS[t].items,spots=arrangeRoom(Lv,cx,cz,items.length);
     if(spots.length<items.length)return hint('Not enough free space along the walls of this room. Make the room bigger or clear it');const cost=items.reduce((s,x)=>s+ITEMS[x].cost,0);if(!pay(cost))return;snap();SFX.place(kind);S.money-=cost;items.forEach((x,q)=>Lv.f[spots[q].k]={t:x,r:spots[q].r});changed();return hint(KITS[t].name+' arranged along the walls of the room')}
 }
-const stairsOn=Lv=>Object.values(Lv.f).filter(o=>o.t==='stairs').length;
-function fixStairs(Pl,quiet){const n=Pl.lv.length;Pl.lv.forEach((Lv,L)=>{if(L<n-1&&!stairsOn(Lv)){const o=Lv.f[STAIR_CELL];if(o&&!quiet){S.money+=o.free?0:ITEMS[o.t].cost;hint('The '+ITEMS[o.t].name+' in the corner was moved out for the stairs. Money refunded')}Lv.f[STAIR_CELL]={t:'stairs',r:0,free:1}}})}
+const stairsOn=Lv=>Object.values(Lv.f).filter(o=>isStair(o.t)).length;
+function fixStairs(Pl,quiet){const n=Pl.lv.length;Pl.lv.forEach((Lv,L)=>{if(L<n-1&&!stairsOn(Lv)){let moved=0;[STAIR_CELL-1,STAIR_CELL,STAIR_CELL-1+H,STAIR_CELL+H].forEach(k=>{const o=Lv.f[k];if(!o)return;if(!quiet){S.money+=o.free?0:ITEMS[o.t].cost;moved++}delete Lv.f[k]});if(moved)hint('Things in the corner were moved out for the stairs. Money refunded');Lv.f[STAIR_CELL]={t:'zstairs',r:0,dx:-.5,dz:.5,free:1}}})}
 
 function exteriorMenu(){
   const Pl=cur,n=Pl.lv.length;
   const opt=(group,k,o,on,extra='')=>{const lk=o.unlock&&S.sold<o.unlock;return `<button class="btn ${on?'go':''}" data-${group}="${k}" ${lk||extra?'disabled':''}>${o.name}<br>${o.cost?VC(o.cost):'Free'}${lk?'<br><small>after '+o.unlock+' sale</small>':''}</button>`};
-  const topEmpty=n>1&&!Object.values(Pl.lv[n-1].f).some(v=>v.t!=='stairs')&&!Object.keys(Pl.lv[n-1].e).length&&!Object.keys(Pl.lv[n-1].fl).length;
+  const topEmpty=n>1&&!Object.values(Pl.lv[n-1].f).some(v=>!isStair(v.t))&&!Object.keys(Pl.lv[n-1].e).length&&!Object.keys(Pl.lv[n-1].fl).length;
   modal(`<h2>Outside of the house</h2>
   <h3>Floors</h3><p>${n} floor${n>1?'s':''}${Pl.parking?' with parking underneath':''}. Up to ${MAX_FLOORS} floors.</p>
   <div class="btns"><button class="btn" id="xAdd" ${n>=MAX_FLOORS?'disabled':''}>Add a floor<br>${VC(FLOOR_COST)}</button><button class="btn" id="xRem" ${n>1?'':'disabled'}>Remove top floor${topEmpty?'':'<br><small>empty it first</small>'}</button><button class="btn ${Pl.parking?'go':''}" id="xPark">${Pl.parking?'Remove parking':'Parking underneath<br>'+VC(PARKING_COST)}</button></div>
@@ -1130,13 +1132,13 @@ function animBuilder(g,dt,walking,hammering){const u=g.userData;if(u.sit){u.legL
 // ---- me
 const hero={g:null,av:-1,x:0,z:0,y:.2,tx:null,tz:null,speed:8,onArrive:null,hammer:0,joy:null,lastSent:0,sentX:null,sentZ:null};
 function heroLook(){if(!ME)return;if(hero.av!==(ME.avatar??0)){const old=hero.g;hero.g=makeBuilder(ME.avatar??0);hero.g.userData.ring.visible=true;if(old){hero.g.position.copy(old.position);hero.g.rotation.y=old.rotation.y;world.remove(old)}world.add(hero.g);hero.av=ME.avatar??0}}
-function heroPlace(x,z,y){heroLook();hero.placed=true;hero.x=x;hero.z=z;if(y!=null)hero.y=y;hero.tx=null;hero.onArrive=null;hero.g.position.set(x,hero.y,z)}
+function heroPlace(x,z,y){heroLook();hero.placed=true;hero.x=x;hero.z=z;if(y!=null)hero.y=y;hero.tx=null;hero.onArrive=null;hero.path=null;hero.g.position.set(x,hero.y,z)}
 function heroWalk(x,z,cb,maxT=1.1){heroLook();standUp();hero.tx=x;hero.tz=z;hero.onArrive=cb||null;const d=Math.hypot(x-hero.x,z-hero.z);hero.speed=Math.max(view==='build'?5.5:12,d/maxT)}
 function buildY(){return view==='build'&&cur?.18+levelBase(cur,cl)+.12:.2}
 function puff(x,y,z){for(let q=0;q<7;q++){const m=mk(G.ball,new THREE.MeshBasicMaterial({color:q%2?'#ffffff':'#ffe08a',transparent:true,opacity:.95}),x,y+.4,z,.35,.35,.35,false);world.add(m);fx.push({m,vx:Math.cos(q)*1.6,vz:Math.sin(q)*1.6,vy:1.4+q*.12,t:0})}}
 const fx=[];
 function stepFX(dt){for(let q=fx.length-1;q>=0;q--){const f=fx[q];f.t+=dt;f.m.position.x+=f.vx*dt;f.m.position.z+=f.vz*dt;f.m.position.y+=f.vy*dt;f.vy-=3*dt;f.m.scale.multiplyScalar(1+dt*1.5);f.m.material.opacity=Math.max(0,.95-f.t*1.8);if(f.t>.55){world.remove(f.m);f.m.material.dispose();fx.splice(q,1)}}}
-function stepHero(dt){if(!hero.g||!S)return;let walking=false;
+function stepHero(dt){if(!hero.g||!S)return;if(hero.path)return stepClimb(dt);let walking=false;
   if(hero.joy&&(hero.joy.x||hero.joy.y)){standUp();hero.tx=null;hero.onArrive=null;const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
     const sp=view==='build'?4.4:13,dx=(r.x*hero.joy.x-f.x*hero.joy.y)*sp*dt,dz=(r.z*hero.joy.x-f.z*hero.joy.y)*sp*dt;let nx=hero.x+dx,nz=hero.z+dz;[nx,nz]=wallBlock(hero.x,hero.z,nx,nz);
     if(view==='build'&&cur){const[ox,oz]=plotOrigin(cur.i,cur.j);if(!moving&&!buildQueued&&performance.now()>doorT&&(nx<ox-.2||nx>ox+PW+.2||nz<oz-.2||nz>oz+PW+.2)){walkOut(nx,nz);return}nx=Math.min(ox+PW+.3,Math.max(ox-.3,nx));nz=Math.min(oz+PW+.3,Math.max(oz-.3,nz))}else{nx=Math.min(HALF+20,Math.max(-HALF-20,nx));nz=Math.min(HALF+20,Math.max(-HALF-20,nz))}
@@ -2252,6 +2254,60 @@ const BP_M2={
 // test hook: a picture of any item in any colour
 window.__items={icon:(t,c)=>{const g=bfModel(t,c);iconScene.add(g);const box=new THREE.Box3().setFromObject(g),ct=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()).length();
   iconCam.position.set(ct.x+sz*.75,ct.y+sz*.6,ct.z+sz*1.05);iconCam.lookAt(ct);iconR.render(iconScene,iconCam);iconScene.remove(g);return iconR.domElement.toDataURL()},list:()=>Object.keys(BP_NEW).concat(Object.keys(TINT))};
+
+// ================= v37 zig-zag stairs (two flights with a landing, handrail, opening in the floor above) =================
+// Stair-local coordinates: footprint ZS.w (x) by ZS.d (z), centred on the item. Flight A goes up on the left (x<0) from the
+// front (z=+d/2) to the landing at the back, flight B comes back up on the right and arrives at the front on the next floor.
+const ZS={w:2.4,d:3.0,n:8,rise:LEVEL_H,zl:-.3};ZS.r=ZS.rise/(ZS.n*2);ZS.t=(ZS.d/2-ZS.zl)/(ZS.n-1);
+const isStair=t=>t==='stairs'||t==='zstairs';
+const _zv=new THREE.Vector3(),_zz=new THREE.Vector3(0,0,1);
+function zBar(g,m,a,b,th){const d=_zv.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]),len=d.length();const o=new THREE.Mesh(G.box,typeof m==='string'?mat(m):m);
+  o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(_zz,d.normalize());o.scale.set(th,th,len);o.castShadow=true;g.add(o);return o}
+function zStairs(guard){const g=new THREE.Group(),W=ZS.w,D=ZS.d,R=ZS.r,T=ZS.t,N=ZS.n,HR=.9;
+  const wood=mat('#e6cfac'),dark=mat('#2a2c30'),rail=mat('#d2ab80');
+  const fw=W/2-.07,xa=-W/2+fw/2,xb=W/2-fw/2;
+  // one step: light wood tread on a dark folded steel plate (gives the zig-zag look underneath)
+  const step=(x,top,z)=>{B(g,wood,x,top-.045,z,fw,.045,T+.02);B(g,dark,x,top-.045-R-.05,z,fw,R+.05,T)};
+  for(let i=0;i<N-1;i++){step(xa,(i+1)*R,D/2-(i+.5)*T);step(xb,ZS.rise/2+(i+1)*R,ZS.zl+(i+.5)*T)}
+  // landing at the back, full width, with two slim posts
+  const ld=D/2+ZS.zl,lz=-D/2+ld/2,ly=ZS.rise/2;B(g,wood,0,ly-.045,lz,W,.045,ld);B(g,dark,0,ly-.045-.16,lz,W,.16,ld);
+  [-W/2+.06,W/2-.06].forEach(x=>B(g,dark,x,0,-D/2+.1,.07,ly-.2,.07));
+  // handrail on the inside of both flights, joined round the landing (like the photo), and on the outside edges
+  const ix=.05,ox=W/2-.04,top=(x,y,z)=>[x,y+HR,z];
+  zBar(g,rail,top(-ix,R,D/2-.1),top(-ix,ZS.rise/2,ZS.zl),.05);zBar(g,rail,top(-ix,ZS.rise/2,ZS.zl),top(ix,ZS.rise/2,ZS.zl),.05);zBar(g,rail,top(ix,ZS.rise/2,ZS.zl),top(ix,ZS.rise,D/2-.1),.05);
+  zBar(g,rail,top(-ox,R,D/2-.1),top(-ox,ZS.rise/2,ZS.zl),.04);zBar(g,rail,top(ox,ZS.rise/2,ZS.zl),top(ox,ZS.rise,D/2-.1),.04);
+  zBar(g,rail,top(-ox,ZS.rise/2,ZS.zl),top(-ox,ZS.rise/2,-D/2+.04),.04);zBar(g,rail,top(-ox,ZS.rise/2,-D/2+.04),top(ox,ZS.rise/2,-D/2+.04),.04);zBar(g,rail,top(ox,ZS.rise/2,-D/2+.04),top(ox,ZS.rise/2,ZS.zl),.04);
+  for(let i=0;i<N-1;i+=2){const za=D/2-(i+.5)*T,zb=ZS.zl+(i+.5)*T;[[-ix,za],[-ox,za],[ix,zb],[ox,zb]].forEach(([x,z])=>B(g,dark,x,(x<0?0:ZS.rise/2)+(i+1)*R,z,.025,HR,.025,false))}
+  [-ox,ox].forEach(x=>[ -D/2+.04,ZS.zl].forEach(z=>B(g,dark,x,ly,z,.03,HR,.03,false)));
+  // glass guard round the opening on the floor above (not shown while you build the stairs' own floor)
+  if(guard){const y=ZS.rise+.12,gh=.95,gl=MT.glass;const pane=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),p=new THREE.Group();p.position.set((x0+x1)/2,y,(z0+z1)/2);p.rotation.y=-Math.atan2(z1-z0,x1-x0);g.add(p);B(p,gl,0,0,0,L,gh,.03,false);B(p,rail,0,gh,0,L+.04,.05,.07)};
+    const e=.03;pane(-W/2+e,D/2,-W/2+e,-D/2+e);pane(-W/2+e,-D/2+e,W/2-e,-D/2+e);pane(W/2-e,-D/2+e,W/2-e,D/2);pane(-W/2+e,D/2-e,-.02,D/2-e)}
+  return g}
+// openings in floor L for zig-zag stairs on floor L-1, in house-local metres [x0,z0,x1,z1]
+function stairHoles(Pl,L){if(L<1||!Pl.lv[L-1])return [];const out=[];
+  Object.entries(Pl.lv[L-1].f).forEach(([k,v])=>{if(v.t!=='zstairs')return;const cx=(k%H+.5+(v.dx||0))*CS,cz=((k/H|0)+.5+(v.dz||0))*CS,odd=v.r%2,hx=(odd?ZS.d:ZS.w)/2,hz=(odd?ZS.w:ZS.d)/2;out.push([cx-hx,cz-hz,cx+hx,cz+hz])});return out}
+function rectMinus(r,holes){let list=[r];holes.forEach(h=>{const nx=[];list.forEach(a=>{if(h[0]>=a[2]||h[2]<=a[0]||h[1]>=a[3]||h[3]<=a[1]){nx.push(a);return}
+  const z0=Math.max(a[1],h[1]),z1=Math.min(a[3],h[3]);if(h[1]>a[1])nx.push([a[0],a[1],a[2],h[1]]);if(h[3]<a[3])nx.push([a[0],h[3],a[2],a[3]]);if(h[0]>a[0])nx.push([a[0],z0,h[0],z1]);if(h[2]<a[2])nx.push([h[2],z0,a[2],z1])});list=nx});
+  return list.filter(a=>a[2]-a[0]>.01&&a[3]-a[1]>.01)}
+function slabCut(p,m,r,y,h,holes){rectMinus(r,holes).forEach(a=>B(p,m,(a[0]+a[2])/2,y,(a[1]+a[3])/2,a[2]-a[0],h,a[3]-a[1],false))}
+// ---- the builder walks up and down the zig-zag stairs when you change floor
+function zFind(Lv){for(const[k,v]of Object.entries(Lv.f))if(v.t==='zstairs')return[+k,v];return null}
+function zPath(Pl,L,k,v){const[ox,oz]=plotOrigin(Pl.i,Pl.j),cx=ox+HO*CS+(k%H+.5+(v.dx||0))*CS,cz=oz+HO*CS+((k/H|0)+.5+(v.dz||0))*CS,y0=.18+levelBase(Pl,L)+.12;
+  const a=-v.r*Math.PI/2,c=Math.cos(a),s=Math.sin(a),R=ZS.rise,D=ZS.d,xa=-.6,xb=.6,zl=ZS.zl,lz=(-D/2+zl)/2;
+  return [[xa,0,D/2+.45],[xa,0,D/2],[xa,R/2,zl],[xa,R/2,lz],[xb,R/2,lz],[xb,R/2,zl],[xb,R,D/2],[xb,R,D/2+.45]].map(([x,y,z])=>({x:cx+x*c+z*s,y:y0+y,z:cz-x*s+z*c}))}
+function floorGo(d){const Pl=cur,n=Pl.lv.length,to=Math.max(0,Math.min(n-1,cl+d));if(to===cl)return;
+  const show=()=>{renderPlot(cur);actUI();hint('Building floor '+(cl+1))};
+  const low=Math.min(cl,to),z=zFind(Pl.lv[low]);if(!z||!hero.g||hero.path||view!=='build'||Math.abs(to-cl)!==1){cl=to;return show()}
+  const pts=zPath(Pl,low,z[0],z[1]);
+  if(d>0)heroWalk(pts[0].x,pts[0].z,()=>{hero.path={pts,i:1,done:()=>{if(cur===Pl){cl=to;show()}}}},1.4);
+  else{const rp=pts.slice().reverse();heroWalk(rp[0].x,rp[0].z,()=>{if(cur!==Pl)return;cl=to;show();hero.path={pts:rp,i:1,done:null}},1.4)}
+  hint(d>0?'Walking up the stairs to floor '+(to+1):'Walking down the stairs to floor '+(to+1),1800)}
+function stepClimb(dt){const P=hero.path;if(view!=='build'){hero.path=null;return}const t=P.pts[P.i],dx=t.x-hero.x,dy=t.y-hero.y,dz=t.z-hero.z,d=Math.hypot(dx,dy,dz),st=2.3*dt;
+  if(d<=st){hero.x=t.x;hero.y=t.y;hero.z=t.z;P.i++;if(P.i>=P.pts.length){hero.path=null;if(P.done)P.done()}}
+  else{hero.x+=dx/d*st;hero.y+=dy/d*st;hero.z+=dz/d*st;if(Math.abs(dx)+Math.abs(dz)>1e-4)hero.g.rotation.y=Math.atan2(dx,dz)}
+  hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,true,false);followCam(dt,true);
+  const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}
+window.__zs={get path(){return hero.path?{i:hero.path.i,n:hero.path.pts.length}:null},get cl(){return cl},get hy(){return hero.y},go:floorGo};
 
 // ================= v35 people, chat and photo sharing (usernames only, family players) =================
 // DB: people/{u} = {a: avatar index, seen}, chats/{a~b}/{id} = {f, at, t?, p?}, pics/{a~b}/{id} = jpeg data URL, inbox/{to}/{from} = {at, last}
