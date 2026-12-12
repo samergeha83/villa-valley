@@ -1772,6 +1772,7 @@ function bpCost(){const ws=bpWalls();let len=0;for(const w of ws)len+=Math.hypot
 #bpC{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #bpHint{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:94%;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:6px 12px;font-size:14px;font-weight:600;text-align:center;pointer-events:none}
 #bpHint.warn{background:#ffe08a}
+#bpZoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}#bpZoom .btn{width:46px;min-width:0;padding:0;font-size:22px}#bpZoom #bpZf{font-size:14px}
 #bpSheet{background:#fff;border-top:3px solid var(--ink);border-radius:22px 22px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px}
 .bpcards{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:2px 2px 6px}
 .bpcards::-webkit-scrollbar{display:none}
@@ -1793,7 +1794,7 @@ function bpCost(){const ws=bpWalls();let len=0;for(const w of ws)len+=Math.hypot
 const bpEl=document.createElement('div');bpEl.id='bpv';bpEl.innerHTML=`
 <div id="bpTop"><div class="r1"><button class="btn" id="bpX" aria-label="Close blueprint">&#10005;</button><div class="ttl">Blueprint<small>House area ${BPW} × ${BPW} m · 1 square = 1 m</small></div><div class="pill" style="flex:none;color:var(--ink)"><span class="coin"></span><b id="bpCoins">0</b></div></div>
 <div id="bpTypes" class="bpchips"></div></div>
-<div id="bpWrap"><canvas id="bpC"></canvas><div id="bpHint"></div></div>
+<div id="bpWrap"><canvas id="bpC"></canvas><div id="bpHint"></div><div id="bpZoom"><button class="btn" id="bpZi" aria-label="Zoom in">+</button><button class="btn" id="bpZo" aria-label="Zoom out">&minus;</button><button class="btn" id="bpZf" aria-label="Show the whole house">Fit</button></div></div>
 <div id="bpSheet"><div id="bpTools" class="bpchips"></div><div id="bpTiles" class="bpcards" style="display:none"></div><button class="btn" id="bpLaunch">Launch</button></div>`;
 document.body.appendChild(bpEl);
 const bpSel=document.createElement('div');bpSel.id='bpSel';document.body.appendChild(bpSel);
@@ -1828,7 +1829,23 @@ function bpClear(){bpSave();plan.walls=[];plan.tiles=[];plan.open=plan.open.filt
 
 const bcv=$('bpC'),bcx=bcv.getContext('2d');
 let S2=20,OX=0,OY=0,bdpr=1,bptr=null,bdrag=null,bLastBox='';
-function bpLayout(){const b=$('bpWrap').getBoundingClientRect();if(!b.width)return;bLastBox=b.width+'x'+b.height;bdpr=Math.min(devicePixelRatio||1,2);bcv.width=b.width*bdpr;bcv.height=b.height*bdpr;const px=36,top=50;S2=Math.min((b.width-px*2)/BPW,(b.height-top-px-16)/BPW);OX=(b.width-BPW*S2)/2;OY=top+(b.height-top-px-16-BPW*S2)/2;bpDraw()}
+let bZ=1,S0=20;
+function bpLayout(){const b=$('bpWrap').getBoundingClientRect();if(!b.width)return;const nb=b.width+'x'+b.height,keep=bLastBox===nb&&bZ>1;bLastBox=nb;bdpr=Math.min(devicePixelRatio||1,2);bcv.width=b.width*bdpr;bcv.height=b.height*bdpr;const px=36,top=50;S0=Math.min((b.width-px*2-40)/BPW,(b.height-top-px-16)/BPW);if(!keep){bZ=1;S2=S0;OX=(b.width-BPW*S2)/2-14;OY=top+(b.height-top-px-16-BPW*S2)/2}bpDraw()}
+// zoom around a point on the screen (canvas pixels); 1 = whole house fits, up to 5x
+function bpZoomAt(f,sx,sy){const nz=Math.max(1,Math.min(5,bZ*f));if(nz===1){bZ=1;bLastBox='';bpLayout();return}const px=(sx-OX)/S2,py=(sy-OY)/S2;bZ=nz;S2=S0*bZ;OX=sx-px*S2;OY=sy-py*S2;bpDraw()}
+function bpPan(dx,dy){if(bZ<=1)return;OX+=dx;OY+=dy;const w=bcv.width/bdpr,h=bcv.height/bdpr,m=60;OX=Math.min(w-m,Math.max(m-BPW*S2,OX));OY=Math.min(h-m,Math.max(m-BPW*S2,OY));bpDraw()}
+const bpMid=()=>[bcv.width/bdpr/2,bcv.height/bdpr/2];
+$('bpZi').onclick=()=>bpZoomAt(1.5,...bpMid());$('bpZo').onclick=()=>bpZoomAt(1/1.5,...bpMid());$('bpZf').onclick=()=>bpZoomAt(0,0,0);
+bcv.addEventListener('wheel',e=>{e.preventDefault();const r=bcv.getBoundingClientRect();bpZoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+// two fingers: pinch to zoom, move together to slide the paper. One finger keeps drawing.
+const bTouch=new Map();let bPinch=null;
+function bpPinchState(){const[a,b]=[...bTouch.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
+bcv.addEventListener('pointerdown',e=>{const r=bcv.getBoundingClientRect();bTouch.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top});
+  if(bTouch.size===2){if(bdrag&&bdrag.snap){plan=JSON.parse(bdrag.snap)}bdrag={kind:'pinch'};bptr=null;bPinch=bpPinchState();bpDraw();e.stopImmediatePropagation()}else if(bTouch.size>2)e.stopImmediatePropagation()},{capture:true});
+bcv.addEventListener('pointermove',e=>{if(!bTouch.has(e.pointerId))return;const r=bcv.getBoundingClientRect();bTouch.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top});
+  if(bdrag&&bdrag.kind==='pinch'){e.stopImmediatePropagation();if(bTouch.size<2||!bPinch)return;const n=bpPinchState();if(bPinch.d>10)bpZoomAt(n.d/bPinch.d,n.mx,n.my);bpPan(n.mx-bPinch.mx,n.my-bPinch.my);bPinch=n}},{capture:true});
+const bpLift=e=>{bTouch.delete(e.pointerId);if(bdrag&&bdrag.kind==='pinch'){e.stopImmediatePropagation();bPinch=null;if(!bTouch.size){bdrag=null;bpRefresh()}}};
+bcv.addEventListener('pointerup',bpLift,{capture:true});bcv.addEventListener('pointercancel',bpLift,{capture:true});
 const X=x=>OX+x*S2,Y=y=>OY+y*S2;
 const toPlan=e=>{const r=bcv.getBoundingClientRect();if(r.width+'x'+r.height!==bLastBox)bpLayout();return{x:(e.clientX-r.left-OX)/S2,y:(e.clientY-r.top-OY)/S2}};
 function seg(x1,y1,x2,y2){bcx.beginPath();bcx.moveTo(x1,y1);bcx.lineTo(x2,y2);bcx.stroke()}
@@ -1848,6 +1865,7 @@ function bpDraw(){if(!plan)return;
   cx.fillStyle='rgba(255,223,158,.92)';cx.fillRect(X(o.x),Y(o.y),o.w*S2,o.h*S2);
   cx.strokeStyle='rgba(29,43,79,.18)';
   for(let i=Math.ceil(o.x);i<o.x+o.w;i++)if(i>o.x)seg(X(i),Y(o.y),X(i),Y(o.y+o.h));for(let j=Math.ceil(o.y);j<o.y+o.h;j++)if(j>o.y)seg(X(o.x),Y(j),X(o.x+o.w),Y(j));
+  if(S2>=55){cx.strokeStyle='rgba(29,43,79,.08)';for(let i=Math.ceil(o.x)-.5;i<o.x+o.w;i++)if(i>o.x)seg(X(i),Y(o.y),X(i),Y(o.y+o.h));for(let j=Math.ceil(o.y)-.5;j<o.y+o.h;j++)if(j>o.y)seg(X(o.x),Y(j),X(o.x+o.w),Y(j))}
   cx.setLineDash([6,5]);cx.lineWidth=2;cx.strokeStyle='rgba(255,255,255,.85)';cx.strokeRect(X(0),Y(0),BPW*S2,BPW*S2);cx.setLineDash([]);
   cx.fillStyle='rgba(255,255,255,.8)';cx.font='500 11px Fredoka,sans-serif';cx.textAlign='center';cx.textBaseline='bottom';
   for(let i=0;i<=BPW;i+=2)cx.fillText(i+(i===BPW?' m':''),X(i),Y(0)-4);
@@ -1899,7 +1917,7 @@ function bpRefresh(){prune();
   if(performance.now()>bpSayT)bpHintNow();bpDraw()}
 function bpHintNow(){const h=$('bpHint');h.classList.remove('warn');
   h.textContent=bpTool==='door'?'Tap a wall to add a door. Tap a door to remove it.':bpTool==='window'?'Tap a wall to add a window. Tap a window to remove it.':bpTool==='swin'?'Tap a wall to add a small window, good for toilets.':bpTool==='tiles'?'Pick a tile below, then tap a room to tile all of it.':bpTool==='erase'?'Tap an inside wall to remove it.':
-    plan.walls.length?'Draw more walls with your finger. Drag the green main door to move it.':'Drag a line inside to draw a wall. Drag the yellow dots to make the house smaller and leave a garden.'}
+    plan.walls.length?'Draw more walls with your finger. Drag the green main door to move it.':'Drag a line inside to draw a wall. Drag the yellow dots to make the house smaller. Pinch with two fingers to zoom.'}
 setInterval(()=>{if(bpEl.classList.contains('show')&&bpSayT&&performance.now()>bpSayT){bpSayT=0;bpHintNow()}},400);
 $('bpTypes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;plan.type=b.dataset.t;bpSay(plan.type==='house'?'Building a house':'Building a '+BP_TYPES[plan.type].name.toLowerCase()+'. It gets a sign on the front (100 coins)');bpRefresh()});
 $('bpTiles').addEventListener('click',e=>{const b=e.target.closest('[data-tile]');if(!b)return;bpCurTile=b.dataset.tile;bpSay(bpCurTile==='none'?'Tap a room to remove its tiles':BP_TILES[bpCurTile].name+' picked. Tap a room to tile it.');bpRefresh()});
@@ -1929,7 +1947,7 @@ bcv.addEventListener('pointercancel',()=>{bdrag=null;bptr=null;bpRefresh()});
 bcv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!bdrag){bptr=null;bpDraw()}});
 new ResizeObserver(()=>{if(bpEl.classList.contains('show'))bpLayout()}).observe($('bpWrap'));
 addEventListener('resize',()=>{if(bpEl.classList.contains('show'))bpLayout()});
-function bpOpen(Pl){bpPl=Pl;window.__bpOpen=true;plan=Pl.bp?JSON.parse(JSON.stringify(Pl.bp)):bpBlank();if(!Pl.bp){const sp=mainSpot(bpWalls(),[],{x:4.5,y:BPW});if(sp)plan.open.push({x:sp.x,y:sp.y,type:'door',main:true})}plan.tiles=plan.tiles||[];bpHist=[];bpTool='draw';bpSayT=0;closeModal();bpSelect(null);
+function bpOpen(Pl){bpPl=Pl;bZ=1;bLastBox='';window.__bpOpen=true;plan=Pl.bp?JSON.parse(JSON.stringify(Pl.bp)):bpBlank();if(!Pl.bp){const sp=mainSpot(bpWalls(),[],{x:4.5,y:BPW});if(sp)plan.open.push({x:sp.x,y:sp.y,type:'door',main:true})}plan.tiles=plan.tiles||[];bpHist=[];bpTool='draw';bpSayT=0;closeModal();bpSelect(null);
   bpEl.classList.add('show');prune();bpRefresh();requestAnimationFrame(bpLayout)}
 function bpClose(){bpEl.classList.remove('show');window.__bpOpen=false;if(bpPl&&!bpPl.bp)bpAskBlock=bpPl;bpPl=null;plan=null}
 $('bpX').onclick=bpClose;
@@ -2123,7 +2141,7 @@ function bpRooms(Pl){return withPlan(Pl.bp,()=>{const g=regions(),has=g.regs.map
   return g.regs.filter(r=>r.area>=2).map((r,i)=>{const hs=has[g.regs.indexOf(r)];let type=null;for(const[id,rt]of Object.entries(ROOMTYPES))if(rt.has.some(h=>hs.has(h))||[...hs].some(t=>BP_ROOMOF[t]===id)){type=id;break}return{size:Math.round(r.area/(CS*CS)),type}})})}
 function bpSpent(Pl){return(Pl.bp.paid||0)+(Pl.bf||[]).reduce((s,f)=>s+(bfInfo(f.t)?.cost||0),0)}
 const bpHasBed=Pl=>(Pl.bf||[]).some(f=>['bed','kidbed','single','king'].includes(f.t));
-window.__bp={get plan(){return plan},get mode(){return bpMode},get sel(){return bpSelI},get rising(){return !!bpRise},open:()=>bpOpen(cur),add:t=>bpAdd(t),mode2:m=>bpSetMode(m),rooms:()=>cur&&cur.bp?bpRooms(cur):null,analyse:()=>cur?analyse(cur):null,toScr:(u,v)=>({x:bcv.getBoundingClientRect().left+X(u),y:bcv.getBoundingClientRect().top+Y(v)})};
+window.__bp={get dbg(){return {n:bTouch.size,d:bdrag&&bdrag.kind,z:bZ}},get plan(){return plan},get mode(){return bpMode},get sel(){return bpSelI},get rising(){return !!bpRise},open:()=>bpOpen(cur),add:t=>bpAdd(t),mode2:m=>bpSetMode(m),rooms:()=>cur&&cur.bp?bpRooms(cur):null,analyse:()=>cur?analyse(cur):null,toScr:(u,v)=>({x:bcv.getBoundingClientRect().left+X(u),y:bcv.getBoundingClientRect().top+Y(v)})};
 
 loop();
 }
