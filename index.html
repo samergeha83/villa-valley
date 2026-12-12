@@ -1707,8 +1707,9 @@ let plan=null;
 function withPlan(p,f){const old=plan;plan=p;try{return f()}finally{plan=old}}
 const bpBlank=()=>({type:'house',out:{x:0,y:0,w:BPW,h:BPW},walls:[],open:[],tiles:[],paid:0,wall:null,rf:'none',rc:'#c0503a'});
 const nearP=(a,b)=>Math.abs(a.x-b.x)<1e-6&&Math.abs(a.y-b.y)<1e-6;
-const OW=o=>{const t=typeof o==='string'?o:o.type;return o&&o.main?1.6:t==='door'?1:t==='swin'?0.6:1.2};
-const NM={door:'door',window:'window',swin:'small window'};
+const OW=o=>{const t=typeof o==='string'?o:o.type;return o&&o.main?1.6:t==='gap'?1.5:t==='door'?1:t==='swin'?0.6:1.2};
+const NM={door:'door',window:'window',swin:'small window',gap:'open part'};
+const GAP=1.5;
 function outWalls(o){const a={x:o.x,y:o.y},b={x:o.x+o.w,y:o.y},c={x:o.x+o.w,y:o.y+o.h},d={x:o.x,y:o.y+o.h};return[{a,b,ext:true},{a:b,b:c,ext:true},{a:c,b:d,ext:true},{a:d,b:a,ext:true}]}
 const bpWalls=()=>[...outWalls(plan.out),...plan.walls];
 const BCS=0.5;const regCache=new Map();
@@ -1759,7 +1760,7 @@ function ensureMain(){const ws=bpWalls(),list=plan.open;
 function prune(){const o=plan.out,cl2=p=>({x:Math.max(o.x,Math.min(o.x+o.w,p.x)),y:Math.max(o.y,Math.min(o.y+o.h,p.y))});plan.walls=plan.walls.map(w=>({a:cl2(w.a),b:cl2(w.b)})).filter(w=>Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y)>=0.5&&!outWalls(o).some(e=>onWall(w.a,e).d<0.02&&onWall(w.b,e).d<0.02));
   const ws=bpWalls();plan.open=plan.open.filter(op=>ws.some(w=>{const q=onWall(op,w);return q.d<0.02&&q.t>0.05&&q.t<q.L-0.05}));if(bpEdFl>0)plan.open=plan.open.filter(op=>!op.main);else ensureMain()}
 function bpCost(){const ws=bpWalls();let len=0;for(const w of ws)len+=Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y);
-  const area=plan.out.w*plan.out.h,d=plan.open.filter(o=>o.type==='door'&&!o.main).length,wi=plan.open.filter(o=>o.type!=='door').length;
+  const area=plan.out.w*plan.out.h,d=plan.open.filter(o=>o.type==='door'&&!o.main).length,wi=plan.open.filter(o=>o.type!=='door'&&o.type!=='gap').length;
   let tA=0,tC=0;const g=regions();g.regs.forEach((r,i)=>{const t=tileOf(i);if(t){tA+=r.area;tC+=r.area*BP_TILES[t].price}});
   return{len,area,d,wi,tA,tC,total:Math.round(len*BP_PRICE.wall+area*BP_PRICE.floor+(bpEdFl>0?0:BP_PRICE.main)+d*BP_PRICE.door+wi*BP_PRICE.window+tC)}}
 
@@ -1817,7 +1818,7 @@ function bpAddWall(a,b){b=straight(a,b);b=snapIn(b);if(Math.hypot(b.x-a.x,b.y-a.
 function bpEraseAt(p){let best=null;for(const w of plan.walls){const q=onWall(p,w);if(q.t<-0.3||q.t>q.L+0.3)continue;if(q.d<0.7&&(!best||q.d<best.d))best={w,d:q.d}}
   if(!best)return bpSay('Tap an inside wall to remove it. Drag the yellow dots to change the outside walls.',1);
   bpSave();plan.walls.splice(plan.walls.indexOf(best.w),1);SFX.play('remove');bpSay('Wall removed');bpRefresh()}
-function bpOpening(p,type){const list=plan.open,ws=bpWalls();
+function bpOpening(p,type){const list=plan.open,ws=bpWalls();if(type==='gap')return bpGap(p);
   const hi=list.findIndex(o=>Math.hypot(o.x-p.x,o.y-p.y)<(o.main?0.8:0.5));
   if(hi>=0&&list[hi].main)return bpSay('Drag the main door to move it along an outside wall');
   if(hi>=0){bpSave();const o=list.splice(hi,1)[0];SFX.play('remove');bpSay(o.type==='door'?'Door removed':o.type==='swin'?'Small window removed':'Window removed');return bpRefresh()}
@@ -1828,6 +1829,14 @@ function bpOpening(p,type){const list=plan.open,ws=bpWalls();
   for(const q of wallOpenings(w,list))if(Math.abs(q.t-t)<(OW(q)+W)/2+0.05)return bpSay('Too close to another '+(q.main?'door':NM[q.type]),1);
   const ux=(w.b.x-w.a.x)/L,uy=(w.b.y-w.a.y)/L;bpSave();list.push({x:+(w.a.x+ux*t).toFixed(3),y:+(w.a.y+uy*t).toFixed(3),type});SFX.play('build');
   bpSay(type==='door'?'Door added':type==='swin'?'Small window added':'Window added');bpRefresh()}
+// v42: open an outside wall for free (parking, shop front), one 1.5 m part per tap, tap again to close it
+function bpGap(p){const list=plan.open;if(bpEdFl>0)return bpSay('Open walls are for floor 1 only',1);
+  const hi=list.findIndex(o=>o.type==='gap'&&Math.hypot(o.x-p.x,o.y-p.y)<.75);if(hi>=0){bpSave();list.splice(hi,1);SFX.play('build');bpSay('Wall closed again');return bpRefresh()}
+  let best=null;for(const w of outWalls(plan.out)){const q=onWall(p,w);if(q.t<-0.2||q.t>q.L+0.2)continue;if(q.d<0.9&&(!best||q.d<best.q.d))best={w,q}}
+  if(!best)return bpSay('Tap an outside wall to open it (free)',1);const w=best.w,L=best.q.L;if(L<GAP)return bpSay('That wall is too short',1);
+  const n=Math.floor(L/GAP),off=(L-n*GAP)/2;let k=Math.floor((best.q.t-off)/GAP);k=Math.max(0,Math.min(n-1,k));const t=off+(k+.5)*GAP;
+  for(const q of wallOpenings(w,list))if(Math.abs(q.t-t)<(OW(q)+GAP)/2-(q.type==='gap'?.01:-.02))return bpSay('There is a '+(q.main?'main door':NM[q.type])+' there',1);
+  const ux=(w.b.x-w.a.x)/L,uy=(w.b.y-w.a.y)/L;bpSave();list.push({x:+(w.a.x+ux*t).toFixed(3),y:+(w.a.y+uy*t).toFixed(3),type:'gap'});SFX.play('remove');bpSay('Wall opened, free. Tap next to it to open more');bpRefresh()}
 function bpTileAt(p){const ri=regionAt(p);if(ri<0)return bpSay('Tap inside the house to tile a room',1);const g=regions(),r=g.regs[ri];
   bpSave();plan.tiles=plan.tiles.filter(s=>regionAt(s)!==ri);
   if(bpCurTile!=='none'){const c=r.cells[0],pc=g.C(c%g.nx,(c/g.nx)|0);plan.tiles.push({x:pc.x,y:pc.y,t:bpCurTile});const T=BP_TILES[bpCurTile];SFX.play('build');bpSay(T.name+': '+bpFmtM(r.area)+' m² × '+T.price+' = '+fmt(r.area*T.price)+' coins')}
@@ -1895,6 +1904,7 @@ function bpDraw(){if(!plan)return;
   for(const wl of ws){const L=Math.hypot(wl.b.x-wl.a.x,wl.b.y-wl.a.y),ux=(wl.b.x-wl.a.x)/L,uy=(wl.b.y-wl.a.y)/L;
     let nx=-uy,ny=ux;const mx=(wl.a.x+wl.b.x)/2,my=(wl.a.y+wl.b.y)/2;if((mx-gx)*nx+(my-gy)*ny<0){nx=-nx;ny=-ny}
     for(const op of wallOpenings(wl,os)){const W=OW(op),ax=wl.a.x+ux*(op.t-W/2),ay=wl.a.y+uy*(op.t-W/2),bx=ax+ux*W,by=ay+uy*W;
+      if(op.type==='gap'){cx.setLineDash([4,5]);cx.lineWidth=2;cx.strokeStyle='rgba(255,255,255,.7)';seg(X(ax),Y(ay),X(bx),Y(by));cx.setLineDash([]);cx.fillStyle='#fff';[[ax,ay],[bx,by]].forEach(([u,v])=>cx.fillRect(X(u)-3,Y(v)-3,6,6));continue}
       if(op.type!=='door'){cx.lineWidth=wt;cx.strokeStyle='#1d2b4f';seg(X(ax),Y(ay),X(bx),Y(by));cx.lineWidth=Math.max(2,wt-3);cx.strokeStyle='#8fe3ff';seg(X(ax),Y(ay),X(bx),Y(by));cx.lineWidth=1.5;cx.strokeStyle='#1d2b4f';seg(X(ax),Y(ay),X(bx),Y(by))}
       else{const ix=-nx,iy=-ny;cx.strokeStyle=op.main?'#3ddc84':'#ffcc33';cx.lineWidth=op.main?5:3;
         if(op.main){const h2=W/2,cxm=ax+ux*h2,cym=ay+uy*h2;seg(X(ax),Y(ay),X(ax+ix*h2),Y(ay+iy*h2));seg(X(bx),Y(by),X(bx+ix*h2),Y(by+iy*h2));cx.setLineDash([4,4]);cx.lineWidth=1.5;
@@ -1914,7 +1924,7 @@ function bpDue(){return Math.max(0,bpCost().total-(plan.paid||0))+bpSignDue()}
 function bpSignDue(){if(bpEdFl>0)return 0;const want=BP_TYPES[plan.type].sign||'none',have=(bpPl&&bpPl.bp&&bpPl.sign)||'none';return want===have?0:Math.max(0,SIGNS[want].cost-SIGNS[have].cost)}
 function bpRefresh(){prune();{const tt=bpEl.querySelector('.ttl');if(tt&&tt.firstChild)tt.firstChild.textContent='Blueprint'+(bpEdFl>0?' · Floor '+(bpEdFl+1):'')}
   $('bpTypes').innerHTML=Object.entries(BP_TYPES).map(([k,t])=>`<button class="btn${plan.type===k?' on':''}" data-t="${k}">${t.name}</button>`).join('');
-  const tl=[['draw','Walls'],['door','Door'],['window','Window'],['swin','Small window'],['tiles','Tiles'],['erase','Erase']];
+  const tl=[['draw','Walls'],['door','Door'],['window','Window'],['swin','Small window'],...(bpEdFl>0?[]:[['gap','Open wall (free)']]),['tiles','Tiles'],['erase','Erase']];
   $('bpTools').innerHTML=tl.map(([k,n])=>`<button class="btn${bpTool===k?' on':''}" data-tool="${k}">${n}</button>`).join('')+'<button class="btn" data-act="undo">Undo</button><button class="btn" data-act="clear">Clear</button>';
   $('bpTiles').style.display=bpTool==='tiles'?'':'none';
   if(bpTool==='tiles')$('bpTiles').innerHTML=Object.entries(BP_TILES).map(([k,T])=>`<button class="bpcard${bpCurTile===k?' on':''}" data-tile="${k}"><img alt="" src="${swatch(k)}">${T.name}<small>${T.price} per m²</small></button>`).join('')+`<button class="bpcard${bpCurTile==='none'?' on':''}" data-tile="none">No tiles<small style="color:#555">remove</small></button>`;
@@ -1923,7 +1933,7 @@ function bpRefresh(){prune();{const tt=bpEl.querySelector('.ttl');if(tt&&tt.firs
   $('bpCoins').textContent=fmt(S.money);
   if(performance.now()>bpSayT)bpHintNow();bpDraw()}
 function bpHintNow(){const h=$('bpHint');h.classList.remove('warn');
-  h.textContent=bpTool==='door'?'Tap a wall to add a door. Tap a door to remove it.':bpTool==='window'?'Tap a wall to add a window. Tap a window to remove it.':bpTool==='swin'?'Tap a wall to add a small window, good for toilets.':bpTool==='tiles'?'Pick a tile below, then tap a room to tile all of it.':bpTool==='erase'?'Tap an inside wall to remove it.':
+  h.textContent=bpTool==='door'?'Tap a wall to add a door. Tap a door to remove it.':bpTool==='window'?'Tap a wall to add a window. Tap a window to remove it.':bpTool==='swin'?'Tap a wall to add a small window, good for toilets.':bpTool==='gap'?'Tap an outside wall to take it away for free, good for parking. Tap again to close it.':bpTool==='tiles'?'Pick a tile below, then tap a room to tile all of it.':bpTool==='erase'?'Tap an inside wall to remove it.':
     plan.walls.length?'Draw more walls with your finger. Drag the green main door to move it.':'Drag a line inside to draw a wall. Drag the yellow dots to make the house smaller. Pinch with two fingers to zoom.'}
 setInterval(()=>{if(bpEl.classList.contains('show')&&bpSayT&&performance.now()>bpSayT){bpSayT=0;bpHintNow()}},400);
 $('bpTypes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;plan.type=b.dataset.t;bpSay(plan.type==='house'?'Building a house':'Building a '+BP_TYPES[plan.type].name.toLowerCase()+'. It gets a sign on the front (100 coins)');bpRefresh()});
@@ -2003,8 +2013,9 @@ function bpRenderL(g,Pl,L,editing,top){const bp=BPF(Pl,L),R0=Pl.bp;bp.tiles=bp.t
     const wg=new THREE.Group();wg.position.set(w.a.x,.12,w.a.y);wg.rotation.y=-Math.atan2(dy,dx);hg.add(wg);
     const nx=-dy/L,ny=dx/L,mx=(w.a.x+w.b.x)/2,my=(w.a.y+w.b.y)/2,inSide=((gx-mx)*nx+(gy-my)*ny)>=0?1:-1; // +local z = (nx,ny)
     const m=w.ext?outer:MT.inner,ex=WT/2;let s=0;const piece=(a,b,ya,yb)=>{yb=Math.min(yb,wh);if(b-a>0.01&&yb-ya>0.01)B(wg,m,(a+b)/2,ya,0,b-a,yb-ya,WT)};
-    for(const op of wallOpenings(w,os)){const W=OW(op),a=op.t-W/2,b=op.t+W/2;piece(s===0?-ex:s,a,0,BP_WH);
-      if(op.type==='door'){const DH=op.main?2.35:2.1;if(!cut)piece(a,b,DH,BP_WH);const fh=Math.min(DH,wh+.3);B(wg,MT.frame,a+.04,0,0,.08,fh,WT+.05);B(wg,MT.frame,b-.04,0,0,.08,fh,WT+.05);
+    const ops=wallOpenings(w,os);for(const[oi,op]of ops.entries()){const W=OW(op),a=op.t-W/2,b=op.t+W/2;piece(s===0?-ex:s,a,0,BP_WH);
+      if(op.type==='gap'){const pv=ops[oi-1],nx2=ops[oi+1],col=x=>B(wg,m,x,0,0,.3,cut?wh:BP_WH,.3);if(!(pv&&pv.type==='gap'&&Math.abs(pv.t+GAP/2-a)<.02))col(Math.max(a,.15));if(!(nx2&&nx2.type==='gap'&&Math.abs(nx2.t-GAP/2-b)<.02))col(Math.min(b,L-.15));if(!cut)piece(a,b,BP_WH-.35,BP_WH)}
+      else if(op.type==='door'){const DH=op.main?2.35:2.1;if(!cut)piece(a,b,DH,BP_WH);const fh=Math.min(DH,wh+.3);B(wg,MT.frame,a+.04,0,0,.08,fh,WT+.05);B(wg,MT.frame,b-.04,0,0,.08,fh,WT+.05);
         const lh=cut?.9:DH-.03;
         if(op.main){const lw=W/2-.06;[[a+.06,1],[b-.06,-1]].forEach(([px,sd])=>{const pv=new THREE.Group();pv.position.set(px,0,0);if(sd<0)pv.scale.x=-1;wg.add(pv);const hp=new THREE.Group();pv.add(hp);B(hp,MT.door,lw/2,0,0,lw,lh,.07);if(!cut){B(hp,mat('#e6c35a',{m:.8,r:.3}),lw-.12,1.0,.06,.05,.35,.05);B(hp,mat('#e6c35a',{m:.8,r:.3}),lw-.12,1.0,-.06,.05,.35,.05);B(hp,MT.glass,lw/2,1.45,0,lw-.3,.7,.075,false)}doorLeaves.push({p:hp,Pl,o:0})});
           if(w.ext&&!cut){const os2=-inSide;B(wg,mat('#e9e4da'),op.t,BP_WH-.02,os2*.5,W+.6,.12,1);B(wg,mat('#6b8f3a'),op.t,.0,os2*.55,W,.03,.7,false);const lm=new THREE.Mesh(G.ball,new THREE.MeshBasicMaterial({color:'#fff2b3'}));lm.scale.setScalar(.16);lm.position.set(op.t+W/2+.3,2.1,os2*.15);wg.add(lm)}
@@ -2095,9 +2106,9 @@ function bpToolsUI(){const tray=$('tray');tray.style.display='';tray.classList.r
 function bpActUI(){const el=$('act');
   const zoom=`<div class="zr"><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zOut" aria-label="Zoom out">&minus;</button></div>`;
   const nF=bpFloors(cur),aF=Math.min(bpCl,nF-1);
-  el.innerHTML=zoom+(nF>1?`<div class="flr"><button class="btn" id="fUp" ${aF>=nF-1?'disabled':''} aria-label="Floor up">&#9650;</button><span>Floor ${aF+1}/${nF}</span><button class="btn" id="fDn" ${aF<=0?'disabled':''} aria-label="Floor down">&#9660;</button></div>`:'')+`<button class="btn" id="bMore" aria-label="Show or hide the menu">${actOpen?'&#10005;':'&#9776;'}</button>`+(actOpen?`<button class="btn" id="bBack">City</button><button class="btn go" id="bPlan">Edit plan${bpFloors(cur)>1?' '+(Math.min(bpCl,bpFloors(cur)-1)+1):''}</button><button class="btn" id="bFl">Floors</button><button class="btn" id="bSide">${bpMode==='in'?'Outside':'Inside'}</button><button class="btn" id="bNew">Start over</button><button class="btn sell" id="bSell">Sell</button>`:'');
+  el.innerHTML=zoom+(nF>1?`<div class="flr"><button class="btn" id="fUp" ${aF>=nF-1?'disabled':''} aria-label="Floor up">&#9650;</button><span>Floor ${aF+1}/${nF}</span><button class="btn" id="fDn" ${aF<=0?'disabled':''} aria-label="Floor down">&#9660;</button></div>`:'')+`<button class="btn" id="bMore" aria-label="Show or hide the menu">${actOpen?'&#10005;':'&#9776;'}</button>`+(actOpen?`<button class="btn" id="bBack">City</button><button class="btn go" id="bPlan">Edit plan${bpFloors(cur)>1?' '+(Math.min(bpCl,bpFloors(cur)-1)+1):''}</button><button class="btn" id="bFl">Floors</button><button class="btn" id="bOld">Room by room</button><button class="btn" id="bSide">${bpMode==='in'?'Outside':'Inside'}</button><button class="btn" id="bNew">Start over</button><button class="btn sell" id="bSell">Sell</button>`:'');
   bindZoom();$('bMore').onclick=()=>{actOpen=!actOpen;actUI()};if(nF>1){$('fUp').onclick=()=>bpFloorGo(1);$('fDn').onclick=()=>bpFloorGo(-1)}if(!actOpen)return;
-  $('bBack').onclick=goCity;$('bPlan').onclick=()=>{bpSelect(null);bpEdFl=Math.min(bpCl,bpFloors(cur)-1);bpOpen(cur)};$('bFl').onclick=bpFloorsMenu;$('bSide').onclick=()=>bpSetMode(bpMode==='in'?'out':'in');$('bSell').onclick=()=>{bpSelect(null);sellMenu()};
+  $('bBack').onclick=goCity;$('bPlan').onclick=()=>{bpSelect(null);bpEdFl=Math.min(bpCl,bpFloors(cur)-1);bpOpen(cur)};$('bFl').onclick=bpFloorsMenu;$('bOld').onclick=()=>{bpSelect(null);switchToOld()};$('bSide').onclick=()=>bpSetMode(bpMode==='in'?'out':'in');$('bSell').onclick=()=>{bpSelect(null);sellMenu()};
   $('bNew').onclick=()=>{const Pl=cur,sp=spentOn(Pl);modal(`<h2>Start over?</h2><p>The drawn house, its furniture, garden and roof are removed and you get ${VC(sp)} back. Then you can pick how to build again.</p><div class="btns"><button class="btn" id="n">Cancel</button><button class="btn hot" id="y">Start over</button></div>`,()=>{$('n').onclick=closeModal;$('y').onclick=()=>{S.money+=sp;const f=newPlot(Pl.i,Pl.j);['lv','parking','g','roof','facade','fence','design'].forEach(k=>Pl[k]=f[k]);delete Pl.sign;delete Pl.signWall;delete Pl.bp;delete Pl.bf;delete Pl.bpU;bpCl=0;bpSelect(null);closeModal();renderPlot(Pl);hud();save();toolsUI();actUI();hint('Money refunded. Pick how you want to build');bpChoose(Pl)}})}}
 function bpSetMode(m){bpMode=m;if(m==='in'&&cur&&cur.bp){const ty=cur.bp.type;bpCat=ty==='restaurant'?'restaurant':ty==='coffee'?'cafe':ty==='shop'?'shop':bpCat}bpSelect(null);bpGTool=null;actOpen=false;renderPlot(cur);toolsUI();actUI();const[ox,oz]=plotOrigin(cur.i,cur.j),o=cur.bp.out,cx=ox+HO*CS+o.x+o.w/2,cz=oz+HO*CS+o.y+o.h/2,sz=Math.max(o.w,o.h),k=camera.aspect<1?.85/camera.aspect:1;
   if(m==='in'){const fy=Math.min(bpCl,bpFloors(cur)-1)*LEVEL_H;flyTo([cx,fy,cz],[cx,fy+(sz*.95+5)*k,cz+(sz*.75+5)*k]);const f=fy?null:bpFront(cur);if(f)heroWalk(ox+HO*CS+f.x-f.nx*1.3,oz+HO*CS+f.y-f.ny*1.3,null,1);hint('Now inside! Pick furniture below. Drag it to move it',4500)}
@@ -2141,7 +2152,7 @@ function bpTap(lx,lz){if(performance.now()-bpPickT<600)return;const Pl=cur,u=lx-
 // walls of drawn houses block the builder, doors let you through
 function bpBlock(Pl,x,z,nx,nz){const[ox,oz]=plotOrigin(Pl.i,Pl.j),bx=ox+HO*CS,bz=oz+HO*CS,r=.22;let u=x-bx,v=z-bz,nu=nx-bx,nv=nz-bz;
   withPlan(Pl===cur&&view==='build'?BPF(Pl,Math.min(bpCl,bpFloors(Pl)-1)):Pl.bp,()=>{for(const w of bpWalls()){const L=Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y),ux=(w.b.x-w.a.x)/L,uy=(w.b.y-w.a.y)/L;
-    const doors=wallOpenings(w,plan.open).filter(op=>op.type==='door');const t=(nu-w.a.x)*ux+(nv-w.a.y)*uy;if(t<-r||t>L+r)continue;
+    const doors=wallOpenings(w,plan.open).filter(op=>op.type==='door'||op.type==='gap');const t=(nu-w.a.x)*ux+(nv-w.a.y)*uy;if(t<-r||t>L+r)continue;
     if(doors.some(op=>Math.abs(t-op.t)<OW(op)/2-.15))continue;
     const d0=(u-w.a.x)*-uy+(v-w.a.y)*ux,d1=(nu-w.a.x)*-uy+(nv-w.a.y)*ux,sd=d0>=0?1:-1;if(d1*sd<r){const push=sd*r-d1;nu+=-uy*push;nv+=ux*push}}});
   return[bx+nu,bz+nv]}
@@ -2393,6 +2404,7 @@ function oldToPlan(Pl,L=0){const Lv=Pl.lv[L],up=L>0,p={type:'house',out:{x:0,y:0
   const fd=up?[]:fdKeys(Lv);let mainDone=up;
   EDGES.forEach(k=>{const t=edgeType(Lv,k);if(!t)return;const[d,a,b]=k.split(':'),shell=isShellEdge(d,+a,+b),[s0,s1]=seg(k),mid={x:(s0.x+s1.x)/2,y:(s0.y+s1.y)/2};
     if(fd.includes(k)&&t==='door'){if(!mainDone){mainDone=true;const xs=fd.map(q=>+q.split(':')[1]);p.open.push({x:(Math.min(...xs)+Math.max(...xs)+1)/2*CS,y:BPW,type:'door',main:true})}return}
+    if(t==='open'||t==='opening'){if(shell&&!up)p.open.push({x:mid.x,y:mid.y,type:'gap'});return}
     if(!shell)p.walls.push({a:s0,b:s1});
     if(t!=='wall')p.open.push({x:mid.x,y:mid.y,type:t==='swindow'?'swin':t})});
   if(!mainDone)p.open.push({x:4.5*CS,y:BPW,type:'door',main:true});
@@ -2426,7 +2438,35 @@ function switchToDraw(){const Pl=cur;if(!Pl||Pl.bp)return;
 function convFinish(Pl,total){const extra=Math.max(0,bpConvCredit-total);S.money+=extra;Pl.bf=(Pl.bf||[]).concat(oldFurn(Pl.lv[0]));
   if(bpConvUp.length){bpConvUp.forEach(p=>{p.type=plan.type;p.out={...plan.out}});Pl.bpU=bpConvUp}bpConvUp=[];
   Pl.lv=[emptyLevel(true)];delete Pl.design;cl=0;bpConv=null;if(extra)setTimeout(()=>hint('You got '+VC(extra)+' back from the old house',3500),2600)}
-window.__sw={plan:()=>cur&&oldToPlan(cur),credit:()=>cur&&oldCredit(cur),go:()=>switchToDraw(),cat:catIds};
+
+// --- 3. v42: and back again: a drawn house becomes a room-by-room house (walls snap to the 1.5 m grid)
+const NEW_TILE={wood:'floor_wood',ceramic:'floor_tile',marble:'floor_marble',concrete:'floor_concrete'};
+function planToLevel(Pl,L,lost){const p=BPF(Pl,L),Lv={e:{},f:{},fl:{}},sn=v=>Math.round(v/CS);if(L===0)Lv.e['h:3:8']='door';let runs=0;
+  withPlan(p,()=>{
+    // inside walls: straight ones snap to the grid lines, slanted ones can't be copied
+    [...outWalls(p.out),...p.walls].forEach(w=>{if(Math.abs(w.a.x-w.b.x)<1e-6){const i=sn(w.a.x);if(i<=0||i>=H)return;const j0=sn(Math.min(w.a.y,w.b.y)),j1=sn(Math.max(w.a.y,w.b.y));let n=0;for(let j=j0;j<j1;j++){Lv.e['v:'+i+':'+j]='wall';n++}if(n)runs++}
+      else if(Math.abs(w.a.y-w.b.y)<1e-6){const j=sn(w.a.y);if(j<=0||j>=H)return;const i0=sn(Math.min(w.a.x,w.b.x)),i1=sn(Math.max(w.a.x,w.b.x));let n=0;for(let i=i0;i<i1;i++){Lv.e['h:'+i+':'+j]='wall';n++}if(n)runs++}
+      else lost.walls++});
+    // doors, windows and open parts go on the nearest wall piece
+    p.open.forEach(o=>{let best=null;EDGES.forEach(k=>{const[d,a,b]=k.split(':'),A=+a,Bb=+b;if(!isShellEdge(d,A,Bb)&&(o.type==='gap'||!Lv.e[k]))return;const mx=d==='h'?(A+.5)*CS:A*CS,my=d==='h'?Bb*CS:(Bb+.5)*CS,dd=Math.hypot(mx-o.x,my-o.y);if(!best||dd<best.d)best={k,d:dd,shell:isShellEdge(d,A,Bb)}});
+      if(!best||best.d>1.2)return;if(o.main){if(L!==0)return;if(Math.abs(o.y-BPW)<.05){delete Lv.e['h:3:8'];Lv.fd=2;FD[2].keys.forEach(q=>Lv.e[q]='door')}else Lv.e[best.k]='door';return}
+      const t=o.type==='swin'?'swindow':o.type==='gap'?'open':o.type;if(t==='open'&&!best.shell)return;if(!best.shell&&!Lv.e[best.k])return;Lv.e[best.k]=t});
+    // floors: every cell gets the tiles of its room
+    for(let k=0;k<H*H;k++){const c={x:(k%H+.5)*CS,y:((k/H|0)+.5)*CS},ri=regionAt(c);if(ri<0)continue;const t=tileOf(ri);if(t)Lv.fl[k]=NEW_TILE[t]||'floor_tile'}});
+  Lv.wr=runs;
+  // furniture keeps its place: the nearest free square, and the rest as a small shift
+  BFF(Pl,L).forEach(f=>{const t=f.t;if(!ITEMS[t]){lost.coins+=(BP_NEW[t]||{cost:0}).cost;lost.items++;return}
+    const ci=Math.max(0,Math.min(H-1,Math.floor(f.x/CS))),cj=Math.max(0,Math.min(H-1,Math.floor(f.z/CS)));let k=-1,bd=1e9;
+    for(let q=0;q<H*H;q++){if(Lv.f[q])continue;const dd=Math.hypot((q%H)-ci,(q/H|0)-cj);if(dd<bd){bd=dd;k=q}}if(k<0){lost.coins+=ITEMS[t].cost;lost.items++;return}
+    const v={t,r:f.r||0,dx:+(f.x/CS-(k%H+.5)).toFixed(3),dz:+(f.z/CS-((k/H|0)+.5)).toFixed(3)};['c','s','sw','sl','w','l'].forEach(q=>{if(f[q]!=null)v[q]=f[q]});Lv.f[k]=v});
+  return Lv}
+function bpValue(Pl){let s=0;for(let L=0;L<bpFloors(Pl);L++){const p=BPF(Pl,L);s+=Math.max(0,(p.paid||0)-(p.gift||0))}return s+(Pl.roof?ROOF[Pl.roof].cost:0)+SIGNS[Pl.sign||'none'].cost}
+function switchToOld(){const Pl=cur;if(!Pl||!Pl.bp)return;const lost={walls:0,items:0,coins:0},lv=[];for(let L=0;L<bpFloors(Pl);L++)lv.push(planToLevel(Pl,L,lost));
+  const back=Math.max(0,bpValue(Pl)-oldCredit({lv,roof:Pl.roof,sign:Pl.sign}))+lost.coins,nf=lv.length;
+  modal(`<h2>Switch to room by room?</h2><p>Your ${nf>1?nf+' floors':'house'} with walls, doors, windows, open walls, floors and furniture move to the room-by-room squares. Walls move to the nearest square line.</p>${lost.walls?`<p>${lost.walls} slanted wall${lost.walls>1?'s':''} can't be copied.</p>`:''}${back?`<p>You get <b>${VC(back)}</b> back.</p>`:''}<p><small>You can switch back to Draw it myself any time.</small></p><div class="btns"><button class="btn" id="soN">Not now</button><button class="btn go" id="soY">Switch</button></div>`,()=>{
+    $('soN').onclick=closeModal;$('soY').onclick=()=>{closeModal();S.money+=back;Pl.lv=lv;Pl.parking=false;delete Pl.bp;delete Pl.bf;delete Pl.bpU;delete Pl.design;bpSelect(null);bpCl=0;cl=0;bpMode='out';
+      if(hero.g)hero.y=.2;renderPlot(Pl);toolsUI();actUI();hud();save();SFX.play('build');hint('Room by room now. Tap Draw it in the menu to go back'+(back?'. You got '+VC(back)+' back':''),4000)}})}
+window.__sw={old:()=>switchToOld(),lvl:(L)=>planToLevel(cur,L,{walls:0,items:0,coins:0}),plan:()=>cur&&oldToPlan(cur),credit:()=>cur&&oldCredit(cur),go:()=>switchToDraw(),cat:catIds};
 
 // ================= v39 lobby and parking: reception desk, elevator, parking items, concrete floor, wide car opening =================
 Object.assign(ITEMS,{
