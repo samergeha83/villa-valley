@@ -2204,7 +2204,7 @@ function bpFloorGo(d){const Pl=cur,n=bpFloors(Pl),from=Math.min(bpCl,n-1),to=Mat
   else{const rp=pts.slice().reverse();heroWalk(rp[0].x,rp[0].z,()=>{if(cur!==Pl)return;bpCl=to;show();hero.path={pts:rp,i:1,done:null}},1.4)}
   hint(d>0?'Walking up the stairs to floor '+(to+1):'Walking down the stairs to floor '+(to+1),1800)}
 // Floors menu of a drawn house
-function bpFloorsMenu(){const Pl=cur,n=bpFloors(Pl),top=n>1?BPF(Pl,n-1):null,topEmpty=top&&!BFF(Pl,n-1).length,back=top?(top.paid||0):0;
+function bpFloorsMenu(){const Pl=cur,n=bpFloors(Pl),top=n>1?BPF(Pl,n-1):null,topEmpty=top&&!BFF(Pl,n-1).length,back=top?Math.max(0,(top.paid||0)-(top.gift||0)):0;
   modal(`<h2>Floors</h2><p>Your ${(BP_TYPES[Pl.bp.type]||BP_TYPES.house).name.toLowerCase()} has ${n} floor${n>1?'s':''}. Up to ${MAX_FLOORS}. Draw each floor on the blueprint: it starts with the walls of the floor below.</p>
    <p><small>To go up, put <b>Zig-zag stairs</b> or an <b>Elevator</b> (Lobby and parking tab) on the floor below. The roof goes on the top floor.</small></p>
    <div class="btns" style="flex-direction:column"><button class="btn go" id="flAdd" ${n>=MAX_FLOORS?'disabled':''}>Draw floor ${n+1}</button>${Array.from({length:n},(_,L)=>`<button class="btn" data-fe="${L}">Edit the plan of floor ${L+1}</button>`).join('')}
@@ -2387,10 +2387,10 @@ function catIds(cat){const own=[...Object.keys(KITS).filter(k=>KITS[k].cat===cat
 // --- 2. switching: the walls, doors, windows, floors and furniture of floor 1 are copied onto the blueprint
 let bpConv=null,bpConvPlan=null,bpConvCredit=0;
 const OLD_TILE={floor_wood:'wood',floor_tile:'ceramic',floor_marble:'marble'};
-function oldToPlan(Pl){const Lv=Pl.lv[0],p={type:'house',out:{x:0,y:0,w:BPW,h:BPW},walls:[],open:[],tiles:[],paid:0,wall:null,rf:'none',rc:'#c0503a'};
+function oldToPlan(Pl,L=0){const Lv=Pl.lv[L],up=L>0,p={type:'house',out:{x:0,y:0,w:BPW,h:BPW},walls:[],open:[],tiles:[],paid:0,wall:null,rf:'none',rc:'#c0503a'};
   if(Pl.sign)for(const[k,T]of Object.entries(BP_TYPES))if(T.sign===Pl.sign)p.type=k;
   const seg=k=>{const[d,a,b]=k.split(':'),A=+a,Bb=+b;return d==='h'?[{x:A*CS,y:Bb*CS},{x:(A+1)*CS,y:Bb*CS}]:[{x:A*CS,y:Bb*CS},{x:A*CS,y:(Bb+1)*CS}]};
-  const fd=fdKeys(Lv);let mainDone=false;
+  const fd=up?[]:fdKeys(Lv);let mainDone=up;
   EDGES.forEach(k=>{const t=edgeType(Lv,k);if(!t)return;const[d,a,b]=k.split(':'),shell=isShellEdge(d,+a,+b),[s0,s1]=seg(k),mid={x:(s0.x+s1.x)/2,y:(s0.y+s1.y)/2};
     if(fd.includes(k)&&t==='door'){if(!mainDone){mainDone=true;const xs=fd.map(q=>+q.split(':')[1]);p.open.push({x:(Math.min(...xs)+Math.max(...xs)+1)/2*CS,y:BPW,type:'door',main:true})}return}
     if(!shell)p.walls.push({a:s0,b:s1});
@@ -2408,17 +2408,23 @@ function oldToPlan(Pl){const Lv=Pl.lv[0],p={type:'house',out:{x:0,y:0,w:BPW,h:BP
 // coins you get back for the old shell when the drawn house is built (shown as "Already paid" on the blueprint)
 // the square shell you already have counts too (its outside walls, floor and main door at blueprint prices)
 const SHELL_CREDIT=4*BPW*BP_PRICE.wall+BPW*BPW*BP_PRICE.floor+BP_PRICE.main;
-function oldCredit(Pl){const Lv=Pl.lv[0];let s=SHELL_CREDIT+(Lv.wr||0)*WALL_RUN+FD[Lv.fd||1].cost;
-  Object.entries(Lv.e).forEach(([k,v])=>{if(isFD(Lv,0,k)&&v==='door')return;s+=ITEMS[v].cost});Object.values(Lv.fl).forEach(v=>s+=ITEMS[v].cost);
-  Object.values(Lv.f).forEach(v=>{if(isStair(v.t)&&!v.free)s+=ITEMS[v.t].cost});s+=Pl.roof?ROOF[Pl.roof].cost:0;s+=SIGNS[Pl.sign||'none'].cost;return s}
+function oldCredit(Pl,all=true){const lvs=all?Pl.lv:Pl.lv.slice(0,1);let s=SHELL_CREDIT+FD[Pl.lv[0].fd||1].cost+(lvs.length-1)*FLOOR_COST;
+  lvs.forEach((Lv,L)=>{s+=(Lv.wr||0)*WALL_RUN;Object.entries(Lv.e).forEach(([k,v])=>{if(isFD(Lv,L,k)&&v==='door')return;if(ITEMS[v])s+=ITEMS[v].cost});Object.values(Lv.fl).forEach(v=>{if(ITEMS[v])s+=ITEMS[v].cost});
+    Object.values(Lv.f).forEach(v=>{if(isStair(v.t)&&!v.free&&ITEMS[v.t])s+=ITEMS[v.t].cost})});
+  s+=Pl.roof?ROOF[Pl.roof].cost:0;s+=SIGNS[Pl.sign||'none'].cost;return s}
+// v41: floors 2 to 4 of a switched house become drawn floors, already paid (what you paid for them stays with them)
+let bpConvUp=[];
+function upCost(p){const o=bpEdFl;bpEdFl=1;try{return withPlan(p,()=>bpCost().total)}finally{bpEdFl=o}}
+function oldFurn(Lv){const out=[];Object.entries(Lv.f).forEach(([k,v])=>{const t=v.t==='stairs'?'zstairs':v.t;if(!ITEMS[t])return;const f={t,x:(k%H+.5+(v.dx||0))*CS,z:((k/H|0)+.5+(v.dz||0))*CS,r:v.r||0};if(v.c)f.c=v.c;if(v.s&&!isStair(t))f.s=v.s;out.push(f)});return out}
 function switchToDraw(){const Pl=cur;if(!Pl||Pl.bp)return;
-  if(Pl.lv.length>1||Pl.parking)return modal(`<h2>Draw it myself</h2><p>The blueprint is for houses with one floor. Remove the extra floors${Pl.parking?' and the parking':''} first (Outside menu), then switch.</p><div class="btns"><button class="btn go" id="swOk">OK</button></div>`,()=>{$('swOk').onclick=closeModal});
-  const n=Object.keys(Pl.lv[0].f).length;
-  modal(`<h2>Switch to Draw it myself?</h2><p>Your walls, doors, windows and floors are put on the blueprint paper. Change anything you like there, then tap <b>Build it</b>.</p><p>Your house shell and what you paid for walls, floors${Pl.roof?', roof':''}${Pl.sign?', sign':''} count as already paid. Your ${n?n+' furniture item'+(n>1?'s':'')+' and ':''}garden stay.</p><p><small>If you close the blueprint without building, nothing changes.</small></p><div class="btns"><button class="btn" id="swN">Not now</button><button class="btn go" id="swY">Open the blueprint</button></div>`,()=>{
-    $('swN').onclick=closeModal;$('swY').onclick=()=>{closeModal();bpConv=Pl;bpConvCredit=oldCredit(Pl);bpConvPlan=oldToPlan(Pl);bpConvPlan.paid=bpConvCredit;bpOpen(Pl);hint('Here is your house on the blueprint. Change it, then tap Build it',4000)}})}
+  if(Pl.parking)return modal(`<h2>Draw it myself</h2><p>The blueprint has no parking underneath yet. Remove the parking first (Outside menu), then switch. You can use the Lobby and parking items on floor 1 instead.</p><div class="btns"><button class="btn go" id="swOk">OK</button></div>`,()=>{$('swOk').onclick=closeModal});
+  const n=Pl.lv.reduce((a,Lv)=>a+Object.values(Lv.f).filter(v=>!isStair(v.t)).length,0),nf=Pl.lv.length;
+  modal(`<h2>Switch to Draw it myself?</h2><p>Your walls, doors, windows and floors are put on the blueprint paper.${nf>1?` All ${nf} floors come with you: draw floor 1 now, then use <b>Floors</b> to change the others.`:''} Change anything you like there, then tap <b>Build it</b>.</p><p>Your house shell and what you paid for walls, floors${Pl.roof?', roof':''}${Pl.sign?', sign':''} count as already paid. Your ${n?n+' furniture item'+(n>1?'s':'')+' and ':''}garden stay.</p><p><small>If you close the blueprint without building, nothing changes.</small></p><div class="btns"><button class="btn" id="swN">Not now</button><button class="btn go" id="swY">Open the blueprint</button></div>`,()=>{
+    $('swN').onclick=closeModal;$('swY').onclick=()=>{closeModal();bpConv=Pl;bpConvCredit=oldCredit(Pl);bpConvPlan=oldToPlan(Pl);bpConvUp=Pl.lv.slice(1).map((Lv,i)=>{const p=oldToPlan(Pl,i+1);p.paid=upCost(p);const old=oldCredit({lv:[{e:{},f:{},fl:{}},Lv],roof:null,sign:null})-SHELL_CREDIT-FD[1].cost;if(p.paid>old)p.gift=p.paid-old;p.bf=oldFurn(Lv);return p});
+      bpConvCredit=oldCredit(Pl,false);bpConvPlan.paid=bpConvCredit;bpEdFl=0;bpOpen(Pl);hint('Here is your house on the blueprint. Change it, then tap Build it',4000)}})}
 // called when Build it is tapped on a switched house, before the drawn house replaces the old one
-function convFinish(Pl,total){const extra=Math.max(0,bpConvCredit-total);S.money+=extra;const Lv=Pl.lv[0];
-  Pl.bf=Pl.bf||[];Object.entries(Lv.f).forEach(([k,v])=>{if(isStair(v.t))return;const f={t:v.t,x:(k%H+.5+(v.dx||0))*CS,z:((k/H|0)+.5+(v.dz||0))*CS,r:v.r||0};if(v.c)f.c=v.c;Pl.bf.push(f)});
+function convFinish(Pl,total){const extra=Math.max(0,bpConvCredit-total);S.money+=extra;Pl.bf=(Pl.bf||[]).concat(oldFurn(Pl.lv[0]));
+  if(bpConvUp.length){bpConvUp.forEach(p=>{p.type=plan.type;p.out={...plan.out}});Pl.bpU=bpConvUp}bpConvUp=[];
   Pl.lv=[emptyLevel(true)];delete Pl.design;cl=0;bpConv=null;if(extra)setTimeout(()=>hint('You got '+VC(extra)+' back from the old house',3500),2600)}
 window.__sw={plan:()=>cur&&oldToPlan(cur),credit:()=>cur&&oldCredit(cur),go:()=>switchToDraw(),cat:catIds};
 
