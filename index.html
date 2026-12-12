@@ -577,16 +577,17 @@ function renderLevel(house,Pl,Lv,L,cut){
       const dh=n===3?2.3:2.1;if(!cut)B(seg,outer,0,dh,0,w,WALL_H-dh,WT);B(seg,MT.frame,-w/2+.05,0,0,.1,Math.min(dh,wh+.3),WT+.06);B(seg,MT.frame,w/2-.05,0,0,.1,Math.min(dh,wh+.3),WT+.06);
       if(n===2){[-1,1].forEach(sd=>{const lf=B(seg,MT.door,sd*w/4,0,0,w/2-.1,cut?.9:dh-.02,.06);if(cut){lf.rotation.y=sd*.7;lf.position.z=.3}else B(seg,mat('#e6c35a',{m:.8,r:.3}),sd*.12,1,.06,.06,.2,.06)})}
       else{for(let q=0;q<3;q++){const px=-w/2+CS*(q+.5);if(q!==1||!cut)B(seg,MT.glass,px,0,0,CS-.12,cut?.9:dh-.04,.05,false);B(seg,MT.frame,px+CS/2,0,0,.06,Math.min(dh,wh+.3),WT+.04)}if(!cut)B(seg,MT.frame,0,dh-.08,0,w,.08,WT+.06)}
-      if(cut){seg.userData.pick={type:'edge',key:'h:3:8'};B(seg,MT.pk,0,0,0,w,1.1,.6,false);if(tool==='door'||tool==='window'||tool==='swindow')B(seg,MT.hl,0,.05,0,w-.24,.16,WT+.22,false)}house.add(seg);return}
+      if(cut){seg.userData.pick={type:'edge',key:'h:3:8'};B(seg,MT.pk,0,0,0,w,1.1,.6,false);if(tool==='door'||tool==='window'||tool==='swindow'||tool==='opening'||tool==='open')B(seg,MT.hl,0,.05,0,w-.24,.16,WT+.22,false)}house.add(seg);return}
     const seg=new THREE.Group();if(d==='h')seg.position.set((A+.5)*CS,.12,Bb*CS);else{seg.position.set(A*CS,.12,(Bb+.5)*CS);seg.rotation.y=Math.PI/2}
     const m=shell?outer:MT.inner;if(!MT.hl){MT.pk=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});MT.hl=new THREE.MeshBasicMaterial({color:'#7ed957',transparent:true,opacity:.85});MT.hlD=new THREE.MeshBasicMaterial({color:'#1d3557',transparent:true,opacity:.55});MT.hlS=new THREE.MeshBasicMaterial({color:'#ff6b35'})}
     if(t==='wall')B(seg,m,0,0,0,CS+WT,wh,WT);
     else if(t==='door'){const dh=2.1;if(!cut)B(seg,m,0,dh,0,CS,WALL_H-dh,WT);B(seg,MT.frame,-.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);B(seg,MT.frame,.52,0,0,.07,Math.min(dh,wh+.3),WT+.04);const hp=new THREE.Group();hp.position.x=-.48;seg.add(hp);B(hp,MT.door,.48,0,0,.96,cut?.9:dh-.02,.06);if(!cut)B(hp,mat('#e6c35a',{m:.8,r:.3}),.84,1,.06,.06,.06,.06);doorLeaves.push({p:hp,Pl,o:0})}
     else if(t==='swindow'){const sill=1.45,top=2.1,gw=.7,sw=(CS-gw)/2;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);[-1,1].forEach(sd=>B(seg,m,sd*(gw/2+sw/2),sill,0,sw,top-sill,WT));B(seg,MT.glass,0,sill,0,gw,top-sill,.04,false);B(seg,MT.frame,0,sill,0,gw+.1,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,gw+.1,.06,WT+.06)}else B(seg,MT.frame,0,Math.min(sill,wh),0,gw+.1,.06,WT+.06)}
     else if(t==='window'){const sill=.9,top=2.15;B(seg,m,0,0,0,CS,Math.min(sill,wh),WT);if(!cut){B(seg,m,0,top,0,CS,WALL_H-top,WT);B(seg,MT.glass,0,sill,0,CS-.1,top-sill,.04,false);B(seg,MT.frame,0,sill,0,CS,.06,WT+.06);B(seg,MT.frame,0,top-.06,0,CS,.06,WT+.06);B(seg,MT.frame,0,sill,0,.05,top-sill,WT+.02)}else B(seg,MT.frame,0,sill,0,CS,.06,WT+.06)}
-    if(cut){seg.userData.pick={type:'edge',key};if(t!=='wall')B(seg,MT.pk,0,0,0,CS-.1,1.1,.6,false);if(tool==='door'||tool==='window'||tool==='swindow')B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
+    else if(t==='opening'){if(!cut)B(seg,m,0,2.45,0,CS+WT,WALL_H-2.45,WT);B(seg,'#ffd23f',0,.01,0,CS,.02,WT+.04,false)}
+    if(cut){seg.userData.pick={type:'edge',key};if(t!=='wall')B(seg,MT.pk,0,0,0,CS-.1,1.1,.6,false);if(tool==='door'||tool==='window'||tool==='swindow'||tool==='opening'||tool==='open')B(seg,MT.hl,0,t==='wall'?wh:.05,0,CS-.24,.16,WT+.22,false)}house.add(seg)});
   if(cut&&tool==='wall'){for(let x=0;x<=H;x++)for(let z=0;z<=H;z++){const st=wallStart&&wallStart[0]===x&&wallStart[1]===z;B(house,st?MT.hlS:MT.hlD,x*CS,.12,z*CS,st?.45:.28,st?.5:.12,st?.45:.28,false)}}
-  Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5+(v.dx||0))*CS,z=((k/H|0)+.5+(v.dz||0))*CS;const o=v.t==='zstairs'?zStairs(!cut&&L<Pl.lv.length-1):furn(v.t,v.c);o.userData.fk=k;o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const zs=v.t==='zstairs',sw=zs?1:v.w||v.s||1,sl=zs?1:v.l||v.s||1;o.scale.set(sw,Math.min(1.3,1+(Math.max(sw,sl)-1)*.3),sl);if(moving&&moving.k===+k&&cut)o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45}});if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});
+  Object.entries(Lv.f).forEach(([k,v])=>{const x=(k%H+.5+(v.dx||0))*CS,z=((k/H|0)+.5+(v.dz||0))*CS;const o=v.t==='zstairs'?zStairs(!cut&&L<Pl.lv.length-1):furn(v.t,v.c);o.userData.fk=k;liftReg(o);o.position.set(x,.15,z);o.rotation.y=-v.r*Math.PI/2;const zs=v.t==='zstairs'||v.t==='lift'||v.t==='pillar',sw=zs?1:v.w||v.s||1,sl=zs?1:v.l||v.s||1;o.scale.set(sw,Math.min(1.3,1+(Math.max(sw,sl)-1)*.3),sl);if(moving&&moving.k===+k&&cut)o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45}});if(cut)o.userData.pick={type:'furn',k:+k};house.add(o)});if(L>0)liftGhosts(house,Pl,L);if(Object.values(Lv.e).includes('open'))openColumns(house,Lv,L);
 }
 function renderParking(g,Pl,editing){
   const p=new THREE.Group();p.position.set(HO*CS,.18,HO*CS);g.add(p);const S8=H*CS;
@@ -702,6 +703,7 @@ function furn(t,c){if(c||(window.__BPN&&window.__BPN[t]))return furnC(t,c);const
   case 'tv':B(g,'#5a3a1c',0,0,-.4,1.3,.45,.4);B(g,'#111',0,.5,-.42,1.15,.68,.05);B(g,'#1d3557',0,.53,-.395,1.08,.62,.01,false);break;
   case 'coffee':B(g,'#9a6a3c',0,.38,0,.9,.05,.55);[[-.4,-.22],[.4,-.22],[-.4,.22],[.4,.22]].forEach(([x,z])=>B(g,'#5a3a1c',x,0,z,.05,.38,.05));B(g,'#ff6b35',.2,.43,0,.15,.1,.15);break;
   case 'plant':g.add(mk(G.cyl,'#c45a3a',0,.2,0,.4,.4,.4));g.add(mk(G.ico,'#3f9b3a',0,.75,0,.7,.8,.7));break;
+  case 'reception':case 'lift':case 'pspace':case 'pcar':case 'pcar2':case 'barrier':case 'pillar':case 'psign':lobbyItem(g,t);break;
   case 'zstairs':g.add(zStairs(false));break;
   case 'stairs':for(let q=0;q<7;q++)B(g,'#c8945a',0,q*.32,-.6+q*.19,1.2,.32,.22);B(g,'#5a3a1c',.62,0,0,.05,2.4,1.4);break;
   case 'piano':B(g,'#111',0,0,-.35,1.3,1.15,.55);B(g,'#fafafa',0,.72,.02,1.2,.04,.22);B(g,'#111',0,.25,-.05,1.2,.04,.05);break;
@@ -771,7 +773,7 @@ function toolsUI(){if(view!=='build'||!cur||!cur.bp)bpSelect(null);if(view==='bu
   tray.classList.remove('shut');
   $('tabs').innerHTML=`<button class="tab hide" id="tHide">&#9660; Hide</button>`+CATS.map(([id,n])=>`<button class="tab ${cat===id?'on':''}" data-c="${id}">${n}</button>`).join('');$('tHide').onclick=()=>setTray(false);
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{cat=b.dataset.c;toolsUI()});
-  const ids=catIds(cat);
+  const ids=cat==='lobby'?[...new Set([...catIds(cat),...LOBBY_EXTRA.filter(k=>ITEMS[k])])]:catIds(cat);
   $('tools').innerHTML=ids.map(id=>{const kit=KITS[id],it=ITEMS[id];const lk=it&&!unlocked(it);const cost=kit?kit.items.reduce((s,t)=>s+ITEMS[t].cost,0):it.cost;const name=kit?kit.name:it.name;
     return `<div class="tool ${tool===id?'on':''} ${lk?'lock':''}" data-t="${id}"><img src="${iconFor(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):it&&it.kind==='erase'?'Refund':id==='wall'?VC(WALL_RUN)+' any size':VC(cost)+(it&&it.kind==='floor'?' / sq':'')}</small></div>`}).join('');
   $('tools').querySelectorAll('.tool').forEach(t=>t.onclick=()=>{const id=t.dataset.t,it=ITEMS[id];if(it&&!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);tool=tool===id?null:id;wallStart=null;moving=null;if(cur)renderPlot(cur);if(tool){trayOpen=false;localStorage.setItem('villaValley.tray','0')}toolsUI();if(!tool)return hint('Tap anything you placed to turn it, resize it or remove it');
@@ -809,7 +811,7 @@ function itemPopup(target){
   else {const o=cur.g[target.k];name=ITEMS[o.t].name;refund=ITEMS[o.t].cost}
   const shell=target.type==='edge'&&isShellEdge(...(([d,a,b])=>[d,+a,+b])(target.key.split(':')));
   const fo=canTurn?Lv.f[target.k]:null,pw=fo?Math.round((fo.w||fo.s||1)*100):100,pl=fo?Math.round((fo.l||fo.s||1)*100):100;
-  const sizeRow=canTurn&&fo.t!=='zstairs'?`<div class="sz"><label>Width <b id="pWv">${pw}%</b><input type="range" id="pW" min="50" max="250" step="5" value="${pw}"></label><label>Length <b id="pLv">${pl}%</b><input type="range" id="pL" min="50" max="250" step="5" value="${pl}"></label></div>`:'';
+  const sizeRow=canTurn&&!['zstairs','lift','pillar'].includes(fo.t)?`<div class="sz"><label>Width <b id="pWv">${pw}%</b><input type="range" id="pW" min="50" max="250" step="5" value="${pw}"></label><label>Length <b id="pLv">${pl}%</b><input type="range" id="pL" min="50" max="250" step="5" value="${pl}"></label></div>`:'';
   modal(`<h2>${esc(name)}</h2>${sizeRow}${fo&&canColour(fo.t)?'<p style="margin:6px 0 0"><b>Colour</b></p>'+colRow(fo.c,'data-oc'):''}<p>What do you want to do?</p><div class="btns">${fo&&SEATS[fo.t]?'<button class="btn sell" id="pSit">Sit here</button>':''}${canTurn?'<button class="btn" id="pT">Turn it</button><button class="btn go" id="pM">Move it</button>':''}<button class="btn hot" id="pR">Remove${refund?' (+'+VC(refund)+')':''}</button><button class="btn" id="pC">Cancel</button></div>${shell?'<p><small>Removing it puts the outside wall back.</small></p>':''}`,()=>{
     $('pC').onclick=closeModal;
     if(canTurn){$('pT').onclick=()=>{snap();Lv.f[target.k].r=(Lv.f[target.k].r+1)%4;closeModal();changed()};
@@ -874,6 +876,7 @@ function placeAt(lx,lz){if(cur&&cur.bp)return bpTap(lx,lz);buildSpot=[lx,lz];
   if(kind==='edge'&&t==='wall')return wallTap(hx,hz);
   if(kind==='edge'){
     if(ne.d>.4)return hint('Tap closer to a grid line');const key=ne.key,curT=edgeType(Lv,key);const [dd,a,b]=key.split(':'),shell=isShellEdge(dd,+a,+b);
+    if(t==='open'&&!shell)return hint('This one is for outside walls. Inside walls go away with Remove');
     if(t==='wall'){if(curT){if(Lv.e[key])return itemPopup({type:'edge',key});return hint('This is an outside wall already')}if(!pay(it.cost))return;snap();SFX.place(kind);S.money-=it.cost;Lv.e[key]='wall';return changed()}
     if(!curT)return hint(`Build a wall first, then make it a ${it.name.toLowerCase()}`);if(curT===t)return itemPopup({type:'edge',key});
     if(cl===0&&isFD(Lv,0,key))return frontDoorMenu();
@@ -887,7 +890,7 @@ function placeAt(lx,lz){if(cur&&cur.bp)return bpTap(lx,lz);buildSpot=[lx,lz];
     if(spots.length<items.length)return hint('Not enough free space along the walls of this room. Make the room bigger or clear it');const cost=items.reduce((s,x)=>s+ITEMS[x].cost,0);if(!pay(cost))return;snap();SFX.place(kind);S.money-=cost;items.forEach((x,q)=>Lv.f[spots[q].k]={t:x,r:spots[q].r});changed();return hint(KITS[t].name+' arranged along the walls of the room')}
 }
 const stairsOn=Lv=>Object.values(Lv.f).filter(o=>isStair(o.t)).length;
-function fixStairs(Pl,quiet){const n=Pl.lv.length;Pl.lv.forEach((Lv,L)=>{if(L<n-1&&!stairsOn(Lv)){let moved=0;[STAIR_CELL-1,STAIR_CELL,STAIR_CELL-1+H,STAIR_CELL+H].forEach(k=>{const o=Lv.f[k];if(!o)return;if(!quiet){S.money+=o.free?0:ITEMS[o.t].cost;moved++}delete Lv.f[k]});if(moved)hint('Things in the corner were moved out for the stairs. Money refunded');Lv.f[STAIR_CELL]={t:'zstairs',r:0,dx:-.5,dz:.5,free:1}}})}
+function fixStairs(Pl,quiet){const n=Pl.lv.length;Pl.lv.forEach((Lv,L)=>{if(L<n-1&&!stairsOn(Lv)&&!liftFind(Pl,L)){let moved=0;[STAIR_CELL-1,STAIR_CELL,STAIR_CELL-1+H,STAIR_CELL+H].forEach(k=>{const o=Lv.f[k];if(!o)return;if(!quiet){S.money+=o.free?0:ITEMS[o.t].cost;moved++}delete Lv.f[k]});if(moved)hint('Things in the corner were moved out for the stairs. Money refunded');Lv.f[STAIR_CELL]={t:'zstairs',r:0,dx:-.5,dz:.5,free:1}}})}
 
 function exteriorMenu(){
   const Pl=cur,n=Pl.lv.length;
@@ -896,12 +899,13 @@ function exteriorMenu(){
   modal(`<h2>Outside of the house</h2>
   <h3>Floors</h3><p>${n} floor${n>1?'s':''}${Pl.parking?' with parking underneath':''}. Up to ${MAX_FLOORS} floors.</p>
   <div class="btns"><button class="btn" id="xAdd" ${n>=MAX_FLOORS?'disabled':''}>Add a floor<br>${VC(FLOOR_COST)}</button><button class="btn" id="xRem" ${n>1?'':'disabled'}>Remove top floor${topEmpty?'':'<br><small>empty it first</small>'}</button><button class="btn ${Pl.parking?'go':''}" id="xPark">${Pl.parking?'Remove parking':'Parking underneath<br>'+VC(PARKING_COST)}</button></div>
+  <h3>Open sides for parking</h3><p><small>Take away all the outside walls of floor ${cl+1} for free (the front door stays). Columns hold up the floors above. Put them back for free any time.</small></p><div class="btns"><button class="btn" id="xOpen">Remove outside walls of floor ${cl+1} (free)</button><button class="btn" id="xShut">Put them back</button></div>
   <h3>Roof</h3><p>Buyers only buy a house with a roof. It hides while you build inside.</p><div class="btns">${Object.entries(ROOF).map(([k,o])=>opt('roof',k,o,Pl.roof===k)).join('')}</div>
   <h3>Outside walls</h3><div class="btns">${Object.entries(FACADE).map(([k,o])=>opt('fac',k,o,Pl.facade===k)).join('')}</div>
   <h3>Fence and gate</h3>${Pl.roof?'':'<p><small>Finish the house with a roof first, then build a fence and gate.</small></p>'}<div class="btns">${Object.entries(FENCES).map(([k,o])=>opt('fen',k,o,(Pl.fence||'none')===k,!Pl.roof)).join('')}</div>
   <h3>Sign on the building</h3>${Pl.roof?'<p><small>Put up a sign to make it a restaurant, coffee shop, school, hotel and more. When you sell it, a company for that business comes to buy it.</small></p>':'<p><small>Finish the house with a roof first, then put up a sign.</small></p>'}<div class="btns signs">${Object.entries(SIGNS).map(([k,o])=>opt('sgn',k,o,(Pl.sign||'none')===k,!Pl.roof)).join('')}</div>${Pl.sign&&Pl.sign!=='none'?`<p><small>Which wall? (free to move)</small></p><div class="btns">${[['front','Front wall'],['left','Left wall'],['right','Right wall'],['back','Back wall']].map(([k,nm])=>`<button class="btn ${(Pl.signWall||'front')===k?'go':''}" data-sw="${k}">${nm}</button>`).join('')}</div>`:''}
   <div class="btns"><button class="btn" id="xc">Done</button><button class="btn go" id="xv">Look at the outside</button></div>`,el=>{
-    $('xc').onclick=closeModal;$('xv').onclick=()=>{closeModal();peek()};
+    $('xc').onclick=closeModal;$('xOpen').onclick=()=>{snap();const n=openSides(Pl,cl,true);SFX.play('build');changed();closeModal();hint(n?'Outside walls of floor '+(cl+1)+' removed. Now it is open for cars':'They are open already')};$('xShut').onclick=()=>{snap();const n=openSides(Pl,cl,false);SFX.play('build');changed();closeModal();hint(n?'Outside walls are back':'All outside walls are already there')};$('xv').onclick=()=>{closeModal();peek()};
     $('xAdd').onclick=()=>{if(!pay(FLOOR_COST))return;snap();SFX.play('build');S.money-=FLOOR_COST;Pl.lv.push(emptyLevel(false));fixStairs(Pl);cl=Pl.lv.length-1;changed();closeModal();hint('New floor added! You are now building floor '+(cl+1)+'. The stairs are in the corner')};
     $('xRem').onclick=()=>{if(!topEmpty)return hint('Take everything off the top floor first');snap();SFX.play('build');S.money+=FLOOR_COST;Pl.lv.pop();fixStairs(Pl);cl=Math.min(cl,Pl.lv.length-1);changed();exteriorMenu()};
     $('xPark').onclick=()=>{if(Pl.parking){snap();SFX.play('build');S.money+=PARKING_COST;Pl.parking=false}else{if(!pay(PARKING_COST))return;snap();SFX.play('build');S.money-=PARKING_COST;Pl.parking=true}changed();exteriorMenu()};
@@ -955,7 +959,7 @@ function pickTap(){if(moving)return false;const pg=plotGroups[cur.j*PLOTS+cur.i]
   const it=tool&&ITEMS[tool],kind=tool?(KITS[tool]?'kit':it.kind):null;
   for(const h of ray.intersectObject(pg,true)){let o=h.object,pk=null;while(o&&o!==pg){if(o.userData.pick){pk=o.userData.pick;break}o=o.parent}if(!pk)continue;
     if(pk.type==='edge'){const [d,a,b]=pk.key.split(':'),A=+a,Bb=+b,ex=d==='h'?(HO+A+.5)*CS:(HO+A-(A===H?.02:0))*CS,ez=d==='h'?(HO+Bb-(Bb===H?.02:0))*CS:(HO+Bb+.5)*CS;
-      if(tool==='door'||tool==='window'||tool==='swindow'){placeAt(ex,ez);return true}
+      if(tool==='door'||tool==='window'||tool==='swindow'||tool==='opening'||tool==='open'){placeAt(ex,ez);return true}
       if(tool&&kind!=='erase')return false;if(!LV().e[pk.key])return false;if(kind==='erase'){placeAt(ex,ez);return true}itemPopup(pk);return true}
     if(pk.type==='furn'&&!LV().f[pk.k])return false;if(pk.type==='garden'&&!cur.g[pk.k])return false;
     if(kind==='erase'){if(pk.type==='furn')placeAt((HO+pk.k%H+.5)*CS,(HO+(pk.k/H|0)+.5)*CS);else placeAt((pk.k%P_+.5)*CS,((pk.k/P_|0)+.5)*CS);return true}
@@ -987,7 +991,7 @@ function loop(){if(window.__bpOpen){clock.getDelta();requestAnimationFrame(loop)
   else{stepZoom(dt);controls.update()}
   clouds.forEach((c,k)=>{c.position.x+=dt*(1+k*.15);if(c.position.x>200)c.position.x=-200});
   walkers.forEach(w=>{w.a+=dt*w.s;const[ox,oz]=plotOrigin(w.P.i,w.P.j),R=PW/2+1.2;w.p.position.set(ox+PW/2+Math.cos(w.a)*R,(w.real?0:Math.abs(Math.sin(w.a*14))*.08),oz+PW/2+Math.sin(w.a)*R);w.p.rotation.y=-w.a});
-  moveTraffic(dt);realStep(dt);stepHero(dt);stepGhosts(dt);stepFX(dt);if((loopN=(loopN+1)%20)===0&&S)joyUI();
+  moveTraffic(dt);realStep(dt);liftStep(dt);stepHero(dt);stepGhosts(dt);stepFX(dt);if((loopN=(loopN+1)%20)===0&&S)joyUI();
   renderer.render(scene,camera);requestAnimationFrame(loop)}
 
 // ================= sound effects and nature sounds (made in the browser, no files) =================
@@ -1167,7 +1171,7 @@ function wallBlock(x,z,nx,nz){if(!S)return[nx,nz];const r=.22/CS;
   for(const Pl of S.plots){if(!Pl.by)continue;const[ox,oz]=plotOrigin(Pl.i,Pl.j),bx=ox+HO*CS,bz=oz+HO*CS,E=H*CS+1;
     if(nx<bx-1||nx>bx+E||nz<bz-1||nz>bz+E)continue;if(Pl.bp){[nx,nz]=bpBlock(Pl,x,z,nx,nz);continue}const Lv=(view==='build'&&Pl===cur)?Pl.lv[cl]:Pl.lv[0];
     const u=(x-bx)/CS,v=(z-bz)/CS;let nu=(nx-bx)/CS,nv=(nz-bz)/CS;
-    for(const k of EDGES){const t=edgeType(Lv,k);if(!t||t==='door')continue;const[d,a,b]=k.split(':'),A=+a,Bb=+b;
+    for(const k of EDGES){const t=edgeType(Lv,k);if(!t||t==='door'||t==='opening'||t==='open')continue;const[d,a,b]=k.split(':'),A=+a,Bb=+b;
       if(d==='v'){if(nv<Bb-r||nv>Bb+1+r)continue;const sd=u>=A?1:-1;if((nu-A)*sd<r)nu=A+sd*r}
       else{if(nu<A-r||nu>A+1+r)continue;const sd=v>=Bb?1:-1;if((nv-Bb)*sd<r)nv=Bb+sd*r}}
     nx=bx+nu*CS;nz=bz+nv*CS}
@@ -2259,7 +2263,7 @@ window.__items={icon:(t,c)=>{const g=bfModel(t,c);iconScene.add(g);const box=new
 // Stair-local coordinates: footprint ZS.w (x) by ZS.d (z), centred on the item. Flight A goes up on the left (x<0) from the
 // front (z=+d/2) to the landing at the back, flight B comes back up on the right and arrives at the front on the next floor.
 const ZS={w:2.4,d:3.0,n:8,rise:LEVEL_H,zl:-.3};ZS.r=ZS.rise/(ZS.n*2);ZS.t=(ZS.d/2-ZS.zl)/(ZS.n-1);
-const isStair=t=>t==='stairs'||t==='zstairs';
+const isStair=t=>t==='stairs'||t==='zstairs'||t==='lift';
 const _zv=new THREE.Vector3(),_zz=new THREE.Vector3(0,0,1);
 function zBar(g,m,a,b,th){const d=_zv.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]),len=d.length();const o=new THREE.Mesh(G.box,typeof m==='string'?mat(m):m);
   o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(_zz,d.normalize());o.scale.set(th,th,len);o.castShadow=true;g.add(o);return o}
@@ -2297,7 +2301,8 @@ function zPath(Pl,L,k,v){const[ox,oz]=plotOrigin(Pl.i,Pl.j),cx=ox+HO*CS+(k%H+.5+
   return [[xa,0,D/2+.45],[xa,0,D/2],[xa,R/2,zl],[xa,R/2,lz],[xb,R/2,lz],[xb,R/2,zl],[xb,R,D/2],[xb,R,D/2+.45]].map(([x,y,z])=>({x:cx+x*c+z*s,y:y0+y,z:cz-x*s+z*c}))}
 function floorGo(d){const Pl=cur,n=Pl.lv.length,to=Math.max(0,Math.min(n-1,cl+d));if(to===cl)return;
   const show=()=>{renderPlot(cur);actUI();hint('Building floor '+(cl+1))};
-  const low=Math.min(cl,to),z=zFind(Pl.lv[low]);if(!z||!hero.g||hero.path||view!=='build'||Math.abs(to-cl)!==1){cl=to;return show()}
+  const low=Math.min(cl,to),z=zFind(Pl.lv[low]),lf=!z&&liftFind(Pl,low);if((!z&&!lf)||!hero.g||hero.path||view!=='build'||Math.abs(to-cl)!==1){cl=to;return show()}
+  if(lf){const pts=liftPath(Pl,cl,to,lf[0],lf[1]);heroWalk(pts[0].x,pts[0].z,()=>{if(cur!==Pl)return;hero.path={pts,i:1,lift:true,done:()=>{if(cur===Pl){cl=to;show()}}}},1.4);SFX.play('door');return hint('Taking the elevator to floor '+(to+1),1800)}
   const pts=zPath(Pl,low,z[0],z[1]);
   if(d>0)heroWalk(pts[0].x,pts[0].z,()=>{hero.path={pts,i:1,done:()=>{if(cur===Pl){cl=to;show()}}}},1.4);
   else{const rp=pts.slice().reverse();heroWalk(rp[0].x,rp[0].z,()=>{if(cur!==Pl)return;cl=to;show();hero.path={pts:rp,i:1,done:null}},1.4)}
@@ -2305,8 +2310,8 @@ function floorGo(d){const Pl=cur,n=Pl.lv.length,to=Math.max(0,Math.min(n-1,cl+d)
 function stepClimb(dt){const P=hero.path;if(view!=='build'){hero.path=null;return}const t=P.pts[P.i],dx=t.x-hero.x,dy=t.y-hero.y,dz=t.z-hero.z,d=Math.hypot(dx,dy,dz),st=2.3*dt;
   if(d<=st){hero.x=t.x;hero.y=t.y;hero.z=t.z;P.i++;if(P.i>=P.pts.length){hero.path=null;if(P.done)P.done()}}
   else{hero.x+=dx/d*st;hero.y+=dy/d*st;hero.z+=dz/d*st;if(Math.abs(dx)+Math.abs(dz)>1e-4)hero.g.rotation.y=Math.atan2(dx,dz)}
-  hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,true,false);followCam(dt,true);
-  const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}
+  const wk=Math.abs(dx)+Math.abs(dz)>1e-3;hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,wk,false);followCam(dt,true);
+  if(wk){const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}}
 window.__zs={get path(){return hero.path?{i:hero.path.i,n:hero.path.pts.length}:null},get cl(){return cl},get hy(){return hero.y},go:floorGo};
 
 // ================= v38: switch a room-by-room house to "Draw it myself", and every drawn-house item in the room-by-room build =================
@@ -2354,6 +2359,76 @@ function convFinish(Pl,total){const extra=Math.max(0,bpConvCredit-total);S.money
   Pl.bf=Pl.bf||[];Object.entries(Lv.f).forEach(([k,v])=>{if(isStair(v.t))return;const f={t:v.t,x:(k%H+.5+(v.dx||0))*CS,z:((k/H|0)+.5+(v.dz||0))*CS,r:v.r||0};if(v.c)f.c=v.c;Pl.bf.push(f)});
   Pl.lv=[emptyLevel(true)];delete Pl.design;cl=0;bpConv=null;if(extra)setTimeout(()=>hint('You got '+VC(extra)+' back from the old house',3500),2600)}
 window.__sw={plan:()=>cur&&oldToPlan(cur),credit:()=>cur&&oldCredit(cur),go:()=>switchToDraw(),cat:catIds};
+
+// ================= v39 lobby and parking: reception desk, elevator, parking items, concrete floor, wide car opening =================
+Object.assign(ITEMS,{
+  reception:{name:'Reception desk',cost:350,cat:'lobby',kind:'furn'},
+  lift:{name:'Elevator',cost:900,cat:'lobby',kind:'furn'},
+  pspace:{name:'Parking space',cost:20,cat:'lobby',kind:'furn'},
+  pcar:{name:'Car in parking space (red)',cost:150,cat:'lobby',kind:'furn'},
+  pcar2:{name:'Car in parking space (white)',cost:150,cat:'lobby',kind:'furn'},
+  barrier:{name:'Parking barrier',cost:160,cat:'lobby',kind:'furn'},
+  pillar:{name:'Parking column',cost:40,cat:'lobby',kind:'furn'},
+  psign:{name:'Parking sign',cost:25,cat:'lobby',kind:'furn'},
+  floor_concrete:{name:'Parking floor',cost:6,cat:'lobby',kind:'floor',col:'#9ba1a7'},
+  opening:{name:'Wide opening for cars',cost:60,cat:'lobby',kind:'edge'},
+  open:{name:'No outside wall (free)',cost:0,cat:'lobby',kind:'edge'}});
+// ---- open sides: a floor with no outside walls (for parking). Free, and the walls come back free too.
+// An 'open' edge shows nothing; columns hold the floor above at the corners and along the open sides.
+function openSides(Pl,L,on){const Lv=Pl.lv[L];let n=0;EDGES.forEach(k=>{const[d,a,b]=k.split(':');if(!isShellEdge(d,+a,+b))return;if(L===0&&isFD(Lv,0,k))return;
+  if(on){if(Lv.e[k]&&Lv.e[k]!=='open'){S.money+=ITEMS[Lv.e[k]].cost}Lv.e[k]='open';n++}else if(Lv.e[k]==='open'){delete Lv.e[k];n++}});return n}
+function openColumns(house,Lv,L){const S8=H*CS,isO=k=>Lv.e[k]==='open',col=mat('#c3c6ca',{r:.9});const pts=new Set();
+  for(let a=0;a<H;a++){[['h',a,0],['h',a,H],['v',0,a],['v',H,a]].forEach(([d,x,y])=>{const k=d+':'+x+':'+y;if(!isO(k))return;
+    const p0=d==='h'?[x,y]:[x,y],p1=d==='h'?[x+1,y]:[x,y+1];[p0,p1].forEach(([u,v])=>{const along=d==='h'?u:v;if(along%4===0)pts.add(u+','+v)})})}
+  pts.forEach(s=>{const[u,v]=s.split(',').map(Number);B(house,col,u*CS,.12,v*CS,.4,WALL_H,.4)})}
+MT.floor_concrete=new THREE.MeshStandardMaterial({color:'#9ba1a7',roughness:.92});
+CATS.splice(CATS.findIndex(c=>c[0]==='living'),0,['lobby','Lobby and parking']);
+// the Lobby tab also shows the modern sofas, armchair, plant and rug
+const LOBBY_EXTRA=['msofa3','msofa2','mcorner','marm','coffee','bigplant','rug'];
+// drawn houses get the same tab (no elevator: a drawn house has one floor)
+BP_CATS.unshift(['lobby','Lobby and parking',['reception','msofa3','msofa2','mcorner','marm','coffee','bigplant','rug','pspace','pcar','pcar2','barrier','pillar','psign']]);
+BP_TILES.concrete={name:'Parking concrete',price:12,base:'#9ba1a7',grout:'#868c92',size:1.0,pat:'grid'};
+OLD_TILE.floor_concrete='concrete';
+function lobbyItem(g,t){const steel=mat('#cfd4da',{m:.8,r:.3}),dark=mat('#2a2d33'),white=mat('#f5f4f0',{r:.35});
+  switch(t){
+  case 'reception':{ // modern desk: white body, wood top, light strip, logo panel, chair and screen behind; slatted wall with the RECEPTION sign
+    B(g,white,0,0,.05,2.4,1.02,.62);B(g,mat('#b5835a',{r:.45}),0,1.02,.05,2.5,.05,.72);B(g,new THREE.MeshBasicMaterial({color:'#bfe6ff'}),0,.06,.37,2.36,.03,.02,false);
+    B(g,mat('#1d3557'),0,.42,.365,1.1,.36,.02,false);B(g,mat('#e6c35a',{m:.8,r:.3}),0,.58,.38,.5,.04,.01,false);
+    B(g,white,-.9,0,-.45,.6,.75,.5);B(g,mat('#d9d4c8'),-.25,.74,-.38,1.6,.04,.4);B(g,dark,.25,.78,-.35,.5,.32,.04);B(g,dark,.25,.78,-.33,.06,.06,.06);
+    B(g,dark,.1,0,-.95,.06,.45,.06);B(g,mat('#30343b'),.1,.45,-.95,.5,.08,.5);B(g,mat('#30343b'),.1,.5,-1.17,.5,.5,.06);
+    const wall=new THREE.Group();wall.position.set(0,0,-1.45);g.add(wall);for(let q=0;q<12;q++)B(wall,mat(q%2?'#a8774c':'#b98a5c',{r:.5}),-1.32+q*.24,0,0,.2,2.4,.08);
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.42),mallSign('RECEPTION','#1d3557','#2c4a73',1));s.position.set(0,1.85,.05);wall.add(s);break}
+  case 'lift':{ // steel elevator: shaft walls, two sliding doors (opened by the builder), floor lights
+    const h=LEVEL_H-.06,w=1.5;B(g,mat('#d7dbe0',{m:.3,r:.4}),0,0,-w/2+.04,w,h,.08);B(g,mat('#d7dbe0',{m:.3,r:.4}),-w/2+.04,0,0,.08,h,w);B(g,mat('#d7dbe0',{m:.3,r:.4}),w/2-.04,0,0,.08,h,w);
+    B(g,mat('#e9e6df'),0,h-.06,0,w,.06,w);B(g,mat('#4a4f57'),0,0,0,w-.1,.02,w-.1,false);B(g,new THREE.MeshBasicMaterial({color:'#fff6d8'}),0,h-.08,0,.6,.02,.6,false);B(g,mat('#b9c0c8',{m:.9,r:.15}),0,.95,-w/2+.09,.9,.04,.03);
+    const fr=mat('#7d848d',{m:.7,r:.35});B(g,fr,-.66,0,w/2-.05,.18,h,.1);B(g,fr,.66,0,w/2-.05,.18,h,.1);B(g,fr,0,2.15,w/2-.05,1.5,h-2.15,.1);
+    B(g,dark,0,2.3,w/2+.005,.42,.14,.02,false);B(g,new THREE.MeshBasicMaterial({color:'#ff8f3a'}),0,2.33,w/2+.02,.12,.08,.01,false);B(g,mat('#c0c6cc',{m:.8,r:.3}),.66,1.05,w/2+.005,.08,.18,.02,false);
+    const L=new THREE.Group(),R=new THREE.Group();L.position.set(-.29,0,w/2-.06);R.position.set(.29,0,w/2-.06);g.add(L,R);B(L,steel,0,0,0,.58,2.13,.04);B(R,steel,0,0,0,.58,2.13,.04);g.userData.liftDoors=[L,R];g.userData.isLift=true;break}
+  case 'pspace':{ // white bay lines, a wheel stop and a painted P
+    const wl=new THREE.MeshBasicMaterial({color:'#ffffff'});B(g,wl,-1.2,.005,0,.1,.01,4.8,false);B(g,wl,1.2,.005,0,.1,.01,4.8,false);B(g,wl,0,.005,-2.35,2.5,.01,.1,false);
+    B(g,mat('#ffd23f'),0,0,-1.95,1.6,.12,.18);const p=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:pTex(),transparent:true}));p.rotation.x=-Math.PI/2;p.position.set(0,.012,.9);g.add(p);break}
+  case 'pcar':case 'pcar2':{lobbyItem(g,'pspace');const car=carModel(t==='pcar'?'#c0392b':'#f2f2f2');car.position.y=.05;g.add(car);break} // a car parked in its own bay
+  case 'barrier':{ // booth with a red and white arm
+    B(g,mat('#e9e6df'),-.95,0,0,.9,2.1,.9);B(g,MT.glass,-.95,1.05,.46,.8,.7,.02,false);B(g,mat('#30343b'),-.95,2.1,0,1.05,.12,1.05);
+    B(g,mat('#ffd23f'),-.25,0,0,.3,1.0,.3);const arm=new THREE.Group();arm.position.set(-.25,.95,0);g.add(arm);for(let q=0;q<6;q++)B(arm,q%2?'#ffffff':'#e63e5c',.25+q*.45,0,0,.45,.09,.09);break}
+  case 'pillar':{B(g,mat('#c3c6ca',{r:.9}),0,0,0,.5,LEVEL_H-.06,.5);for(let q=0;q<4;q++)B(g,q%2?'#2b2b2b':'#ffd23f',0,q*.18,0,.52,.18,.52);break}
+  case 'psign':{B(g,mat('#8a9099',{m:.7}),0,0,0,.07,1.9,.07);B(g,mat('#1f5fbf'),0,1.55,.05,.6,.6,.05);const p=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshBasicMaterial({map:pTex(),transparent:true}));p.position.set(0,1.85,.08);g.add(p);break}
+  }}
+let pTexC=null;function pTex(){if(pTexC)return pTexC;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#ffffff';x.font='bold 112px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('P',64,70);pTexC=new THREE.CanvasTexture(c);pTexC.colorSpace=THREE.SRGBColorSpace;return pTexC}
+// ---- the elevator goes through every floor above it, and the builder rides it
+let lifts=[];
+function liftReg(o){if(o.userData.isLift)lifts.push(o)}
+function liftFind(Pl,L){for(let q=Math.min(L,Pl.lv.length-1);q>=0;q--)for(const[k,v]of Object.entries(Pl.lv[q].f))if(v.t==='lift')return[+k,v,q];return null}
+function liftGhosts(house,Pl,L){const seen=new Set(Object.entries(Pl.lv[L].f).filter(([k,v])=>v.t==='lift').map(([k])=>+k));
+  for(let q=0;q<L;q++)Object.entries(Pl.lv[q].f).forEach(([k,v])=>{if(v.t!=='lift'||seen.has(+k))return;seen.add(+k);const o=furn('lift');o.position.set((k%H+.5+(v.dx||0))*CS,.15,((k/H|0)+.5+(v.dz||0))*CS);o.rotation.y=-v.r*Math.PI/2;house.add(o);liftReg(o)})}
+function liftPath(Pl,from,to,k,v){const[ox,oz]=plotOrigin(Pl.i,Pl.j),cx=ox+HO*CS+(k%H+.5+(v.dx||0))*CS,cz=oz+HO*CS+((k/H|0)+.5+(v.dz||0))*CS,a=-v.r*Math.PI/2,c=Math.cos(a),s=Math.sin(a),y=L=>.18+levelBase(Pl,L)+.12;
+  return [[0,from,1.3],[0,from,0],[0,from,-.001],[0,to,0],[0,to,1.3]].map(([x,L,z])=>({x:cx+x*c+z*s,y:y(L),z:cz-x*s+z*c}))}
+const _lv=new THREE.Vector3();
+function inWorld(o){let p=o;while(p){if(p===world)return true;p=p.parent}return false}
+function liftStep(dt){if(!lifts.length)return;lifts=lifts.filter(inWorld);for(const o of lifts){o.getWorldPosition(_lv);const near=hero.g&&Math.hypot(_lv.x-hero.x,_lv.z-hero.z)<1.9&&Math.abs(hero.y-_lv.y)<1.2&&!(hero.path&&hero.path.lift&&hero.path.i===3);
+  const u=o.userData;u.lo=(u.lo||0)+((near?1:0)-(u.lo||0))*Math.min(1,dt*5);const[L,R]=u.liftDoors;L.position.x=-.29-u.lo*.55;R.position.x=.29+u.lo*.55}}
+window.__open={on:(L,v)=>{const n=openSides(cur,L,v);renderPlot(cur);return n}};
+window.__lift={get n(){return lifts.length},find:L=>cur&&liftFind(cur,L)};
 
 // ================= v35 people, chat and photo sharing (usernames only, family players) =================
 // DB: people/{u} = {a: avatar index, seen}, chats/{a~b}/{id} = {f, at, t?, p?}, pics/{a~b}/{id} = jpeg data URL, inbox/{to}/{from} = {at, last}
