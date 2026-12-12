@@ -771,7 +771,7 @@ function toolsUI(){if(view!=='build'||!cur||!cur.bp)bpSelect(null);if(view==='bu
   tray.classList.remove('shut');
   $('tabs').innerHTML=`<button class="tab hide" id="tHide">&#9660; Hide</button>`+CATS.map(([id,n])=>`<button class="tab ${cat===id?'on':''}" data-c="${id}">${n}</button>`).join('');$('tHide').onclick=()=>setTray(false);
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{cat=b.dataset.c;toolsUI()});
-  const ids=[...Object.keys(KITS).filter(k=>KITS[k].cat===cat),...Object.keys(ITEMS).filter(k=>ITEMS[k].cat===cat)];
+  const ids=catIds(cat);
   $('tools').innerHTML=ids.map(id=>{const kit=KITS[id],it=ITEMS[id];const lk=it&&!unlocked(it);const cost=kit?kit.items.reduce((s,t)=>s+ITEMS[t].cost,0):it.cost;const name=kit?kit.name:it.name;
     return `<div class="tool ${tool===id?'on':''} ${lk?'lock':''}" data-t="${id}"><img src="${iconFor(id)}" width="52" height="40" alt="" style="display:block;margin:0 auto 3px">${name}<small>${lk?'After '+it.unlock+' sale'+(it.unlock>1?'s':''):it&&it.kind==='erase'?'Refund':id==='wall'?VC(WALL_RUN)+' any size':VC(cost)+(it&&it.kind==='floor'?' / sq':'')}</small></div>`}).join('');
   $('tools').querySelectorAll('.tool').forEach(t=>t.onclick=()=>{const id=t.dataset.t,it=ITEMS[id];if(it&&!unlocked(it))return hint(`Sell ${it.unlock} house${it.unlock>1?'s':''} to unlock the ${it.name}`);tool=tool===id?null:id;wallStart=null;moving=null;if(cur)renderPlot(cur);if(tool){trayOpen=false;localStorage.setItem('villaValley.tray','0')}toolsUI();if(!tool)return hint('Tap anything you placed to turn it, resize it or remove it');
@@ -783,13 +783,13 @@ function actUI(){
   if(view==='city'){el.innerHTML=zoom+`<button class="btn" id="bMenu">Menu${inbox().length?' ('+inbox().length+')':''}</button>`;$('bMenu').onclick=menu;bindZoom();return}
   const n=cur.lv.length;
   el.innerHTML=zoom+(n>1?`<div class="flr"><button class="btn" id="fUp" ${cl>=n-1?'disabled':''} aria-label="Floor up">&#9650;</button><span>Floor ${cl+1}/${n}</span><button class="btn" id="fDn" ${cl<=0?'disabled':''} aria-label="Floor down">&#9660;</button></div>`:'')+
-   `<button class="btn" id="bMore" aria-label="Show or hide the menu">${actOpen?'&#10005;':'&#9776;'}</button>`+(actOpen?`<button class="btn" id="bBack">City</button><button class="btn" id="bUndo" ${undo.length?'':'disabled'}>Undo</button><button class="btn" id="bExt">Outside</button><button class="btn go" id="bDes">Designs</button><button class="btn" id="bClr">Clear</button><button class="btn sell" id="bSell">Sell</button>`:'');
+   `<button class="btn" id="bMore" aria-label="Show or hide the menu">${actOpen?'&#10005;':'&#9776;'}</button>`+(actOpen?`<button class="btn" id="bBack">City</button><button class="btn" id="bUndo" ${undo.length?'':'disabled'}>Undo</button><button class="btn" id="bExt">Outside</button><button class="btn go" id="bDes">Designs</button><button class="btn go" id="bDraw">Draw it</button><button class="btn" id="bClr">Clear</button><button class="btn sell" id="bSell">Sell</button>`:'');
   bindZoom();$('bMore').onclick=()=>{actOpen=!actOpen;actUI()};
   if(!actOpen){if(n>1){$('fUp').onclick=()=>floorGo(1);$('fDn').onclick=()=>floorGo(-1)}return}
   if(n>1){$('fUp').onclick=()=>floorGo(1);$('fDn').onclick=()=>floorGo(-1)}
   $('bBack').onclick=goCity;
   $('bUndo').onclick=()=>{const u=undo.pop();if(!u)return;Object.assign(cur,JSON.parse(u.p));S.money=u.money;cl=Math.min(cl,cur.lv.length-1);changed()};
-  $('bExt').onclick=exteriorMenu;$('bDes').onclick=designsMenu;$('bSell').onclick=sellMenu;
+  $('bExt').onclick=exteriorMenu;$('bDes').onclick=designsMenu;$('bDraw').onclick=switchToDraw;$('bSell').onclick=sellMenu;
   $('bClr').onclick=()=>{const sp=spentOn(cur);if(!sp)return hint('The house is already empty');modal(`<h2>Empty the house?</h2><p>All floors, furniture, garden, roof and fence are removed and you get ${VC(sp)} back.</p><div class="btns"><button class="btn" id="n">Cancel</button><button class="btn hot" id="y">Empty it</button></div>`,()=>{$('n').onclick=closeModal;$('y').onclick=()=>{snap();S.money+=sp;const f=newPlot(cur.i,cur.j);['lv','parking','g','roof','facade','fence','design'].forEach(k=>cur[k]=f[k]);delete cur.sign;cl=0;closeModal();hint('House emptied. Money refunded');changed()}})};
 }
 function bindZoom(){$('zIn').onclick=()=>zoomBy(.7);$('zOut').onclick=()=>zoomBy(1.4)}
@@ -1950,9 +1950,9 @@ bcv.addEventListener('pointercancel',()=>{bdrag=null;bptr=null;bpRefresh()});
 bcv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!bdrag){bptr=null;bpDraw()}});
 new ResizeObserver(()=>{if(bpEl.classList.contains('show'))bpLayout()}).observe($('bpWrap'));
 addEventListener('resize',()=>{if(bpEl.classList.contains('show'))bpLayout()});
-function bpOpen(Pl){bpPl=Pl;bZ=1;bLastBox='';window.__bpOpen=true;plan=Pl.bp?JSON.parse(JSON.stringify(Pl.bp)):bpBlank();if(!Pl.bp){const sp=mainSpot(bpWalls(),[],{x:4.5,y:BPW});if(sp)plan.open.push({x:sp.x,y:sp.y,type:'door',main:true})}plan.tiles=plan.tiles||[];bpHist=[];bpTool='draw';bpSayT=0;closeModal();bpSelect(null);
+function bpOpen(Pl){bpPl=Pl;bZ=1;bLastBox='';window.__bpOpen=true;plan=Pl.bp?JSON.parse(JSON.stringify(Pl.bp)):(bpConv===Pl&&bpConvPlan)?JSON.parse(JSON.stringify(bpConvPlan)):bpBlank();if(!Pl.bp&&bpConv!==Pl){const sp=mainSpot(bpWalls(),[],{x:4.5,y:BPW});if(sp)plan.open.push({x:sp.x,y:sp.y,type:'door',main:true})}plan.tiles=plan.tiles||[];bpHist=[];bpTool='draw';bpSayT=0;closeModal();bpSelect(null);
   bpEl.classList.add('show');prune();bpRefresh();requestAnimationFrame(bpLayout)}
-function bpClose(){bpEl.classList.remove('show');window.__bpOpen=false;if(bpPl&&!bpPl.bp)bpAskBlock=bpPl;bpPl=null;plan=null}
+function bpClose(){bpConv=null;bpEl.classList.remove('show');window.__bpOpen=false;if(bpPl&&!bpPl.bp)bpAskBlock=bpPl;bpPl=null;plan=null}
 $('bpX').onclick=bpClose;
 $('bpLaunch').onclick=()=>{const Pl=bpPl;if(!Pl||bpProblem())return;const c=bpCost(),paid=plan.paid||0,due=Math.max(0,c.total-paid),sg=bpSignDue(),tot=due+sg,T=BP_TYPES[plan.type];
   const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
@@ -1962,7 +1962,7 @@ $('bpLaunch').onclick=()=>{const Pl=bpPl;if(!Pl||bpProblem())return;const c=bpCo
    <div class="btns"><button class="btn" id="bpN">Keep drawing</button><button class="btn go" id="bpY" ${tot>S.money?'disabled':''}>${tot>S.money?'Not enough coins':'Build it'}</button></div>`,()=>{
     $('bpN').onclick=closeModal;$('bpY').onclick=()=>{if(!pay(tot))return;closeModal();S.money-=tot;plan.paid=Math.max(paid,c.total);
       if(!plan.wall)plan.wall=BP_TYPES[plan.type].wall;const want=BP_TYPES[plan.type].sign;if(want)Pl.sign=want;else delete Pl.sign;delete Pl.signWall;
-      const first=!Pl.bp;Pl.bp=JSON.parse(JSON.stringify(plan));Pl.bf=Pl.bf||[];bpFitFurniture(Pl);
+      if(bpConv===Pl){convFinish(Pl,c.total);plan.paid=c.total}const first=!Pl.bp;Pl.bp=JSON.parse(JSON.stringify(plan));Pl.bf=Pl.bf||[];bpFitFurniture(Pl);
       if(first){Pl.bp.rf='none';Pl.roof=null}
       bpClose();SFX.play('build');bpLaunch3D(Pl)}})};
 // keep furniture inside after the outline shrinks
@@ -2308,6 +2308,52 @@ function stepClimb(dt){const P=hero.path;if(view!=='build'){hero.path=null;retur
   hero.g.position.set(hero.x,hero.y,hero.z);animBuilder(hero.g,dt,true,false);followCam(dt,true);
   const k=Math.floor(hero.g.userData.phase/Math.PI);if(k!==hero.stepK){hero.stepK=k;SFX.play('step')}}
 window.__zs={get path(){return hero.path?{i:hero.path.i,n:hero.path.pts.length}:null},get cl(){return cl},get hy(){return hero.y},go:floorGo};
+
+// ================= v38: switch a room-by-room house to "Draw it myself", and every drawn-house item in the room-by-room build =================
+// --- 1. items: the v33 kitchen and sofa items, plus Restaurant and Coffee shop tabs, exactly like the drawn house
+[['kcab','kitchen'],['kpantry','kitchen'],['kisland','kitchen'],['mcorner','living'],['msofa3','living'],['msofa2','living'],['marm','living']].forEach(([k,cat])=>{if(!ITEMS[k]&&BP_NEW[k])ITEMS[k]={name:BP_NEW[k].name,cost:BP_NEW[k].cost,cat,kind:'furn'}});
+CATS.splice(CATS.findIndex(c=>c[0]==='shop'),0,['restaurant','Restaurant'],['cafe','Coffee shop']);
+// items a tab shows: its own items, then any drawn-house item of the same tab that the room-by-room list does not have yet
+function catIds(cat){const own=[...Object.keys(KITS).filter(k=>KITS[k].cat===cat),...Object.keys(ITEMS).filter(k=>ITEMS[k].cat===cat)];
+  const bp=(BP_CATS.find(c=>c[0]===cat)||[0,0,[]])[2].filter(k=>ITEMS[k]&&ITEMS[k].kind==='furn');return[...new Set([...own,...bp])]}
+
+// --- 2. switching: the walls, doors, windows, floors and furniture of floor 1 are copied onto the blueprint
+let bpConv=null,bpConvPlan=null,bpConvCredit=0;
+const OLD_TILE={floor_wood:'wood',floor_tile:'ceramic',floor_marble:'marble'};
+function oldToPlan(Pl){const Lv=Pl.lv[0],p={type:'house',out:{x:0,y:0,w:BPW,h:BPW},walls:[],open:[],tiles:[],paid:0,wall:null,rf:'none',rc:'#c0503a'};
+  if(Pl.sign)for(const[k,T]of Object.entries(BP_TYPES))if(T.sign===Pl.sign)p.type=k;
+  const seg=k=>{const[d,a,b]=k.split(':'),A=+a,Bb=+b;return d==='h'?[{x:A*CS,y:Bb*CS},{x:(A+1)*CS,y:Bb*CS}]:[{x:A*CS,y:Bb*CS},{x:A*CS,y:(Bb+1)*CS}]};
+  const fd=fdKeys(Lv);let mainDone=false;
+  EDGES.forEach(k=>{const t=edgeType(Lv,k);if(!t)return;const[d,a,b]=k.split(':'),shell=isShellEdge(d,+a,+b),[s0,s1]=seg(k),mid={x:(s0.x+s1.x)/2,y:(s0.y+s1.y)/2};
+    if(fd.includes(k)&&t==='door'){if(!mainDone){mainDone=true;const xs=fd.map(q=>+q.split(':')[1]);p.open.push({x:(Math.min(...xs)+Math.max(...xs)+1)/2*CS,y:BPW,type:'door',main:true})}return}
+    if(!shell)p.walls.push({a:s0,b:s1});
+    if(t!=='wall')p.open.push({x:mid.x,y:mid.y,type:t==='swindow'?'swin':t})});
+  if(!mainDone)p.open.push({x:4.5*CS,y:BPW,type:'door',main:true});
+  // join wall pieces in a straight line into one wall
+  const key=w=>w.a.y===w.b.y?'h'+w.a.y:'v'+w.a.x,groups={};p.walls.forEach(w=>(groups[key(w)]=groups[key(w)]||[]).push(w));
+  p.walls=[];Object.values(groups).forEach(ws=>{const h=ws[0].a.y===ws[0].b.y,s=v=>h?v.x:v.y;ws.sort((u,v)=>s(u.a)-s(v.a));let c={a:{...ws[0].a},b:{...ws[0].b}};
+    for(let q=1;q<ws.length;q++){if(Math.abs(s(ws[q].a)-s(c.b))<1e-6)c.b={...ws[q].b};else{p.walls.push(c);c={a:{...ws[q].a},b:{...ws[q].b}}}}p.walls.push(c)});
+  // floors: a room gets the tiles most of it had (rooms with mostly bare floor stay bare)
+  withPlan(p,()=>{const cnt={},tot={};for(let k=0;k<H*H;k++){const c={x:(k%H+.5)*CS,y:((k/H|0)+.5)*CS},ri=regionAt(c);if(ri<0)continue;tot[ri]=(tot[ri]||0)+1;const f=OLD_TILE[Lv.fl[k]];if(f){cnt[ri]=cnt[ri]||{};cnt[ri][f]=(cnt[ri][f]||0)+1}}
+    Object.entries(cnt).forEach(([ri,m])=>{const[t,n]=Object.entries(m).sort((u,v)=>v[1]-u[1])[0];const all=Object.values(m).reduce((u,v)=>u+v,0);if(all*2<=tot[ri])return;
+      for(let k=0;k<H*H;k++){const c={x:(k%H+.5)*CS,y:((k/H|0)+.5)*CS};if(regionAt(c)===+ri&&OLD_TILE[Lv.fl[k]]===t){p.tiles.push({x:c.x,y:c.y,t});break}}})});
+  return p}
+// coins you get back for the old shell when the drawn house is built (shown as "Already paid" on the blueprint)
+// the square shell you already have counts too (its outside walls, floor and main door at blueprint prices)
+const SHELL_CREDIT=4*BPW*BP_PRICE.wall+BPW*BPW*BP_PRICE.floor+BP_PRICE.main;
+function oldCredit(Pl){const Lv=Pl.lv[0];let s=SHELL_CREDIT+(Lv.wr||0)*WALL_RUN+FD[Lv.fd||1].cost;
+  Object.entries(Lv.e).forEach(([k,v])=>{if(isFD(Lv,0,k)&&v==='door')return;s+=ITEMS[v].cost});Object.values(Lv.fl).forEach(v=>s+=ITEMS[v].cost);
+  Object.values(Lv.f).forEach(v=>{if(isStair(v.t)&&!v.free)s+=ITEMS[v.t].cost});s+=Pl.roof?ROOF[Pl.roof].cost:0;s+=SIGNS[Pl.sign||'none'].cost;return s}
+function switchToDraw(){const Pl=cur;if(!Pl||Pl.bp)return;
+  if(Pl.lv.length>1||Pl.parking)return modal(`<h2>Draw it myself</h2><p>The blueprint is for houses with one floor. Remove the extra floors${Pl.parking?' and the parking':''} first (Outside menu), then switch.</p><div class="btns"><button class="btn go" id="swOk">OK</button></div>`,()=>{$('swOk').onclick=closeModal});
+  const n=Object.keys(Pl.lv[0].f).length;
+  modal(`<h2>Switch to Draw it myself?</h2><p>Your walls, doors, windows and floors are put on the blueprint paper. Change anything you like there, then tap <b>Build it</b>.</p><p>Your house shell and what you paid for walls, floors${Pl.roof?', roof':''}${Pl.sign?', sign':''} count as already paid. Your ${n?n+' furniture item'+(n>1?'s':'')+' and ':''}garden stay.</p><p><small>If you close the blueprint without building, nothing changes.</small></p><div class="btns"><button class="btn" id="swN">Not now</button><button class="btn go" id="swY">Open the blueprint</button></div>`,()=>{
+    $('swN').onclick=closeModal;$('swY').onclick=()=>{closeModal();bpConv=Pl;bpConvCredit=oldCredit(Pl);bpConvPlan=oldToPlan(Pl);bpConvPlan.paid=bpConvCredit;bpOpen(Pl);hint('Here is your house on the blueprint. Change it, then tap Build it',4000)}})}
+// called when Build it is tapped on a switched house, before the drawn house replaces the old one
+function convFinish(Pl,total){const extra=Math.max(0,bpConvCredit-total);S.money+=extra;const Lv=Pl.lv[0];
+  Pl.bf=Pl.bf||[];Object.entries(Lv.f).forEach(([k,v])=>{if(isStair(v.t))return;const f={t:v.t,x:(k%H+.5+(v.dx||0))*CS,z:((k/H|0)+.5+(v.dz||0))*CS,r:v.r||0};if(v.c)f.c=v.c;Pl.bf.push(f)});
+  Pl.lv=[emptyLevel(true)];delete Pl.design;cl=0;bpConv=null;if(extra)setTimeout(()=>hint('You got '+VC(extra)+' back from the old house',3500),2600)}
+window.__sw={plan:()=>cur&&oldToPlan(cur),credit:()=>cur&&oldCredit(cur),go:()=>switchToDraw(),cat:catIds};
 
 // ================= v35 people, chat and photo sharing (usernames only, family players) =================
 // DB: people/{u} = {a: avatar index, seen}, chats/{a~b}/{id} = {f, at, t?, p?}, pics/{a~b}/{id} = jpeg data URL, inbox/{to}/{from} = {at, last}
