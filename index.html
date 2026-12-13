@@ -890,7 +890,7 @@ function placeAt(lx,lz){if(cur&&cur.bp)return bpTap(lx,lz);buildSpot=[lx,lz];
   if(isStair(t)&&cl===Pl.lv.length-1){const n=Pl.lv.length;if(n>=MAX_FLOORS)return hint('The house has '+MAX_FLOORS+' floors already, the most you can build');const c=it.cost+FLOOR_COST;
     return modal(`<h2>Stairs to floor ${n+1}</h2><p>These stairs go up, so a new floor ${n+1} is built on top of the house.</p><p>Stairs ${VC(it.cost)} + new floor ${VC(FLOOR_COST)} = <b>${VC(c)}</b></p><div class="btns"><button class="btn" id="stN">Cancel</button><button class="btn go" id="stY">Build them</button></div>`,()=>{
       $('stN').onclick=closeModal;$('stY').onclick=()=>{if(!pay(c))return;snap();SFX.place(kind);S.money-=c;const so={t,r:0};if(odx)so.dx=odx;if(odz)so.dz=odz;Lv.f[ck]=so;Pl.lv.push(emptyLevel(false));closeModal();changed();hint('Stairs built and floor '+(n+1)+' added! '+(t==='zstairs'?'Tap the up arrow and your builder walks up them':'Use the arrows to go up'))}})}
-  if(kind==='furn'){if(!pay(it.cost))return;snap();SFX.place(kind);S.money-=it.cost;const o={t,r:0};if(odx)o.dx=odx;if(odz)o.dz=odz;Lv.f[ck]=o;return changed()}
+  if(kind==='furn'){if(!pay(it.cost))return;snap();SFX.place(kind);S.money-=it.cost;const o={t,r:0};if(odx)o.dx=odx;if(odz)o.dz=odz;Lv.f[ck]=o;changed();if(!FX_NODRAG[t])fxSelect(ck);return}
   if(kind==='kit'){const items=KITS[t].items,spots=arrangeRoom(Lv,cx,cz,items.length);
     if(spots.length<items.length)return hint('Not enough free space along the walls of this room. Make the room bigger or clear it');const cost=items.reduce((s,x)=>s+ITEMS[x].cost,0);if(!pay(cost))return;snap();SFX.place(kind);S.money-=cost;items.forEach((x,q)=>Lv.f[spots[q].k]={t:x,r:spots[q].r});changed();return hint(KITS[t].name+' arranged along the walls of the room')}
 }
@@ -960,7 +960,7 @@ canvas.addEventListener('pointerdown',e=>{pointers++;if(pointers>1)zoomGoal=null
 canvas.addEventListener('pointerup',e=>{pointers=Math.max(0,pointers-1);if(!down)return;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<10&&performance.now()-down.t<500)tap(e.clientX,e.clientY);down=null});
 canvas.addEventListener('pointercancel',()=>{pointers=Math.max(0,pointers-1);down=null});
 // tapping something you already placed always selects it (turn, resize, remove) and never builds a second one on top
-function pickTap(){if(moving)return false;const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg)return false;
+function pickTap(){if(moving)return false;if(performance.now()-fxPickT<600)return true;const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg)return false;
   const it=tool&&ITEMS[tool],kind=tool?(KITS[tool]?'kit':it.kind):null;
   for(const h of ray.intersectObject(pg,true)){let o=h.object,pk=null;while(o&&o!==pg){if(o.userData.pick){pk=o.userData.pick;break}o=o.parent}if(!pk)continue;
     if(pk.type==='edge'){const [d,a,b]=pk.key.split(':'),A=+a,Bb=+b,ex=d==='h'?(HO+A+.5)*CS:(HO+A-(A===H?.02:0))*CS,ez=d==='h'?(HO+Bb-(Bb===H?.02:0))*CS:(HO+Bb+.5)*CS;
@@ -2754,6 +2754,55 @@ function shareMenu(pre){if(!S)return hint('Open one of your cities first to take
       try{await socSend(to,{pic:shot,t:$('shN').value.trim()});SFX.play('coin');closeModal();hint(`Photo sent to ${to.length>2?to.length+' players':to.join(' and ')}`)}
       catch(e){$('shGo').disabled=false;$('shGo').textContent='Try again';hint('Could not send. Check the internet and try again')}}})}
 window.__soc={get list(){return socPeople},get inbox(){return socInbox},get off(){return socOff},start:socStart,people:peopleMenu,chat:chatWith,share:shareMenu,shot:socShot,send:socSend,pair:socPair};
+
+// ================= v46 room-by-room build: drag furniture with your finger, then "Fix it here" (like Draw it myself) =================
+(()=>{const st=document.createElement('style');st.textContent=`#fxSel{position:fixed;right:max(10px,env(safe-area-inset-right));z-index:6;display:none;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 160px);bottom:calc(196px + env(safe-area-inset-bottom))}#fxSel.show{display:flex}#tray.shut~#fxSel{bottom:calc(70px + env(safe-area-inset-bottom))}`;document.head.appendChild(st)})();
+const fxEl=document.createElement('div');fxEl.id='fxSel';document.body.appendChild(fxEl);
+let fxK=null,fxDrag=null,fxPickT=0,fxRingM=null;
+const FX_NODRAG={stairs:1,zstairs:1};
+const fxOn=()=>view==='build'&&cur&&!cur.bp&&!peeking&&!(window.__bpOpen);
+function fxObj(k){const pg=plotGroups[cur.j*PLOTS+cur.i];let f=null;if(pg)pg.traverse(o=>{if(!f&&o.userData.pick&&o.userData.pick.type==='furn'&&o.userData.pick.k===k)f=o});return f}
+function fxRing(k){if(fxRingM&&fxRingM.parent)fxRingM.parent.remove(fxRingM);const o=k==null?null:fxObj(k);if(!o)return;
+  const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3()),r=Math.max(s.x,s.z)/2+.2;
+  if(!fxRingM){fxRingM=new THREE.Mesh(new THREE.RingGeometry(1,1.12,48),new THREE.MeshBasicMaterial({color:'#ffd23f'}));fxRingM.rotation.x=-Math.PI/2}
+  fxRingM.scale.set(r,r,1);fxRingM.position.set(o.position.x,.2,o.position.z);o.parent.add(fxRingM)}
+function fxSelect(k){fxK=k;const Lv=cur&&LV(),f=k!=null&&Lv?Lv.f[k]:null;
+  if(!f||!fxOn()||FX_NODRAG[f.t]){fxK=null;fxEl.classList.remove('show');fxRing(null);return}
+  const name=(ITEMS[f.t]||{}).name||'Item';
+  fxEl.innerHTML=`<button class="btn" id="fxT">Turn</button><button class="btn" id="fxM">More</button><button class="btn go" id="fxOk">Fix it here</button>`;fxEl.classList.add('show');
+  $('fxT').onclick=()=>{snap();f.r=((f.r||0)+1)%4;SFX.place('furn');changed();fxSelect(k)};
+  $('fxM').onclick=()=>{const kk=fxK;fxSelect(null);itemPopup({type:'furn',k:kk})};
+  $('fxOk').onclick=()=>{f.fx=1;SFX.play('build');fxSelect(null);save();hint(name+' is fixed. Double tap it to move it again',3000)};
+  fxRing(k)}
+const fxRay=new THREE.Raycaster(),fxNdc=new THREE.Vector2(),fxHit=new THREE.Vector3(),fxPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.3);let fxTap=null;
+function fxSetRay(e){const r=canvas.getBoundingClientRect();fxNdc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);fxRay.setFromCamera(fxNdc,camera)}
+canvas.addEventListener('pointerdown',e=>{if(!fxOn()||fxDrag||moving)return;const kind=tool?(KITS[tool]?'kit':(ITEMS[tool]||{}).kind):null;if(kind==='erase')return;
+  const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg)return;fxSetRay(e);
+  const h=fxRay.intersectObject(pg,true).find(x=>x.object!==fxRingM);if(!h)return;let o=h.object;while(o&&o!==pg&&!o.userData.pick)o=o.parent;
+  if(!o||!o.userData.pick||o.userData.pick.type!=='furn')return;const k=o.userData.pick.k,f=LV().f[k];if(!f||FX_NODRAG[f.t])return;
+  const now=performance.now();
+  if(f.fx){const dbl=fxTap&&fxTap.k===k&&now-fxTap.t<450;fxTap={k,t:now};if(!dbl){fxPickT=now;setTimeout(()=>hint('This is fixed. Double tap it to move it',2600),350);return}
+    delete f.fx;fxTap=null;save();hint('You can move it now. Drag it, then tap Fix it here',2600)}
+  fxPickT=now;if(fxK!==k)fxSelect(k);controls.enabled=false;
+  fxPlane.constant=-(levelBase(cur,cl)+.3);const p=fxRay.ray.intersectPlane(fxPlane,fxHit)?o.parent.worldToLocal(fxHit.clone()):null;
+  fxDrag={id:e.pointerId,o,k,dx:p?o.position.x-p.x:0,dz:p?o.position.z-p.z:0,moved:false}},{capture:true});
+addEventListener('pointermove',e=>{if(!fxDrag||e.pointerId!==fxDrag.id||!fxOn())return;fxSetRay(e);if(!fxRay.ray.intersectPlane(fxPlane,fxHit))return;
+  const o=fxDrag.o,p=o.parent.worldToLocal(fxHit.clone());const lo=.1*CS,hi=(H-.1)*CS;
+  const x=Math.max(lo,Math.min(hi,p.x+fxDrag.dx)),z=Math.max(lo,Math.min(hi,p.z+fxDrag.dz));
+  if(!fxDrag.moved&&Math.hypot(x-o.position.x,z-o.position.z)<.25)return;
+  o.position.x=x;o.position.z=z;if(fxRingM&&fxRingM.parent===o.parent)fxRingM.position.set(x,.2,z);fxDrag.moved=true});
+function fxDrop(e){if(!fxDrag||(e&&e.pointerId!==fxDrag.id))return;const d=fxDrag;fxDrag=null;controls.enabled=true;fxPickT=performance.now();if(!d.moved||!cur)return;
+  const Lv=LV(),f=Lv.f[d.k];if(!f)return;
+  // object position -> cell + offset (same layout as renderPlot: x=(cell+.5+dx)*CS inside the house group)
+  const ux=d.o.position.x/CS,uz=d.o.position.z/CS;
+  const cx=Math.max(0,Math.min(H-1,Math.floor(ux))),cz=Math.max(0,Math.min(H-1,Math.floor(uz))),nk=cz*H+cx;
+  const sn=v=>Math.round(v*6)/6,ndx=sn(Math.max(-.5,Math.min(.5,ux-cx-.5))),ndz=sn(Math.max(-.5,Math.min(.5,uz-cz-.5)));
+  if(nk!==d.k&&Lv.f[nk]){renderPlot(cur);fxSelect(d.k);return hint('Something is already there. Pick another spot')}
+  snap();delete Lv.f[d.k];if(ndx)f.dx=ndx;else delete f.dx;if(ndz)f.dz=ndz;else delete f.dz;Lv.f[nk]=f;SFX.place('furn');changed();fxSelect(nk);
+  hint('Tap Fix it here when it is in the right place',2600)}
+addEventListener('pointerup',fxDrop);addEventListener('pointercancel',e=>{if(fxDrag){fxDrag=null;controls.enabled=true;renderPlot(cur)}});
+setInterval(()=>{if(fxK==null)return;if(!fxOn()||!LV().f[fxK])return fxSelect(null);let q=fxRingM&&fxRingM.parent;while(q&&q.parent)q=q.parent;if(q!==scene)fxRing(fxK)},400);
+window.__fx={get sel(){return fxK},select:fxSelect,obj:k=>fxObj(k),scr:k=>{const o=fxObj(k);if(!o)return null;const v=o.getWorldPosition(new THREE.Vector3()).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}};
 
 loop();
 }
