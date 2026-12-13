@@ -854,6 +854,7 @@ function placeAt(lx,lz){if(cur&&cur.bp)return bpTap(lx,lz);buildSpot=[lx,lz];
   const sn=v=>Math.round(v*6)/6,odx=sn(hx-cx-.5),odz=sn(hz-cz-.5);
   if(kind==='balc'&&!moving)return balcTap(Lv,hx,hz,t);
   if(kind==='rail'&&!moving)return railTap(Lv,hx,hz,t);
+  if(kind==='erase'&&!moving){const ne0=nearEdge(hx,hz);if(ne0.d<.5&&balcErase(Lv,ne0.key))return}
   if(moving){const mk0=moving.k,o=Lv.f[mk0];moving=null;if(!o){renderPlot(cur);return}
     if(!inside){renderPlot(cur);return hint('Furniture stays inside the house')}
     if(Lv.f[ck]&&ck!==mk0){renderPlot(cur);return hint('Something is already there. Pick another spot')}
@@ -1819,9 +1820,20 @@ function bpAddWall(a,b){b=straight(a,b);b=snapIn(b);if(Math.hypot(b.x-a.x,b.y-a.
   if(bpWalls().some(w=>(nearP(w.a,a)&&nearP(w.b,b))||(nearP(w.a,b)&&nearP(w.b,a))))return;
   const o=plan.out;if((a.x===b.x&&(a.x===o.x||a.x===o.x+o.w))||(a.y===b.y&&(a.y===o.y||a.y===o.y+o.h)))return bpSay('That is already an outside wall',1);
   bpSave();plan.walls.push({a,b});SFX.play('build');bpSay('Wall '+bpFmtM(Math.hypot(b.x-a.x,b.y-a.y))+' m added');bpRefresh()}
-function bpEraseAt(p){let best=null;for(const w of plan.walls){const q=onWall(p,w);if(q.t<-0.3||q.t>q.L+0.3)continue;if(q.d<0.7&&(!best||q.d<best.d))best={w,d:q.d}}
-  if(!best)return bpSay('Tap an inside wall to remove it. Drag the yellow dots to change the outside walls.',1);
-  bpSave();plan.walls.splice(plan.walls.indexOf(best.w),1);SFX.play('remove');bpSay('Wall removed');bpRefresh()}
+// v45 Remove: takes away whatever you tap, the nearest thing first: balcony, railing, open part, door, window, inside wall, then the tiles of the room
+function bpEraseAt(p){const c=[];
+  (plan.balc||[]).forEach((o,i)=>{const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<.9)c.push({d,k:'balc',i})});
+  plan.open.forEach((o,i)=>{if(o.main)return;const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<Math.max(.6,OW(o)/2))c.push({d:d-.05,k:'open',i,o})});
+  for(const w of plan.walls){const q=onWall(p,w);if(q.t<-0.3||q.t>q.L+0.3)continue;if(q.d<0.7)c.push({d:q.d+.1,k:'wall',w})}
+  c.sort((a,b)=>a.d-b.d);const b=c[0];
+  if(!b){const md=plan.open.find(o=>o.main&&Math.hypot(o.x-p.x,o.y-p.y)<.9);if(md)return bpSay('The main door stays. Drag it to move it along an outside wall',1);
+    const ri=regionAt(p);if(ri>=0&&plan.tiles.some(t=>regionAt(t)===ri)){bpSave();plan.tiles=plan.tiles.filter(t=>regionAt(t)!==ri);SFX.play('remove');bpSay('Tiles removed from this room');return bpRefresh()}
+    return bpSay('Tap a wall, door, window, railing or balcony to remove it. Drag the yellow dots to change the outside walls.',1)}
+  bpSave();SFX.play('remove');
+  if(b.k==='balc'){plan.balc.splice(b.i,1);bpSay('Balcony removed')}
+  else if(b.k==='open'){const o=b.o;if(o.type==='gap'&&o.rail){delete o.rail;bpSay('Railing removed. Tap again to close the wall')}else{plan.open.splice(b.i,1);bpSay(o.type==='door'?'Door removed':o.type==='swin'?'Small window removed':o.type==='gap'?'Wall closed again':'Window removed')}}
+  else{plan.walls.splice(plan.walls.indexOf(b.w),1);bpSay('Wall removed')}
+  bpRefresh()}
 function bpOpening(p,type){const list=plan.open,ws=bpWalls();if(type==='gap')return bpGap(p);if(type==='balc')return bpBalc(p);if(type==='rail')return bpRail(p);
   const hi=list.findIndex(o=>Math.hypot(o.x-p.x,o.y-p.y)<(o.main?0.8:0.5));
   if(hi>=0&&list[hi].main)return bpSay('Drag the main door to move it along an outside wall');
@@ -1928,7 +1940,7 @@ function bpDue(){return Math.max(0,bpCost().total-(plan.paid||0))+bpSignDue()}
 function bpSignDue(){if(bpEdFl>0)return 0;const want=BP_TYPES[plan.type].sign||'none',have=(bpPl&&bpPl.bp&&bpPl.sign)||'none';return want===have?0:Math.max(0,SIGNS[want].cost-SIGNS[have].cost)}
 function bpRefresh(){prune();{const tt=bpEl.querySelector('.ttl');if(tt&&tt.firstChild)tt.firstChild.textContent='Blueprint'+(bpEdFl>0?' · Floor '+(bpEdFl+1):'')}
   $('bpTypes').innerHTML=Object.entries(BP_TYPES).map(([k,t])=>`<button class="btn${plan.type===k?' on':''}" data-t="${k}">${t.name}</button>`).join('');
-  const tl=[['draw','Walls'],['door','Door'],['window','Window'],['swin','Small window'],['gap','Open wall (free)'],['rail','Railing'],['balc','Balcony'],['tiles','Tiles'],['erase','Erase']];
+  const tl=[['draw','Walls'],['door','Door'],['window','Window'],['swin','Small window'],['gap','Open wall (free)'],['rail','Railing'],['tiles','Tiles'],['erase','Remove']];
   $('bpTools').innerHTML=tl.map(([k,n])=>`<button class="btn${bpTool===k?' on':''}" data-tool="${k}">${n}</button>`).join('')+'<button class="btn" data-act="undo">Undo</button><button class="btn" data-act="clear">Clear</button>';
   $('bpTiles').style.display=bpTool==='tiles'||bpTool==='balc'||bpTool==='rail'?'':'none';
   if(bpTool==='rail')$('bpTiles').innerHTML=Object.entries(RAIL).map(([k,T])=>`<button class="bpcard${bpRailS===k?' on':''}" data-rail="${k}"><img alt="" src="${iconFor('rail_'+k)}">${T.name}<small>${T.cost} per 1.5 m</small></button>`).join('');
@@ -1939,7 +1951,7 @@ function bpRefresh(){prune();{const tt=bpEl.querySelector('.ttl');if(tt&&tt.firs
   $('bpCoins').textContent=fmt(S.money);
   if(performance.now()>bpSayT)bpHintNow();bpDraw()}
 function bpHintNow(){const h=$('bpHint');h.classList.remove('warn');
-  h.textContent=bpTool==='door'?'Tap a wall to add a door. Tap a door to remove it.':bpTool==='window'?'Tap a wall to add a window. Tap a window to remove it.':bpTool==='swin'?'Tap a wall to add a small window, good for toilets.':bpTool==='balc'?'Pick a railing below, then tap an outside wall. Tap a balcony again to remove it, or with another railing to change it.':bpTool==='rail'?'Pick a railing below, then tap an outside wall. The wall goes away for free and the railing goes in. Tap it again to take the railing off.':bpTool==='gap'?'Tap an outside wall to take it away for free, good for parking or a railing. Tap again to close it.':bpTool==='tiles'?'Pick a tile below, then tap a room to tile all of it.':bpTool==='erase'?'Tap an inside wall to remove it.':
+  h.textContent=bpTool==='door'?'Tap a wall to add a door. Tap a door to remove it.':bpTool==='window'?'Tap a wall to add a window. Tap a window to remove it.':bpTool==='swin'?'Tap a wall to add a small window, good for toilets.':bpTool==='balc'?'Pick a railing below, then tap an outside wall. Tap a balcony again to remove it, or with another railing to change it.':bpTool==='rail'?'Pick a railing below, then tap an outside wall. The wall goes away for free and the railing goes in. Tap it again to take the railing off.':bpTool==='gap'?'Tap an outside wall to take it away for free, good for parking or a railing. Tap again to close it.':bpTool==='tiles'?'Pick a tile below, then tap a room to tile all of it.':bpTool==='erase'?'Tap anything to remove it: a wall, door, window, railing or balcony. Tap inside a room to take its tiles off.':
     plan.walls.length?'Draw more walls with your finger. Drag the green main door to move it.':'Drag a line inside to draw a wall. Drag the yellow dots to make the house smaller. Pinch with two fingers to zoom.'}
 setInterval(()=>{if(bpEl.classList.contains('show')&&bpSayT&&performance.now()>bpSayT){bpSayT=0;bpHintNow()}},400);
 $('bpTypes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;plan.type=b.dataset.t;bpSay(plan.type==='house'?'Building a house':'Building a '+BP_TYPES[plan.type].name.toLowerCase()+'. It gets a sign on the front (100 coins)');bpRefresh()});
@@ -2121,7 +2133,7 @@ function bpSetMode(m){bpMode=m;if(m==='in'&&cur&&cur.bp){const ty=cur.bp.type;bp
   else{flyTo([cx,1,cz],[cx+sz*.35*k,(sz*.45+6)*k,cz+(sz*.8+12)*k]);hint('Outside: walls, roof and garden',3000)}}
 function bpChanged(){renderPlot(cur);hud();actUI();save()}
 // furniture: add, select, drag, turn, colour, remove
-let bpSelI=null,bpDrag=null,bpPickT=0;
+let bpSelI=null,bpDrag=null,bpPickT=0,bpFixTap=null;
 function bpLocalTarget(){const[ox,oz]=plotOrigin(cur.i,cur.j),o=cur.bp.out;let x=controls.target.x-ox-HO*CS,z=controls.target.z-oz-HO*CS;x=Math.max(o.x+.8,Math.min(o.x+o.w-.8,x));z=Math.max(o.y+.8,Math.min(o.y+o.h-.8,z));return[Math.round(x*4)/4,Math.round(z*4)/4]}
 function bpAdd(t){const it=bfInfo(t);if(!pay(it.cost))return;S.money-=it.cost;const[x,z]=bpLocalTarget();const f={t,x,z,r:0};if(BP_NEW[t]&&BP_NEW[t].fab)f.c=BP_FAB[0][1];BFA(cur).push(f);SFX.place('furn');bpSelI=BFA(cur).length-1;bpChanged();bpSelect(bpSelI);
   const[ox,oz]=plotOrigin(cur.i,cur.j);heroWalk(ox+HO*CS+x+.9,oz+HO*CS+z+.9,null,1);hint(it.name+' added. Drag it to the right place',3000)}
@@ -2130,9 +2142,9 @@ function bpRing(fg){const o=fg.children.find(c=>c.userData.bfi===bpSelI);if(!o)r
   if(!bpRingM)bpRingM=new THREE.Mesh(new THREE.RingGeometry(1,1.12,48),new THREE.MeshBasicMaterial({color:'#ffd23f'}));bpRingM.rotation.x=-Math.PI/2;bpRingM.scale.set(r,r,1);bpRingM.position.set(o.position.x,.2,o.position.z);fg.add(bpRingM)}
 function bpSelect(i){bpSelI=i;if(i==null||!cur||!BFA(cur)[i]){bpSelI=null;bpSel.classList.remove('show');if(bpRingM&&bpRingM.parent)bpRingM.parent.remove(bpRingM);return}
   const f=BFA(cur)[i],it=bfInfo(f.t);
-  bpSel.innerHTML=(canColour(f.t)?colRow(f.c,'data-fc'):'')+`<button class="btn" id="sTurn">Turn</button><button class="btn hot" id="sDel">Remove +${fmt(it.cost)}</button><button class="btn go" id="sOk">Done</button>`;
+  bpSel.innerHTML=(canColour(f.t)?colRow(f.c,'data-fc'):'')+`<button class="btn" id="sTurn">Turn</button><button class="btn hot" id="sDel">Remove +${fmt(it.cost)}</button><button class="btn go" id="sOk">Fix it here</button>`;
   bpSel.classList.add('show');
-  $('sTurn').onclick=()=>{f.r=((f.r||0)+1)%4;bpChanged()};$('sOk').onclick=()=>{bpSelect(null);renderPlot(cur)};
+  $('sTurn').onclick=()=>{f.r=((f.r||0)+1)%4;bpChanged()};$('sOk').onclick=()=>{f.fx=1;SFX.play('build');bpSelect(null);bpChanged();hint(it.name+' is fixed. Double tap it to move it again',3000)};
   $('sDel').onclick=()=>{S.money+=it.cost;BFA(cur).splice(i,1);SFX.play('remove');bpSelect(null);bpChanged();hint(it.name+' removed. You got '+VC(it.cost)+' back')};
   bpSel.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{if(b.dataset.fc)f.c=b.dataset.fc;else delete f.c;SFX.play('build');bpChanged();bpSelect(i)});
   const pg=plotGroups[cur.j*PLOTS+cur.i];if(pg&&pg.userData.bfG)bpRing(pg.userData.bfG)}
@@ -2140,7 +2152,8 @@ const bpRay=new THREE.Raycaster(),bpNdc=new THREE.Vector2(),bpHit=new THREE.Vect
 function bpSetRay(e){const r=canvas.getBoundingClientRect();bpNdc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);bpRay.setFromCamera(bpNdc,camera)}
 canvas.addEventListener('pointerdown',e=>{if(view!=='build'||!cur||!cur.bp||bpRise||bpDrag)return;const pg=plotGroups[cur.j*PLOTS+cur.i];if(!pg||!pg.userData.bfG)return;
   bpPlane.constant=-(.3+Math.min(bpCl,bpFloors(cur)-1)*LEVEL_H);bpSetRay(e);const h=bpRay.intersectObject(pg.userData.bfG,true).find(x=>x.object!==bpRingM);if(!h)return;let o=h.object;while(o.parent&&o.userData.bfi==null)o=o.parent;if(o.userData.bfi==null)return;
-  bpPickT=performance.now();const i=o.userData.bfi;if(bpSelI!==i)bpSelect(i);controls.enabled=false;
+  const i=o.userData.bfi,ff=BFA(cur)[i],now=performance.now();if(ff&&ff.fx){const dbl=bpFixTap&&bpFixTap.i===i&&now-bpFixTap.t<450;bpFixTap={i,t:now};if(!dbl){bpPickT=now;setTimeout(()=>hint('This is fixed. Double tap it to move it',2600),350);return}delete ff.fx;bpFixTap=null;save();hint('You can move it now. Tap Fix it here when it is in place',2600)}
+  bpPickT=now;if(bpSelI!==i)bpSelect(i);controls.enabled=false;
   const p=bpRay.ray.intersectPlane(bpPlane,bpHit)?bpHit.clone():null;bpDrag={id:e.pointerId,o,i,dx:p?o.position.x-(p.x-plotOrigin(cur.i,cur.j)[0]-HO*CS):0,dz:p?o.position.z-(p.z-plotOrigin(cur.i,cur.j)[1]-HO*CS):0,moved:false}},{capture:true});
 addEventListener('pointermove',e=>{if(!bpDrag||e.pointerId!==bpDrag.id||!cur||!cur.bp)return;bpSetRay(e);if(!bpRay.ray.intersectPlane(bpPlane,bpHit))return;const[ox,oz]=plotOrigin(cur.i,cur.j),o=cur.bp.out;
   let x=bpHit.x-ox-HO*CS+bpDrag.dx,z=bpHit.z-oz-HO*CS+bpDrag.dz;x=Math.round(Math.max(o.x+.3,Math.min(o.x+o.w-.3,x))*4)/4;z=Math.round(Math.max(o.y+.3,Math.min(o.y+o.h-.3,z))*4)/4;
@@ -2551,7 +2564,7 @@ window.__lift={get n(){return lifts.length},find:L=>cur&&liftFind(cur,L)};
 const BALC={glass:{name:'Glass',cost:140},glassalu:{name:'Glass and aluminium',cost:160},steel:{name:'Black steel bars',cost:110},alu:{name:'Aluminium rails',cost:90},wood:{name:'Wood and steel',cost:100},concrete:{name:'Concrete wall',cost:70}};
 const BALC_D=1.2,BALC_H=1.05;
 Object.entries(BALC).forEach(([s,v])=>{ITEMS['bal_'+s]={name:'Balcony, '+v.name.toLowerCase(),cost:v.cost,cat:'balcony',kind:'balc'}});
-CATS.splice(CATS.findIndex(c=>c[0]==='garden')>=0?CATS.findIndex(c=>c[0]==='garden'):CATS.length,0,['balcony','Balconies']);
+// v45: balconies are no longer sold (Samer); old ones still show and can be removed
 const balS=t=>t.replace(/^bal_/,'');
 // one railing between two points, outside of the slab; local x runs along it
 function railRun(g,s,x0,z0,x1,z1,y){const L=Math.hypot(x1-x0,z1-z0);if(L<.05)return;const r=new THREE.Group();r.position.set(x0,y,z0);r.rotation.y=-Math.atan2(z1-z0,x1-x0);g.add(r);
@@ -2603,7 +2616,7 @@ window.__balc={tap:(hx,hz,t)=>balcTap(LV(),hx,hz,t),get s(){return bpBalS},set s
 // Room by room: Lv.rail = {edgeKey: 'rail_'+style} on outside wall pieces; the wall piece becomes 'open' (free). Drawn houses: an open part {type:'gap', rail:style}.
 const RAIL={glass:{name:'Glass',cost:80},glassalu:{name:'Glass and aluminium',cost:90},alu:{name:'Aluminium rails',cost:50},steel:{name:'Black steel bars',cost:60},wood:{name:'Wood and steel',cost:55},concrete:{name:'Low concrete wall',cost:40}};
 Object.entries(RAIL).forEach(([s,v])=>{ITEMS['rail_'+s]={name:'Railing, '+v.name.toLowerCase(),cost:v.cost,cat:'railing',kind:'rail'}});
-CATS.splice(CATS.findIndex(c=>c[0]==='balcony')+1,0,['railing','Railings']);
+CATS.splice(CATS.findIndex(c=>c[0]==='garden')>=0?CATS.findIndex(c=>c[0]==='garden'):CATS.length,0,['railing','Railings']);
 const railS=t=>t.replace(/^rail_/,'');
 function railIcon(g,id){B(g,MT.slab,0,-.06,.3,1.7,.12,1,true);railRun(g,railS(id),-.75,0,.75,0,0);B(g,MT.inner,-.95,-.06,0,.3,1.6,.3);B(g,MT.inner,.95,-.06,0,.3,1.6,.3)}
 // --- room by room
@@ -2625,6 +2638,9 @@ function bpRail(p){const list=plan.open,hi=list.findIndex(o=>o.type==='gap'&&Mat
   const n0=list.length;bpGap(p,true);if(list.length>n0){list[list.length-1].rail=bpRailS;SFX.play('build');bpSay('Wall opened for free and railing added. Tap next to it to make it longer');bpRefresh()}}
 function bpRailCost(p){return(p.open||[]).reduce((a,o)=>a+(o.type==='gap'&&o.rail?(RAIL[o.rail]||RAIL.glass).cost:0),0)}
 window.__rail={tap:(hx,hz,t)=>railTap(LV(),hx,hz,t),get s(){return bpRailS},set s(v){bpRailS=v}};
+// v45 Remove on an outside wall takes away a balcony or railing there (money back)
+function balcErase(Lv,k){if(Lv.bal&&Lv.bal[k]){const t=Lv.bal[k];snap();delete Lv.bal[k];S.money+=ITEMS[t].cost;SFX.place('remove');changed();hint('Balcony removed. You got '+VC(ITEMS[t].cost)+' back');return true}
+  if(Lv.rail&&Lv.rail[k]&&Lv.e[k]==='open'){const t=Lv.rail[k];snap();delete Lv.rail[k];S.money+=ITEMS[t].cost;SFX.place('remove');changed();hint('Railing removed. You got '+VC(ITEMS[t].cost)+' back. The wall stays open');return true}return false}
 
 // ================= v35 people, chat and photo sharing (usernames only, family players) =================
 // DB: people/{u} = {a: avatar index, seen}, chats/{a~b}/{id} = {f, at, t?, p?}, pics/{a~b}/{id} = jpeg data URL, inbox/{to}/{from} = {at, last}
