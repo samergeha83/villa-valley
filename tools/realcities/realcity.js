@@ -1,0 +1,218 @@
+// ================= v47 real world cities: each level is a real city (its own coast, river, streets and landmarks) =================
+// Cities are data in RC_CITIES (positions in km from a centre point, x = east, z = south). The player's 4x4 plots sit in
+// one real district (RC.d); the rest of the city is built around it. To add a city: add an entry and, if needed, landmark builders.
+const RC_K=44;                                   // game metres per real km
+const RC_LS=1.6;                                 // landmark scale
+const RC_M={};const rcMat=(c,o={})=>{const k=c+JSON.stringify(o);return RC_M[k]||(RC_M[k]=new THREE.MeshStandardMaterial({color:c,roughness:o.r??.85,metalness:o.m??0,transparent:!!o.t,opacity:o.t??1,emissive:o.e||'#000000',side:o.ds?THREE.DoubleSide:THREE.FrontSide}))};
+const RCG={box:(()=>{const g=new THREE.BoxGeometry(1,1,1);g.translate(0,.5,0);return g})(),cyl:(()=>{const g=new THREE.CylinderGeometry(.5,.5,1,20);g.translate(0,.5,0);return g})(),oct:(()=>{const g=new THREE.CylinderGeometry(.5,.5,1,8);g.rotateY(Math.PI/8);g.translate(0,.5,0);return g})(),ball:new THREE.SphereGeometry(.5,18,12),cone:(()=>{const g=new THREE.ConeGeometry(.5,1,12);g.translate(0,.5,0);return g})()};
+function rcMk(geo,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(geo,typeof m==='string'?rcMat(m):m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.receiveShadow=true;return o}
+const rcBox=(g,c,x,y,z,w,h,d)=>{const o=rcMk(RCG.box,c,x,y,z,w,h,d);g.add(o);return o};
+const rcCyl=(g,c,x,y,z,r,h,r2)=>{const o=rcMk(RCG.cyl,c,x,y,z,r*2,h,(r2??r)*2);g.add(o);return o};
+const rcBall=(g,c,x,y,z,r,ry)=>{const o=rcMk(RCG.ball,c,x,y,z,r*2,(ry??r)*2,r*2);g.add(o);return o};
+const rcCone=(g,c,x,y,z,r,h)=>{const o=rcMk(RCG.cone,c,x,y,z,r*2,h,r*2);g.add(o);return o};
+const RC_WATER=new THREE.MeshStandardMaterial({color:'#3aa7e6',roughness:.12,metalness:.1});
+function rcLabel(text,bg='#ffffff'){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.font='700 56px Fredoka, sans-serif';const tw=Math.min(500,x.measureText(text).width+60);x.fillStyle=bg;x.strokeStyle='#1d3557';x.lineWidth=9;x.beginPath();x.roundRect(256-tw/2,10,tw,104,50);x.fill();x.stroke();x.fillStyle='#1d3557';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,sizeAttenuation:false,fog:false}));s.scale.set(.1,.025,1);s.renderOrder=9;s.userData.rcLabel=1;return s}
+
+// ---------- 2D helpers ----------
+const rcIn=(p,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[a,b]=poly[i],[d,e]=poly[j];if((b>p[1])!==(e>p[1])&&p[0]<(d-a)*(p[1]-b)/(e-b)+a)c=!c}return c};
+const rcSeg=(p,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz)};
+function rcLine(p,pts){let m=1e9,k=0;for(let i=0;i<pts.length-1;i++){const d=rcSeg(p,pts[i],pts[i+1]);if(d<m){m=d;k=i}}return[m,k]}
+function rcSmooth(pts,n=6,closed=false){if(pts.length<3)return pts;const c=new THREE.CatmullRomCurve3(pts.map(([x,z])=>new THREE.Vector3(x,0,z)),closed,'catmullrom',.5);return c.getPoints(pts.length*n).map(v=>[v.x,v.z])}
+// the area kept for the player's plots and the gifts (school, market...)
+const rcClear=(p,m=0)=>(Math.abs(p[0])<HALF+12+m&&Math.abs(p[1])<HALF+12+m)||(p[0]>-HALF-40-m&&p[0]<-HALF&&Math.abs(p[1])<42+m);
+function rcCut(pts,m=0){const out=[];let cur=[];const push=()=>{if(cur.length>1)out.push(cur);cur=[]};
+  for(let i=0;i<pts.length;i++){if(i){const a=pts[i-1],b=pts[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3);for(let k=1;k<n;k++){const q=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];if(rcClear(q,m))push();else cur.push(q)}}
+    if(rcClear(pts[i],m))push();else cur.push(pts[i])}push();return out}
+function rcRibbon(par,pts,w,y,m,closed=false){if(pts.length<2)return;const P=[],I=[];const n=pts.length;
+  for(let i=0;i<n;i++){const a=pts[closed?(i-1+n)%n:Math.max(0,i-1)],b=pts[closed?(i+1)%n:Math.min(n-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const hw=(Array.isArray(w)?w[i]:w)/2;
+    P.push(pts[i][0]-dz*hw,y,pts[i][1]+dx*hw,pts[i][0]+dz*hw,y,pts[i][1]-dx*hw)}
+  for(let i=0;i<(closed?n:n-1);i++){const a=i*2,b=((i+1)%n)*2;I.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
+  const o=new THREE.Mesh(g,typeof m==='string'?rcMat(m):m);o.receiveShadow=true;par.add(o);return o}
+function rcShape(par,pts,y,m,holes=[]){const s=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z)));holes.forEach(h=>s.holes.push(new THREE.Path(h.map(([x,z])=>new THREE.Vector2(x,-z)))));const g=new THREE.ShapeGeometry(s,3);g.rotateX(-Math.PI/2);const o=new THREE.Mesh(g,typeof m==='string'?rcMat(m):m);o.position.y=y;o.receiveShadow=true;par.add(o);return o}
+const RC_HOLES=[[[-HALF-12,-HALF-12],[HALF+12,-HALF-12],[HALF+12,HALF+12],[-HALF-12,HALF+12]],[[-HALF-40,-42],[-HALF-12.5,-42],[-HALF-12.5,42],[-HALF-40,42]]];
+
+// ---------- landmarks (built in landmark units, scaled by RC_LS) ----------
+const RC_LM={
+ eiffel(g){const br=rcMat('#8a5d3b',{m:.3,r:.6});const up=new THREE.Vector3(0,1,0);
+   const lat=(r1,r2,h)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,h,4,6,true),new THREE.MeshStandardMaterial({color:'#8a5d3b',wireframe:true}));o.geometry.rotateY(Math.PI/4);return o};
+   for(const[sx,sz]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const b=new THREE.Vector3(sx*7.2,0,sz*7.2),t=new THREE.Vector3(sx*3.6,15.6,sz*3.6),d=t.clone().sub(b),l=d.length();const leg=new THREE.Mesh(new THREE.CylinderGeometry(1,1.9,l,4),br);leg.geometry.rotateY(Math.PI/4);leg.position.copy(b).add(t).multiplyScalar(.5);leg.quaternion.setFromUnitVectors(up,d.normalize());g.add(leg)}
+   for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.TorusGeometry(4.3,.45,8,24,Math.PI),br);a.position.set(0,7.4,s*5.6);a.scale.y=.85;g.add(a);const b=a.clone();b.rotation.y=Math.PI/2;b.position.set(s*5.6,7.4,0);g.add(b)}
+   rcBox(g,br,0,15.2,0,12,1.2,12);const s2=new THREE.Mesh(new THREE.CylinderGeometry(2.1,4.4,15,4),br);s2.geometry.rotateY(Math.PI/4);s2.position.y=23.9;g.add(s2);
+   rcBox(g,br,0,31.4,0,5,.9,5);const s3=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.9,18,4),br);s3.geometry.rotateY(Math.PI/4);s3.position.y=41.3;g.add(s3);rcBox(g,br,0,50,0,1.5,1.3,1.5);rcCyl(g,'#d9d2c4',0,51.3,0,.15,4)},
+ arc(g){const m='#efe3c4';for(const x of[-3.3,3.3])for(const z of[-2.1,2.1])rcBox(g,m,x,0,z,2.8,7.4,2.2);rcBox(g,m,0,7.4,0,9.4,3.6,6.4);rcBox(g,'#dccaa0',0,9.2,0,9.6,.6,6.6);rcBox(g,'#e8dab6',0,11,0,9.8,.7,6.8)},
+ notre(g){const st='#e2d3ad';rcBox(g,st,0,0,0,16,6,5.5);const r=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,15,3),rcMat('#5a6a7a'));r.rotation.z=Math.PI/2;r.position.set(.5,7,0);r.scale.set(1,.6,1);g.add(r);
+   rcBox(g,st,-8.5,0,-1.8,3.2,10.5,2.6);rcBox(g,st,-8.5,0,1.8,3.2,10.5,2.6);rcBox(g,st,-8.5,0,0,2.6,8,1.2);rcCone(g,'#5a6a7a',2,8,0,.6,7)},
+ louvre(g){const m='#efe3c4',r='#7b8da3';const w=(x,z,a,b)=>{rcBox(g,m,x,0,z,a,4.2,b);rcBox(g,r,x,4.2,z,a-.4,1.1,b-.6)};w(-2,-8,28,4);w(-2,8,28,4);w(10,0,4,20);
+   const p=new THREE.Mesh(new THREE.ConeGeometry(4.2,5,4),rcMat('#bfe9ff',{t:.8,m:.3,r:.1}));p.rotation.y=Math.PI/4;p.position.set(-6,2.5,0);g.add(p)},
+ sacre(g){const w='#fbfaf4';rcBall(g,'#7fcf5a',0,-6,6,34,14);g.position.y=0;const t=new THREE.Group();t.position.y=7.5;g.add(t);rcBox(t,w,0,0,0,12,6,8);for(const[x,z]of[[-4,3],[4,3],[-4,-3],[4,-3]]){rcCyl(t,w,x,6,z,1.2,1.6);rcBall(t,w,x,7.6,z,1.3)}
+   rcCyl(t,w,0,6,0,2.5,4.5);rcBall(t,w,0,10.4,0,2.7,3.2);rcCyl(t,w,0,13.4,0,.5,2.2);rcCyl(t,w,-5,6,-5,1,9);rcBall(t,w,-5,15.5,-5,1,1.2)},
+ invalides(g){rcBox(g,'#e8dcc0',0,0,0,12,4,12);rcCyl(g,'#e8dcc0',0,4,0,3,4);rcBall(g,rcMat('#f2c230',{m:.6,r:.3}),0,8.6,0,3.1,3.5);rcCyl(g,'#f2c230',0,11.5,0,.3,3)},
+ montp(g){rcBox(g,rcMat('#3a4250',{m:.4,r:.35}),0,0,0,6,30,4);for(let k=1;k<15;k++)rcBox(g,'#6f8fb5',0,k*2,0,6.1,.25,4.1)},
+ obelisk(g){rcBox(g,'#d8c7a0',0,0,0,1.2,7,1.2);rcCone(g,'#f2c230',0,7,0,.6,1.2)},
+ column(g){rcCyl(g,'#e8dcc0',0,0,0,1.8,1.2);rcCyl(g,'#4a8a6a',0,1.2,0,.7,12);rcBall(g,'#f2c230',0,14,0,.6,.9)},
+ pantheon(g){rcBox(g,'#ece1c6',0,0,0,8,5,12);rcCyl(g,'#ece1c6',0,5,0,2.5,4);rcBall(g,'#cfd8e3',0,9,0,2.5);rcCyl(g,'#ece1c6',0,11.4,0,.4,2)},
+ opera(g){rcBox(g,'#e7d7ac',0,0,0,8,6,12);rcCyl(g,'#4a9a7a',0,6,1,2.5,3);rcBox(g,'#4a9a7a',0,6,-4,7,2.5,2.4);rcBall(g,'#f2c230',0,10,1,.5)},
+ towers(g,o){const n=o.n||10;for(let k=0;k<n;k++){const x=(k%4)*9-14+(k*7%5),z=Math.floor(k/4)*10-10,h=18+(k*13%5)*7;rcBox(g,rcMat(['#8fb8de','#6e9cc8','#a7c7e7'][k%3],{m:.5,r:.2}),x,0,z,6,h,6)}},
+ grandearche(g){rcBox(g,'#f4f6f8',-5,0,0,2,12,8);rcBox(g,'#f4f6f8',5,0,0,2,12,8);rcBox(g,'#f4f6f8',0,12,0,12,2,8);rcBox(g,'#f4f6f8',0,0,0,12,1,8)},
+ // Barcelona
+ sagrada(g){const s='#d8b27a',d='#b88a52';rcBox(g,s,0,0,0,14,10,8);[[-5,-4.5,22],[-1.7,-4.5,26],[1.7,-4.5,26],[5,-4.5,22],[-5,4.5,20],[-1.7,4.5,24],[1.7,4.5,24],[5,4.5,20]].forEach(([x,z,h])=>{rcCyl(g,s,x,0,z,1.1,h*.75);rcCone(g,d,x,h*.75,z,1.1,h*.3);rcBall(g,'#ff6b35',x,h*1.05,z,.5)});
+   rcCyl(g,s,0,10,0,2.4,22);rcCone(g,d,0,32,0,2.4,10);rcBall(g,'#ffffff',0,42.5,0,.9);for(const x of[-4,4])rcCone(g,d,x,10,0,1.6,12)},
+ agbar(g){const o=rcMk(RCG.cyl,rcMat('#e2553d',{m:.2,r:.4}),0,0,0,9,26,9);g.add(o);const t=rcMk(RCG.ball,rcMat('#3d6fe2',{m:.2,r:.4}),0,26,0,9,14,9);g.add(t);for(let k=0;k<8;k++)rcBox(g,['#ff8a3d','#3dbbe2','#ffd23f'][k%3],0,k*3.2+1,0,9.15,.5,9.15)},
+ columbus(g){rcCyl(g,'#c9b590',0,0,0,2.4,3);rcCyl(g,'#4c6b5c',0,3,0,.8,15);rcBall(g,'#4c6b5c',0,18.6,0,.9,1.2)},
+ whotel(g){const s=new THREE.Mesh(new THREE.CylinderGeometry(9,9,24,24,1,false,-.7,1.4),rcMat('#9fc9e6',{m:.5,r:.15}));s.position.y=12;s.scale.z=.35;g.add(s)},
+ castle(g){rcBox(g,'#c9b590',0,0,0,14,4,14);for(const[x,z]of[[-7,-7],[7,-7],[-7,7],[7,7]])rcBox(g,'#bfa77e',x,0,z,3,5.5,3);rcCyl(g,'#c9b590',0,4,0,1.2,3);rcBox(g,'#e63946',0,7,1,.1,1.4,2)},
+ stadium(g){const o=new THREE.Mesh(new THREE.CylinderGeometry(15,16,6,40,1,true),rcMat('#3d5ba8',{ds:1}));o.position.y=3;o.scale.z=.8;g.add(o);const f=rcMk(RCG.cyl,'#4fae44',0,0,0,24,.3,19);g.add(f);rcBox(g,'#ffffff',0,.31,0,.3,.05,15)},
+ guell(g){const cols=['#ff6b35','#4cc3ff','#ffd23f','#7ed957','#ff4f7b'];for(let k=0;k<14;k++){const a=k/14*Math.PI*2;rcBall(g,cols[k%5],Math.cos(a)*7,1,Math.sin(a)*5,1.1,.6)}rcBox(g,'#e9d7b0',-2,0,0,3,4,3);rcCone(g,'#ffffff',-2,4,0,1.6,2.5);rcBox(g,'#e9d7b0',2,0,1,3,3.5,3);rcCone(g,'#7a4f9a',2,3.5,1,1.6,2.5)},
+ tibidabo(g){rcBox(g,'#e8dcc0',0,0,0,8,6,8);rcCyl(g,'#e8dcc0',0,6,0,1.6,8);rcBall(g,'#f2c230',0,15,0,1.2,1.8);const w=new THREE.Mesh(new THREE.TorusGeometry(4,.25,6,20),rcMat('#ff4f7b'));w.position.set(9,5,0);g.add(w);rcBox(g,'#8a8f99',9,0,0,.4,5,.4)},
+ // Beirut
+ mosque(g){const s='#e9d8b4',b='#2f6fd6';rcBox(g,s,0,0,0,14,6,14);rcCyl(g,s,0,6,0,3.6,2);rcBall(g,b,0,8,0,3.8,4.2);rcCyl(g,'#f2c230',0,12,0,.15,1.6);for(const[x,z]of[[-4.5,-4.5],[4.5,-4.5],[-4.5,4.5],[4.5,4.5]])rcBall(g,b,x,6,z,1.6,1.4);
+   for(const[x,z]of[[-8.5,-8.5],[8.5,-8.5],[-8.5,8.5],[8.5,8.5]]){rcCyl(g,s,x,0,z,.9,18);rcCyl(g,s,x,12,z,1.3,.8);rcCone(g,b,x,18,z,.9,3)}},
+ martyrs(g){rcBox(g,'#cbbfa6',0,0,0,4,2,4);rcBox(g,'#4f5b4a',0,2,0,1.2,6,1.2);rcBall(g,'#4f5b4a',0,8.4,0,.8);rcBox(g,'#4f5b4a',-.9,5.6,0,2.6,.5,.5);rcBox(g,'#4f5b4a',1.3,3.2,0,.6,2.2,.6)},
+ rocks(g){const m=rcMat('#c49a6c',{r:.95});const a=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),m);a.scale.set(7,14,6);a.position.set(0,5,0);g.add(a);const b=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),m);b.scale.set(5,9,5);b.position.set(-12,3,6);g.add(b);
+   const arch=new THREE.Mesh(new THREE.TorusGeometry(3,1.4,8,16,Math.PI),m);arch.position.set(-6,0,3);arch.rotation.y=.5;g.add(arch)},
+ lighthouse(g){for(let k=0;k<6;k++)rcCyl(g,k%2?'#ffffff':'#1d1d1d',0,k*3,0,1.6-k*.12,3);rcCyl(g,'#ffd23f',0,18,0,1.1,1.6);rcCone(g,'#c0392b',0,19.6,0,1.3,1.6)},
+ clocktower(g){rcBox(g,'#e8dcc0',0,0,0,10,5,6);rcBox(g,'#e8dcc0',0,0,0,3,14,3);rcCone(g,'#7a4430',0,14,0,2.2,3.5);for(const z of[1.52])rcCyl(g,'#ffffff',0,11,z,.9,.1)},
+ hotel(g){rcBox(g,'#cfc8bb',0,0,0,8,32,6);for(let k=1;k<26;k++)rcBox(g,'#6b7480',0,k*1.2,0,8.05,.35,6.05);rcBox(g,'#aab2bd',0,32,0,6,2,4)},
+ port(g){rcBox(g,'#b8bec6',0,0,0,60,.6,28);const cc=['#e63946','#4c8dff','#2a9d5c','#ffd23f','#ff6b35','#8e5cd9'];let k=0;for(let i=0;i<8;i++)for(let j=0;j<4;j++){const h=1+((i*7+j*3)%3);for(let q=0;q<h;q++){rcBox(g,cc[(k++)%6],-22+i*5,.6+q*2.4,-6+j*4.4,4.4,2.4,2.2)}}
+   for(let i=0;i<4;i++){const x=-22+i*13;rcBox(g,'#ff8c1a',x-2.5,.6,10,.8,18,.8);rcBox(g,'#ff8c1a',x+2.5,.6,10,.8,18,.8);rcBox(g,'#ff8c1a',x,18.6,6,6,1.2,20)}
+   rcBox(g,'#d9d4c7',22,.6,-8,8,9,10);for(let i=0;i<4;i++)rcCyl(g,'#d9d4c7',18+i*3,.6,-8,1.3,13)},
+ ship(g,o){rcBox(g,o.c||'#2b4a7a',0,0,0,40,3,8);rcBox(g,'#ffffff',-16,3,0,6,6,7);const cc=['#e63946','#4c8dff','#2a9d5c','#ffd23f'];for(let i=0;i<6;i++)for(let q=0;q<2;q++)rcBox(g,cc[(i+q)%4],-9+i*4.5,3+q*2.4,0,4.2,2.4,6.4)},
+ marina(g){for(let k=0;k<8;k++){rcBox(g,'#ffffff',k*4-14,0,(k%2)*5,3,1.2,1.2);rcCyl(g,'#ffffff',k*4-14,1.2,(k%2)*5,.08,5)}},
+ // Dubai
+ burjkhalifa(g){const m=rcMat('#c9d6e6',{m:.6,r:.2});const tiers=[[9,0,30],[7.5,30,30],[6,60,30],[4.6,90,25],[3.4,115,20],[2.3,135,15],[1.4,150,10]];
+   tiers.forEach(([r,y,h])=>{for(let k=0;k<3;k++){const a=k/3*Math.PI*2;const o=rcMk(RCG.cyl,m,Math.cos(a)*r*.35,y,Math.sin(a)*r*.35,r*.95,h,r*.95);g.add(o)}});rcCyl(g,m,0,160,0,.6,22);rcCyl(g,'#e6eef7',0,182,0,.2,10)},
+ burjalarab(g){rcCyl(g,'#e9d8b4',0,0,0,9,1);const s=new THREE.Shape();s.moveTo(0,0);s.quadraticCurveTo(14,18,2,40);s.lineTo(0,40);s.lineTo(0,0);const ge=new THREE.ExtrudeGeometry(s,{depth:7,bevelEnabled:false});ge.translate(0,0,-3.5);const o=new THREE.Mesh(ge,rcMat('#f7f7f2',{r:.4}));o.position.y=1;g.add(o);rcBox(g,'#d9d4c7',-2,1,0,3,40,8);rcCyl(g,'#c0c6cf',-3,41,0,.25,8);rcCyl(g,'#4c8dff',5,26,4,2.4,.5)},
+ frame(g){const m=rcMat('#e2b33c',{m:.7,r:.25});rcBox(g,m,-8,0,0,3,40,3);rcBox(g,m,8,0,0,3,40,3);rcBox(g,m,0,37,0,19,3,3);rcBox(g,m,0,0,0,19,2,3)},
+ museum(g){const t=new THREE.Mesh(new THREE.TorusGeometry(7,3.2,16,40),rcMat('#cfd6de',{m:.8,r:.2}));t.position.y=10;t.scale.z=.8;g.add(t);rcBox(g,'#7ed957',0,0,0,24,1.5,14)},
+ wheel(g){const m=rcMat('#e8ecf1',{m:.5,r:.3});const w=new THREE.Mesh(new THREE.TorusGeometry(16,.6,8,48),m);w.position.y=19;g.add(w);for(let k=0;k<24;k++){const a=k/24*Math.PI*2;rcBall(g,'#bfe9ff',Math.cos(a)*16,19+Math.sin(a)*16,0,.9)}rcBox(g,m,-6,0,0,.8,20,.8).rotation.z=-.3;rcBox(g,m,6,0,0,.8,20,.8).rotation.z=.3},
+ mall(g){rcBox(g,'#e8e1d2',0,0,0,30,6,18);rcBox(g,rcMat('#9fd3ff',{m:.3}),0,6,0,20,1,10)},
+ dhows(g){for(let k=0;k<5;k++){const b=new THREE.Group();rcBox(b,'#8a5a32',0,0,0,7,1.4,2.4);rcBox(b,'#a8743f',0,1.4,0,5,.8,2);b.position.set(k*7-14,0,(k%2)*4);b.rotation.y=(k%3)*.2;g.add(b)}},
+ palmisland(g,o){}, // drawn as land (see Dubai)
+};
+
+// ---------- the cities ----------
+// d: real district where the player's plots go. ground: grass or sand. water: sea polygons and rivers. roads: [a,b,width km].
+// blocks: how the ordinary buildings look. lm: [builder, [x,z], rotation, label]. All positions in km.
+const RC_CITIES=[
+ {key:'paris',n:'Paris',c:'France',lon:2.35,lat:48.86,col:'#ff6b35',desc:'The river Seine, the Eiffel Tower, the Arc de Triomphe and Montmartre hill',d:[1.9,-1.7],ov:[-1.4,-1.1],ground:'grass',
+  outline:[[-.6,-5.2],[1.3,-4.9],[2.6,-4.1],[3.4,-2.6],[4.4,-1.2],[4.5,.4],[4.0,1.6],[3.4,3.0],[2.4,3.8],[.6,4.2],[-1.0,4.1],[-2.6,3.6],[-3.9,2.9],[-5.0,2.1],[-6.3,1.4],[-6.9,.2],[-6.9,-1.1],[-6.2,-2.2],[-5.0,-3.0],[-3.6,-4.1],[-2.1,-4.8]],ring:1,
+  rivers:[{pts:[[3.6,4.0],[2.6,2.8],[1.9,1.9],[1.2,1.0],[.6,.35],[0,.05],[-.6,-.35],[-1.2,-.72],[-2.1,-1.1],[-2.9,-1.25],[-3.6,-1.2],[-4.3,-.8],[-4.7,-.2],[-5.4,.65],[-6.2,1.25],[-7.4,1.9],[-8.6,2.0]],w:.26}],
+  islands:[[[-.2,-.08],.7,.2,.55],[[.42,.2],.36,.16,.55]],
+  star:{at:[-4.0,-2.3],n:12,len:1.4},
+  roads:[[[-4.0,-2.3],[-2.1,-1.42],.13],[[-2.1,-1.42],[1.35,-.15],.1],[[-.1,-4.4],[-.05,-.4],.1],[[-.25,.5],[-.45,3.9],.1],[[1.35,-.15],[3.6,-1.0],.09],[[1.35,-.15],[2.4,-3.6],.09],[[1.35,-.15],[3.0,1.2],.09],[[-4.6,-1.2],[-4.0,-2.3],.09],[[-4.1,-.45],[-4.6,-1.2],.11],[[-3.4,.3],[-.25,.85],.09],[[-.25,.85],[2.1,.9],.09],[[-2.85,-.15],[-2.7,-1.42],.1],[[-1.4,-2.0],[-1.05,-.95],.09],[[-1.4,-2.0],[-4.0,-2.3],.09],[[-1.4,-2.0],[-.5,-3.5],.08],[[-1.8,1.6],[-3.6,3.0],.09],[[-1.8,1.6],[-.25,.85],.09],[[-1.8,1.6],[-.8,4.0],.09],[[-6.5,-.8],[-4.6,-1.2],.09],[[-6.0,2.0],[-4.1,-.45],.09],[[-.55,-.15],[-.75,-.7],.1],[[.1,-.25],[.1,.45],.1],[[1.0,.55],[1.6,1.15],.1],[[-1.3,-.3],[-1.2,-1.05],.1],[[-5.0,.6],[-5.4,-.1],.1],[[-2.1,-.95],[-2.1,-1.42],.1]],
+  parks:[[[-3.75,-.1],1.0,.25,.62,1],[[-1.57,-1.16],.75,.2,.42,1],[[-.95,.8],.32,.25,0,1],[[-4.55,-1.0],.3,.2,-.9,0],[[-2.85,-.45],.22,.32,0,0],[[-8.3,0],1.4,1.6,0,2],[[5.9,1.4],1.3,1.0,0,2],[[-.5,-3.6],.5,.4,0,0]],
+  trees:[[[-4.0,-2.3],[-2.1,-1.42],.1]],
+  lm:[['eiffel',[-4.1,-.45],.35,'Eiffel Tower'],['arc',[-4.0,-2.3],-.5,'Arc de Triomphe'],['notre',[.02,.02],.55,'Notre-Dame'],['louvre',[-1.0,-.92],.42,'Louvre'],['sacre',[-.5,-3.8],0,'Sacré-Cœur'],['invalides',[-2.85,-.15],0],['montp',[-1.8,1.6],.3],['obelisk',[-2.1,-1.42],0],['column',[1.35,-.15],0],['pantheon',[-.25,.85],0],['opera',[-1.4,-2.0],.6],['towers',[-9.4,-3.2],0,'La Défense'],['grandearche',[-8.9,-2.9],.3]],
+  blocks:{step:.21,size:[.15,.18],h:[6,8.5],walls:['#f3e7c9','#efe0bd','#f6edd6','#ead9b2'],roofs:['#6f8299','#7d8fa6','#66788f'],roofH:1.8,angle:'road',suburb:['#ffd9a8','#ffc2c2','#cfe7ff','#fff1a8'],subRoof:'#c8553d'}},
+ {key:'barcelona',n:'Barcelona',c:'Spain',lon:2.17,lat:41.39,col:'#ff4f7b',desc:'Beaches, square blocks with cut corners, the Sagrada Família and Montjuïc hill',d:[-1.6,-1.3],ov:[-.5,-.4],ground:'grass',
+  sea:[[[-4,6.5],[-1.5,4.2],[.2,2.4],[.7,1.35],[1.5,1.25],[1.8,.8],[2.6,0],[3.8,-1.2],[5.3,-2.8],[7.5,-5],[12,-5],[12,12],[-6,12],[-6,6.5]]],beach:[[1.5,1.25],[1.8,.8],[2.6,0],[3.8,-1.2],[5.3,-2.8],[6.5,-4]],
+  hills:[[[-1.0,2.55],1.1,.9,30,'#6fbf55'],[[-5.5,-2.8],2.2,1.6,46,'#4f9d3a'],[[-3.2,-4.6],2.2,1.5,52,'#4f9d3a'],[[-.5,-5.8],2.4,1.4,44,'#4f9d3a']],
+  roads:[[[-5,.2],[-2.25,-.67],.12],[[-2.25,-.67],[4.2,-2.55],.12],[[0,0],[.65,1.25],.08],[[-4.5,2.2],[4.5,-3.3],.12],[[0,0],[-.9,-2.3],.1],[[.65,1.25],[2.5,0],.1],[[-3.5,3],[-.4,.2],.1]],
+  grid:{c:[.3,-1.2],ang:-.72,r:3.4,step:.2},
+  parks:[[[-1.45,-3.05],.35,.3,0,1],[[1.9,.4],.3,.2,-.6,1]],
+  lm:[['sagrada',[.37,-1.84],0,'Sagrada Família'],['agbar',[1.5,-1.65],0,'Torre Glòries'],['columbus',[.65,1.25],0,'Columbus'],['whotel',[1.65,1.9],-.6,'W Hotel'],['castle',[-.4,2.6],0,'Montjuïc'],['stadium',[-3.95,.65],-.6,'Camp Nou'],['guell',[-1.45,-3.05],0,'Park Güell'],['tibidabo',[-4.3,-3.9],0,'Tibidabo']],
+  blocks:{step:.2,size:[.17,.18],h:[4.5,6],walls:['#e9c99a','#f0d9b5','#e3b98a','#f4e3c6'],roofs:['#d9cdb6','#cdbf9e'],roofH:.6,angle:-.72,shape:'oct',suburb:['#f3d7b0','#efe4cf','#e8c9a0'],subRoof:'#c8553d'}},
+ {key:'beirut',n:'Beirut',c:'Lebanon',lon:35.5,lat:33.89,col:'#22a447',desc:'A city on the sea: the Corniche, Pigeon Rocks, the port and the mountains behind',d:[1.9,1.2],ov:[-.4,-.2],ground:'grass',
+  sea:[[[7,-1.3],[3.5,-1.0],[2.4,-.9],[2.3,-1.7],[.6,-1.75],[.4,-.6],[-1.1,-.45],[-2.0,-.6],[-2.7,-.55],[-3.15,-.2],[-3.3,.4],[-3.3,1.0],[-2.95,2.0],[-2.5,3.5],[-2.0,5],[-1.6,7.5],[-1.4,12],[-12,12],[-12,-9],[7,-9]]],
+  beach:[[-3.3,1.0],[-2.95,2.0],[-2.5,3.5],[-2.0,5]],corniche:[[-1.1,-.45],[-2.0,-.6],[-2.7,-.55],[-3.15,-.2],[-3.3,.4],[-3.3,1.0],[-2.95,2.0],[-2.5,3.5]],
+  rivers:[{pts:[[3.5,-1.1],[3.7,.4],[3.9,1.8],[4.4,3.5],[5.2,6]],w:.09}],
+  hills:[[[7.6,2.5],2.8,2.2,40,'#5ea84a'],[[9.6,-.5],3.2,2.6,58,'#4f9d3a'],[[8.8,6],3.4,2.8,50,'#4f9d3a'],[[11.5,3],3.5,3,80,'#4a8f3a']],snow:1,
+  roads:[[[-1.1,-.3],[3.4,-.4],.1],[[0,0],[1.5,3.5],.1],[[0,0],[-2.6,.3],.09],[[-1.1,1.2],[3.5,1.0],.09],[[-2.2,2.8],[3.4,2.6],.09],[[0,0],[-.6,4.5],.09],[[3.4,-.4],[3.5,4.5],.1]],
+  parks:[[[-2.35,-.35],.45,.2,0,1],[[-.9,1.6],.3,.25,0,1]],
+  lm:[['mosque',[.1,.15],0,'Al-Amin Mosque'],['martyrs',[-.05,-.25],0,"Martyrs' Square"],['rocks',[-3.5,.85],.4,'Pigeon Rocks'],['lighthouse',[-3.0,-.2],0,'Manara'],['clocktower',[-2.35,-.35],0,'AUB'],['hotel',[-1.06,-.2],0],['port',[1.4,-1.25],0,'Port of Beirut'],['ship',[1.6,-2.05],0],['marina',[-.75,-.6],0,'Zaitunay Bay']],
+  blocks:{step:.16,size:[.1,.13],h:[6,14],tall:.06,tallH:[20,34],glass:['#d8d2c4','#c9c3b5','#e4ddd0','#9fb8cc'],walls:['#f4efe4','#ebe1cc','#f7f3ea','#e4d6bb','#efe6d6'],roofs:['#cfc8bb','#d9d2c4','#b8b0a2'],roofH:.6,angle:.1,suburb:['#f4efe4','#ebe1cc','#e4d6bb'],subRoof:'#b84a30'}},
+ {key:'dubai',n:'Dubai',c:'UAE',lon:55.27,lat:25.2,col:'#ffb000',desc:'Desert and sea: the Palm island, Burj Al Arab, Burj Khalifa and the Creek',d:[-2.0,1.8],ov:[-1.6,.2],ground:'sand',
+  sea:[[[-12,5.5],[-10,4.2],[-6.5,1.8],[-3.5,-.3],[-1,-2.0],[1.8,-3.6],[3.2,-4.3],[5,-5.3],[8,-7],[10,-8.2],[10,-14],[-12,-14]]],beach:[[-10,4.2],[-6.5,1.8],[-3.5,-.3],[-1,-2.0],[1.8,-3.6],[3.2,-4.3]],
+  rivers:[{pts:[[3.2,-4.4],[3.8,-3.6],[4.2,-2.5],[5.0,-1.6],[6.5,-.8],[8.5,.6]],w:.35}],
+  palm:{at:[-7.4,2.6],dir:[-.53,-.85],len:2.4},islandsLand:[[[-4.0,-.8],.13],[[-8.0,1.7],.35]],
+  roads:[[[-11,6.4],[8,-5.4],.16],[[-9,7.5],[7,-2.5],.1],[[-2,-1.3],[1.5,4],.09],[[1.5,-2.8],[3.5,1.5],.09],[[-5.5,.9],[-3.5,4],.09]],
+  parks:[[[3.0,-1.5],.45,.35,0,1],[[.35,.35],.3,.2,0,3]],
+  lm:[['burjkhalifa',[0,0],0,'Burj Khalifa'],['mall',[.5,.5],-.55],['burjalarab',[-4.0,-.8],2.6,'Burj Al Arab'],['frame',[3.0,-1.5],-.55,'Dubai Frame'],['museum',[1.5,-1.0],-.55,'Museum of the Future'],['wheel',[-8.0,1.7],-.55,'Ain Dubai'],['dhows',[4.3,-2.4],1.1,'Dubai Creek']],
+  blocks:{step:.19,size:[.1,.13],h:[3,5],tall:.25,tallH:[30,70],tallNear:[[[-11,6.4],[8,-5.4]],[[-1.2,-.8],[1.6,1.2]]],walls:['#efe3c8','#f4ead6','#e6d4b0'],roofs:['#d9c9a6','#cbb98f'],roofH:.5,angle:-.55,suburb:['#efe3c8','#e6d4b0'],subRoof:'#cbb98f',glass:['#7fb3df','#5e95c8','#9cc4e6','#4f7fae']}},
+];
+const RC_BY={};RC_CITIES.forEach((c,i)=>{c.i=i;RC_BY[c.key]=c});
+const RC_OLD=['valley','river','lake','island','desert','snow'];          // old lands: an old city in level k now shows real city k
+const rcLevelOf=shape=>RC_BY[shape]?RC_BY[shape].i:Math.max(0,RC_OLD.indexOf(shape));
+const rcCityOf=shape=>RC_BY[shape]||RC_CITIES[RC_OLD.indexOf(shape)]||null;
+
+// ---------- build one city around the player's plots ----------
+function rcBuild(city,par){const C=city,K=RC_K;const T=p=>[(p[0]-C.d[0])*K,(p[1]-C.d[1])*K];const B=C.blocks;
+  let rs=11;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+  const ground=C.ground==='sand'?'#ecd49a':'#d9e9b8';
+  // sea, beaches
+  const seas=(C.sea||[]).map(s=>s.map(T));seas.forEach(s=>rcShape(par,s,.06,RC_WATER));
+  if(C.beach)rcCut(rcSmooth(C.beach.map(T),4)).forEach(l=>rcRibbon(par,l,14,.08,'#f1d999'));
+  const inSea=p=>seas.some(s=>rcIn(p,s));
+  // city ground inside the outline (or around it)
+  const outline=C.outline?rcSmooth(C.outline.map(T),5,true):null;
+  if(outline){rcShape(par,outline,.03,C.ground==='sand'?'#efe1c0':'#ece3cf',RC_HOLES);if(C.ring)rcCut(outline.concat([outline[0]])).forEach(l=>rcRibbon(par,l,6,.09,'#7d8692'))}
+  // rivers
+  const rivers=(C.rivers||[]).map(r=>({pts:rcSmooth(r.pts.map(T),8),w:r.w*K}));
+  rivers.forEach(r=>{rcCut(r.pts,-8).forEach(l=>{rcRibbon(par,l,r.w+7,.07,'#cbb994');rcRibbon(par,l,r.w,.1,RC_WATER)})});
+  (C.islands||[]).forEach(([c,len,wid,ang])=>{const cc=T(c),pts=[];for(let k=0;k<24;k++){const a=k/24*Math.PI*2,lx=Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.6)*len*K/2,lz=Math.sign(Math.sin(a))*Math.pow(Math.abs(Math.sin(a)),.6)*wid*K/2;pts.push([cc[0]+lx*Math.cos(ang)-lz*Math.sin(ang),cc[1]+lx*Math.sin(ang)+lz*Math.cos(ang)])}rcShape(par,pts,.14,'#e8dcc0')});
+  (C.islandsLand||[]).forEach(([c,r])=>{const o=rcMk(RCG.cyl,'#f1d999',...[T(c)[0],0,T(c)[1]],r*K*2,.3,r*K*2);par.add(o)});
+  // the Palm (Dubai)
+  if(C.palm){const p=C.palm,b=T(p.at),dx=p.dir[0],dz=p.dir[1],L=p.len*K,sand='#f1d999';const along=t=>[b[0]+dx*t,b[1]+dz*t];
+    rcRibbon(par,[along(-10),along(L*.9)],10,.12,sand);
+    for(let k=0;k<8;k++){const t=L*(.3+k*.08),c=along(t);for(const s of[-1,1]){const ex=[c[0]-dz*s*L*.35,c[1]+dx*s*L*.35],tip=[ex[0]+dx*L*.18,ex[1]+dz*L*.18];rcRibbon(par,[c,ex,tip],5,.12,sand)}}
+    const cc=along(L*.62),pts=[];for(let k=0;k<=30;k++){const a=Math.atan2(dz,dx)-Math.PI*.75+k/30*Math.PI*1.5;pts.push([cc[0]+Math.cos(a)*L*.62,cc[1]+Math.sin(a)*L*.62])}rcRibbon(par,pts,6,.12,sand)}
+  // hills and mountains
+  (C.hills||[]).forEach(([c,rx,rz,h,col])=>{const p=T(c);const o=rcMk(RCG.ball,col,p[0],-h*.15,p[1],rx*K*2,h*2,rz*K*2);par.add(o);if(C.snow&&h>45){const s=rcMk(RCG.ball,'#ffffff',p[0],h*.62,p[1],rx*K*.5,h*.6,rz*K*.5);par.add(s)}});
+  // roads (and the star at the Arc)
+  const ROADS=(C.roads||[]).map(([a,b,w])=>({a:T(a),b:T(b),w:w*K}));
+  if(C.star){const c=C.star.at;for(let k=1;k<C.star.n;k++){const a=k/C.star.n*Math.PI*2+.12,len=C.star.len*[1,.8,1,.7,1,.85][k%6];ROADS.push({a:T([c[0]+Math.cos(a)*.3,c[1]+Math.sin(a)*.3]),b:T([c[0]+Math.cos(a)*len,c[1]+Math.sin(a)*len*.95]),w:.075*K})}
+    const p=T(c);if(!rcClear(p,20))par.add(rcMk(RCG.cyl,'#8f97a3',p[0],.1,p[1],.42*K,.1,.42*K))}
+  ROADS.forEach(r=>rcCut([r.a,r.b]).forEach(l=>{rcRibbon(par,l,r.w,.16,'#8f97a3');rcRibbon(par,l,.35,.18,'#f4efe0')}));
+  if(C.corniche){const l=rcSmooth(C.corniche.map(T),4);rcCut(l).forEach(q=>rcRibbon(par,q,6,.17,'#c9c1b0'))}
+  // parks: kind 0 lawn, 1 garden with trees, 2 forest, 3 water
+  const TREES=[];const parks=[];
+  (C.parks||[]).forEach(([c,w,d,ang,kind])=>{const p=T(c),W=w*K,D=d*K;if(rcClear(p,10))return;parks.push({p,r:Math.max(W,D)/2+3});
+    if(kind===3){const o=rcMk(RCG.cyl,RC_WATER,p[0],.05,p[1],W,.15,D);par.add(o);return}
+    const o=rcMk(RCG.box,kind===2?'#5aa842':'#6cc24a',p[0],.02,p[1],W,.14,D);o.rotation.y=-ang;par.add(o);
+    const n=kind===2?Math.round(W*D/50):kind===1?Math.round(W*D/90):0;for(let k=0;k<n;k++){const u=(rnd()-.5)*W*.9,v=(rnd()-.5)*D*.9;TREES.push([p[0]+u*Math.cos(ang)-v*Math.sin(ang),p[1]+u*Math.sin(ang)+v*Math.cos(ang),.9+rnd()*.6])}});
+  (C.trees||[]).forEach(([a,b])=>{const A=T(a),Bb=T(b),n=Math.round(Math.hypot(Bb[0]-A[0],Bb[1]-A[1])/7),dx=Bb[0]-A[0],dz=Bb[1]-A[1],l=Math.hypot(dx,dz);for(let k=1;k<n;k++){const t=k/n,x=A[0]+dx*t,z=A[1]+dz*t;for(const s of[-1,1]){const q=[x-dz/l*s*5,z+dx/l*s*5];if(!rcClear(q))TREES.push([q[0],q[1],.8])}}});
+  // landmarks
+  const LMZ=[];
+  (C.lm||[]).forEach(([fn,pos,rot,name])=>{const p=T(pos);if(rcClear(p,6)||!RC_LM[fn])return;const g=new THREE.Group();g.position.set(p[0],0,p[1]);g.rotation.y=rot||0;g.scale.setScalar(RC_LS);RC_LM[fn](g,{});
+    g.traverse(o=>{if(o.isMesh){o.castShadow=false}});par.add(g);
+    const bb=new THREE.Box3().setFromObject(g);LMZ.push([p,Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/2+5]);
+    if(name){const l=rcLabel(name,fn==='towers'?'#ffffff':'#ffd23f');l.position.set(p[0],bb.max.y+6,p[1]);par.add(l)}});
+  // ordinary buildings
+  const list=[];const step=B.step*K;const near=(p,pts,d)=>{for(let i=0;i<pts.length-1;i++)if(rcSeg(p,pts[i],pts[i+1])<d)return true;return false};
+  const tallNear=(B.tallNear||[]).map(l=>l.map(T));const span=outline?330:300;
+  const grid=C.grid?{c:T(C.grid.c),ang:C.grid.ang,r:C.grid.r*K,step:C.grid.step*K}:null;
+  const tryAt=(p,ang,sub)=>{if(rcClear(p,4)||inSea(p))return;if(outline&&!sub&&!rcIn(p,outline))return;
+    for(const r of rivers)if(rcLine(p,r.pts)[0]<r.w/2+7)return;
+    for(const r of ROADS)if(rcSeg(p,r.a,r.b)<r.w/2+3)return;
+    for(const[c,r]of LMZ)if(Math.hypot(p[0]-c[0],p[1]-c[1])<r)return;for(const q of parks)if(Math.hypot(p[0]-q.p[0],p[1]-q.p[1])<q.r)return;
+    if(C.palm&&inPalm(p))return;
+    if(C.corniche&&rcLine(p,rcSmooth(C.corniche.map(T),2))[0]<7)return;
+    for(const[c,rx,rz,h]of(C.hills||[])){const q=T(c);const e=((p[0]-q[0])/(rx*K))**2+((p[1]-q[1])/(rz*K))**2;if(e<.75&&h>40)return}
+    const s=(B.size[0]+rnd()*(B.size[1]-B.size[0]))*K;let h=B.h[0]+rnd()*(B.h[1]-B.h[0]),tall=false;
+    if(!sub&&B.tall&&(tallNear.length?tallNear.some(l=>near(p,l,26)):true)&&rnd()<(tallNear.length?.4:B.tall)){h=B.tallH[0]+rnd()*(B.tallH[1]-B.tallH[0]);tall=true}
+    let y0=0;for(const[c,rx,rz,hh]of(C.hills||[])){const q=T(c);const e=1-((p[0]-q[0])/(rx*K))**2-((p[1]-q[1])/(rz*K))**2;if(e>0)y0=Math.max(y0,Math.sqrt(e)*hh*.85-hh*.15)}
+    list.push([p[0],p[1],ang,sub?s*.8:s,sub?h*.55:h,y0,sub?1:0,tall])};
+  function inPalm(p){const pa=C.palm,b=T(pa.at),L=pa.len*K;const dx=pa.dir[0],dz=pa.dir[1];const t=(p[0]-b[0])*dx+(p[1]-b[1])*dz,u=-(p[0]-b[0])*dz+(p[1]-b[1])*dx;return t>-20&&t<L*1.4&&Math.abs(u)<L*.75}
+  for(let gx=-span;gx<=span;gx+=step)for(let gz=-span;gz<=span;gz+=step){let p=[gx+(rnd()-.5)*3,gz+(rnd()-.5)*3],ang=0;
+    if(grid&&Math.hypot(p[0]-grid.c[0],p[1]-grid.c[1])<grid.r)continue;
+    const inside=outline?rcIn(p,outline):Math.hypot(p[0],p[1])<240;
+    if(B.angle==='road'){let best=1e9;for(const r of ROADS){const d=rcSeg(p,r.a,r.b);if(d<best){best=d;ang=-Math.atan2(r.b[1]-r.a[1],r.b[0]-r.a[0])}}for(const r of rivers){const[d,k]=rcLine(p,r.pts);if(d<30){ang=-Math.atan2(r.pts[k+1][1]-r.pts[k][1],r.pts[k+1][0]-r.pts[k][0])}}}else ang=B.angle;
+    if(inside)tryAt(p,ang,false);else if(rnd()<.35&&Math.hypot(p[0],p[1])<330)tryAt(p,rnd()*3,true)}
+  if(grid){for(let u=-grid.r;u<=grid.r;u+=grid.step)for(let v=-grid.r;v<=grid.r;v+=grid.step){if(u*u+v*v>grid.r*grid.r)continue;const ca=Math.cos(-grid.ang),sa=Math.sin(-grid.ang);const p=[grid.c[0]+u*ca-v*sa,grid.c[1]+u*sa+v*ca];tryAt(p,grid.ang,false)}}
+  if(list.length){const geo=B.shape==='oct'?RCG.oct:RCG.box,n=list.length;
+    const body=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.85,flatShading:B.shape==='oct'}),n),roof=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.6,metalness:.1}),n);
+    const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),col=new THREE.Color(),v=new THREE.Vector3(),sc=new THREE.Vector3();
+    list.forEach(([x,z,a,s,h,y0,sub,tall],i)=>{q.setFromEuler(e.set(0,a,0));m.compose(v.set(x,y0,z),q,sc.set(s,h,s));body.setMatrixAt(i,m);
+      body.setColorAt(i,col.set(tall?(B.glass||['#8fb8de','#a7c7e7','#6e9cc8'])[i%(B.glass||[0,0,0]).length]:sub?B.suburb[i%B.suburb.length]:B.walls[i%B.walls.length]));
+      m.compose(v.set(x,y0+h,z),q,sc.set(s*.9,tall?1:B.roofH*(sub?.8:1),s*.9));roof.setMatrixAt(i,m);roof.setColorAt(i,col.set(sub?B.subRoof:B.roofs[i%B.roofs.length]))});
+    body.receiveShadow=roof.receiveShadow=true;par.add(body,roof)}
+  // trees
+  if(TREES.length){const n=TREES.length,trunk=new THREE.InstancedMesh(RCG.cyl,rcMat('#7a5230'),n),top=new THREE.InstancedMesh(RCG.ball,new THREE.MeshStandardMaterial({roughness:.9}),n);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color(),v=new THREE.Vector3(),sc=new THREE.Vector3();
+    TREES.forEach(([x,z,s],i)=>{m.compose(v.set(x,0,z),q,sc.set(.5*s,2.4*s,.5*s));trunk.setMatrixAt(i,m);m.compose(v.set(x,3.6*s,z),q,sc.set(4*s,3.6*s,4*s));top.setMatrixAt(i,m);top.setColorAt(i,col.set(['#3f9a3a','#4fae44','#5bbf4e','#3d8a3a'][i%4]))});par.add(trunk,top)}
+  // boats on rivers and sea
+  const boats=[];rivers.forEach((r,ri)=>{for(let k=0;k<3;k++){const b=new THREE.Group();rcBox(b,'#ffffff',0,0,0,8,1.3,2.6);rcBox(b,'#ff6b35',0,1.2,0,8.1,.25,2.7);rcBox(b,rcMat('#8fd3ff',{t:.8}),0,1.4,0,5.4,1.3,2);par.add(b);boats.push({b,pts:r.pts,t:(k+ri)/3.3,v:(k%2?1:-1)*.00006})}});
+  par.userData.rcBoats=boats}
+function rcTick(par,dt){const bs=par.userData.rcBoats;if(!bs)return;bs.forEach(o=>{o.t=(o.t+o.v*dt*16+1)%1;const n=o.pts.length-1,f=o.t*n,i=Math.min(n-1,Math.floor(f)),u=f-i,a=o.pts[i],b=o.pts[i+1];const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u;o.b.position.set(x,.15,z);o.b.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);o.b.visible=!rcClear([x,z],-6)})}
+
+function rcOverview(key){const c=rcCityOf(key);const o=c&&c.ov?[(c.ov[0]-c.d[0])*RC_K,(c.ov[1]-c.d[1])*RC_K]:[-20,-40];return[[o[0],0,o[1]],[o[0]+30,470,o[1]+420]]}
