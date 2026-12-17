@@ -1,0 +1,13 @@
+# Real world cities (v47)
+
+Every level on the world map is a real city. The code lives in `index.html` in the section
+`v47 real world cities` (search for `RC_CITIES`). These files are the source parts and notes.
+
+How to add a city:
+1. Add an entry at the end of `RC_CITIES` (positions in km from a centre point, x = east, z = south).
+   - `d`: the real district where the 4x4 player plots go (keep big landmarks 1.6 km away from it).
+   - `ov`: centre of the "City" fly-over view.
+   - `sea` polygons, `rivers`, `beach`, `hills`, `roads`, `parks`, `lm` (landmarks), `blocks` (building style).
+2. Add landmark builders to `RC_LM` if needed (built in landmark units, scaled by RC_LS).
+3. Add a little plan picture branch in `rcPlan` (keyed by the city key).
+4. Old lands (`RC_OLD`) map by level number: an old city in level k shows real city k once it exists.
