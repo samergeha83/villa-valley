@@ -89,6 +89,26 @@ const RC_LM={
  mall(g){rcBox(g,'#e8e1d2',0,0,0,30,6,18);rcBox(g,rcMat('#9fd3ff',{m:.3}),0,6,0,20,1,10)},
  dhows(g){for(let k=0;k<5;k++){const b=new THREE.Group();rcBox(b,'#8a5a32',0,0,0,7,1.4,2.4);rcBox(b,'#a8743f',0,1.4,0,5,.8,2);b.position.set(k*7-14,0,(k%2)*4);b.rotation.y=(k%3)*.2;g.add(b)}},
  palmisland(g,o){}, // drawn as land (see Dubai)
+ // Cairo
+ pyramids(g0){const g=new THREE.Group();g.scale.setScalar(1.6);g0.add(g);const st=rcMat('#e2c37f',{r:.95}),cap=rcMat('#f3ead2',{r:.8});const pyr=(x,z,b,c)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(b*.7071,b*.64,4),st);o.geometry.rotateY(Math.PI/4);o.position.set(x,b*.32,z);g.add(o);
+     if(c){const t=new THREE.Mesh(new THREE.ConeGeometry(b*.16,b*.145,4),cap);t.geometry.rotateY(Math.PI/4);t.position.set(x,b*.64-b*.072,z);g.add(t)}};
+   pyr(0,0,17,0);pyr(-14,18,16,1);pyr(-25,34,8.5,0);for(const z of[-6,0,6])pyr(13,z,3.6,0);for(const x of[-31,-28,-25])pyr(x,42,2.6,0);
+   const sp=new THREE.Group();sp.position.set(10,0,22);sp.rotation.y=-Math.PI/2;g.add(sp);const s='#d6b06a';rcBox(sp,s,0,0,0,2.2,1.6,7);rcBox(sp,s,0,1.4,-2.4,2,1.6,2.2);rcBox(sp,s,0,2.6,-2.9,1.5,1.6,1.4);rcBox(sp,'#3f6fb5',0,2.6,-2.5,1.9,1.2,.9);
+   for(const x of[-.6,.6])rcBox(sp,s,x,0,-4.6,.7,.7,2.6);rcBox(sp,'#e7d3a2',0,0,0,7,.2,10)},
+ cairotower(g){const t=rcMat('#c98f5f',{r:.7});rcCyl(g,'#e7dcc6',0,0,0,3.2,1.2);for(let k=0;k<12;k++)rcCyl(g,t,0,1.2+k*2.6,0,1.25+k*.035,2.6,1.25+k*.035);for(let k=0;k<12;k++)rcBox(g,'#a86f45',0,1.2+k*2.6+1.2,0,2.9+k*.07,.25,.25).rotation.y=k*.5;
+   const lot=new THREE.Mesh(new THREE.CylinderGeometry(3.3,1.8,3.2,16),t);lot.position.set(0,33.4,0);g.add(lot);rcCyl(g,rcMat('#bfe9ff',{t:.85,m:.3,r:.1}),0,35,0,2.8,2.2);rcCyl(g,'#ffffff',0,37.2,0,3.1,.6);rcCyl(g,'#c98f5f',0,37.8,0,1.4,1.6);rcCyl(g,'#e63946',0,39.4,0,.15,5)},
+ citadel(g){const w='#c9a877',st='#ece2cc',d=rcMat('#8696a8',{m:.3,r:.5});rcBox(g,w,0,0,0,40,4,3).position.z=-14;rcBox(g,w,0,0,14,40,4,3);rcBox(g,w,-20,0,0,3,4,31);rcBox(g,w,20,0,0,3,4,31);
+   for(const[x,z]of[[-20,-14],[20,-14],[-20,14],[20,14],[0,14]]){rcCyl(g,w,x,0,z,2.6,6);rcCyl(g,'#b8945f',x,6,z,2.9,.8)}
+   rcBox(g,st,0,0,-2,16,7,14);rcCyl(g,st,0,7,-2,4.6,2.5);rcBall(g,d,0,9.5,-2,4.8,4.6);rcCyl(g,'#f2c230',0,14,-2,.2,1.8);for(const[x,z]of[[-5,-6],[5,-6],[-5,2.5],[5,2.5]])rcBall(g,d,x,7,z,2.2,1.9);
+   for(const x of[-7.2,7.2]){rcCyl(g,st,x,0,4.8,.75,30);rcCyl(g,st,x,20,4.8,1.15,.6);rcCyl(g,st,x,26,4.8,1.05,.5);rcCone(g,d,x,30,4.8,.8,4.5)}rcBox(g,st,0,0,8,16,5,7)},
+ azhar(g){const s='#dcc49c',dk='#b99a6a';rcBox(g,s,0,0,0,18,5,16);rcBox(g,'#efe3c6',0,5,0,10,.3,8);rcCyl(g,s,4,5,-5,2,1.5);rcBall(g,'#cdb48a',4,6.5,-5,2.1,2.4);
+   const mn=(x,z,h)=>{rcCyl(g,s,x,0,z,1.1,h*.5);rcCyl(g,dk,x,h*.5,z,1.35,.5);rcCyl(g,s,x,h*.5+.5,z,.85,h*.3);rcCyl(g,dk,x,h*.8+.5,z,1.05,.45);rcCyl(g,s,x,h*.8+1,z,.6,h*.15);rcBall(g,'#f2c230',x,h*.95+1,z,.6,1)};
+   mn(-6.5,8,20);mn(-2,8.4,22);mn(3,8,18);mn(8,-7,16)},
+ egmuseum(g){const r='#d9826b';rcBox(g,r,0,0,0,26,7,12);rcBox(g,'#c8705a',0,7,0,26.4,.6,12.4);rcBox(g,r,0,0,5,8,9,4);const a=new THREE.Mesh(new THREE.TorusGeometry(2.2,.5,8,16,Math.PI),rcMat('#f4e3c6'));a.position.set(0,4.5,7.05);g.add(a);rcBox(g,'#3a2a20',0,0,7.02,4.4,4.5,.1);
+   rcCyl(g,'#c8705a',0,9,0,3,1.6);rcBall(g,'#c8705a',0,10.6,0,3,1.6);rcBox(g,'#7ed957',0,0,13,20,.3,8);for(const x of[-6,6])rcBox(g,'#e2c37f',x,.3,13,1.2,3,1.2)},
+ khan(g){const cols=['#e63946','#ffd23f','#4cc3ff','#7ed957','#ff6b35','#b56cff'];for(let i=0;i<5;i++)for(let j=0;j<3;j++){const x=i*4.5-9,z=j*5-5,h=3+((i+j)%3)*1.5;rcBox(g,'#e2cfa6',x,0,z,4,h,4);rcBox(g,cols[(i*3+j)%6],x,h-1.2,z+2.3,4,.2,1.4)}
+   rcCyl(g,'#e2cfa6',-11,0,-9,1,16);rcCyl(g,'#b99a6a',-11,16,-9,1.3,.5);rcCone(g,'#b99a6a',-11,16.5,-9,.9,2.5);for(let k=0;k<6;k++)rcBall(g,cols[k],-8+k*3.2,5.6,9,.55,.8)},
+ felucca(g){const sail=rcMat('#ffffff',{ds:1,r:.6});for(let k=0;k<5;k++){const b=new THREE.Group();b.position.set(k*9-18,0,(k%2)*7-3);b.rotation.y=k*.7;g.add(b);rcBox(b,['#2a9d8f','#e9c46a','#e76f51','#4c8dff','#ffffff'][k],0,0,0,6,1,2);rcBox(b,'#8a5a32',0,.9,0,6.1,.25,2.05);rcCyl(b,'#6b4423',.6,1,0,.12,6);
 };
 
 // ---------- the cities ----------
@@ -130,6 +150,17 @@ const RC_CITIES=[
   parks:[[[3.0,-1.5],.45,.35,0,1],[[.35,.35],.3,.2,0,3]],
   lm:[['burjkhalifa',[0,0],0,'Burj Khalifa'],['mall',[.5,.5],-.55],['burjalarab',[-4.0,-.8],2.6,'Burj Al Arab'],['frame',[3.0,-1.5],-.55,'Dubai Frame'],['museum',[1.5,-1.0],-.55,'Museum of the Future'],['wheel',[-8.0,1.7],-.55,'Ain Dubai'],['dhows',[4.3,-2.4],1.1,'Dubai Creek']],
   blocks:{step:.19,size:[.1,.13],h:[3,5],tall:.25,tallH:[30,70],tallNear:[[[-11,6.4],[8,-5.4]],[[-1.2,-.8],[1.6,1.2]]],walls:['#efe3c8','#f4ead6','#e6d4b0'],roofs:['#d9c9a6','#cbb98f'],roofH:.5,angle:-.55,suburb:['#efe3c8','#e6d4b0'],subRoof:'#cbb98f',glass:['#7fb3df','#5e95c8','#9cc4e6','#4f7fae']}},
+ {key:'cairo',lbl:'left',n:'Cairo',c:'Egypt',lon:31.24,lat:30.04,col:'#d4a017',desc:'The great river Nile, the Pyramids of Giza and the Sphinx, the Cairo Tower and the old Citadel',d:[-3.5,2.4],ov:[.7,.7],ground:'sand',
+  outline:[[-5.6,-4.6],[-2.2,-5.6],[1.4,-5.4],[3.9,-4.2],[4.5,-1.6],[3.9,1.0],[3.3,3.6],[1.6,5.6],[-1.4,6.2],[-4.6,5.6],[-7.2,5.9],[-8.4,5.7],[-8.6,6.6],[-9.0,5.4],[-7.6,4.4],[-6.2,3.6],[-5.7,1.4],[-6.2,-1.6]],
+  rivers:[{pts:[[-.2,9],[-.7,6.5],[-.85,4.6],[-.7,3],[-.55,1.5],[-.55,.4],[-.5,-.6],[-.42,-2],[-.3,-3.4],[-.3,-4.8],[-.5,-6.5],[-.9,-9]],w:.42},
+          {pts:[[-.6,.6],[-1.35,-.3],[-1.6,-1.6],[-1.4,-3],[-.4,-3.9]],w:.16},{pts:[[-.85,4.3],[-1.15,3.2],[-1.0,1.9],[-.6,1.4]],w:.1}],
+  hills:[[[5.6,2.6],1.4,3.2,36,'#d9b77a']],
+  roads:[[[-4.6,-.75],[-1.6,-.6],.1],[[-1.6,-.6],[1.4,-.95],.1],[[0,0],[1.1,-2.3],.09],[[.2,-.35],[3.3,-.1],.08],[[0,0],[-.2,3.2],.09],[[-1.3,3.3],[-8.6,6.4],.12],[[-2.1,4.8],[-2.0,-4.6],.1],
+         [[3.6,-3],[3.4,.3],.1],[[3.4,.3],[2.9,3.6],.1],[[-.35,-4.5],[-.45,-1.2],.08],[[-.5,-.9],[-.65,4.3],.08],[[0,0],[-1.6,.25],.08],[[-1.6,.25],[-3.4,.2],.09],[[-5.4,-3.8],[-5.0,4.6],.09],[[-.2,3.2],[2.6,2.0],.08]],
+  parks:[[[2.85,.45],.55,1.1,0,1],[[-1.6,2.1],.45,.45,0,1],[[-1.05,-1.1],.5,.3,1.3,0],[[-1.9,1.35],.25,.25,0,1],[[-.15,-.7],.2,.2,0,0],[[-6.5,8.2],2.2,1.2,0,0]],
+  trees:[[[-1.3,3.3],[-5.5,5.1],.1]],
+  lm:[['pyramids',[-9.8,7.3],0,'Pyramids of Giza'],['cairotower',[-1.08,-.2],0,'Cairo Tower'],['citadel',[2.3,1.75],.2,'Citadel'],['azhar',[2.7,-.05],0,'Al-Azhar Mosque'],['khan',[1.9,-.95],.1,'Khan el-Khalili'],['egmuseum',[-.12,-.32],0,'Egyptian Museum'],['felucca',[-.55,1.05],1.5,'River Nile']],
+  blocks:{step:.17,size:[.11,.15],h:[6,11],tall:.05,tallH:[22,38],tallNear:[[[-.3,-4],[-.45,.2]],[[-.45,.2],[-.75,3.5]]],walls:['#e8d3a8','#dcc08e','#efe0c0','#d9b98a','#f0e4cc'],roofs:['#cdb894','#bfa57c','#d8c7a5'],roofH:.5,angle:.05,suburb:['#e8d3a8','#efe0c0','#dcc08e'],subRoof:'#bfa57c',glass:['#8fb8de','#6e9cc8','#a7c7e7']}},
 ];
 const RC_BY={};RC_CITIES.forEach((c,i)=>{c.i=i;RC_BY[c.key]=c});
 const RC_OLD=['valley','river','lake','island','desert','snow'];          // old lands: an old city in level k now shows real city k

@@ -11,3 +11,5 @@ How to add a city:
 2. Add landmark builders to `RC_LM` if needed (built in landmark units, scaled by RC_LS).
 3. Add a little plan picture branch in `rcPlan` (keyed by the city key).
 4. Old lands (`RC_OLD`) map by level number: an old city in level k shows real city k once it exists.
+
+Cities so far (level = position in RC_CITIES): 1 Paris, 2 Barcelona, 3 Beirut, 4 Dubai, 5 Cairo.
