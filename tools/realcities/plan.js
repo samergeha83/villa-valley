@@ -50,6 +50,17 @@ function rcPlan(i,x,W,H){const k=RC_CITIES[i]?.key;x.save();x.clearRect(0,0,W,H)
     x.strokeStyle='#f9e6b3';x.lineWidth=s*.02;x.beginPath();x.arc(0,-s*.12,s*.18,Math.PI*1.05,Math.PI*1.95);x.stroke();x.restore();
     rcI_sail(x,.47*W,.47*H,s*.12);rcI_needle(x,.75*W,.5*H,s*.4);
     curve([[.85,.27],[.9,.4],[.96,.5],[1,.56]],SEA,s*.035);
+  }else if(k==='cairo'){ // Cairo: desert, the green Nile valley, the city, the Pyramids to the south-west
+    x.fillStyle='#f2d28a';x.fillRect(0,0,W,H);
+    poly([[.42,0],[.8,0],[.86,1],[.36,1]],'#8fcf6a');
+    const city=[[.3,.05],[.85,.08],[.9,.5],[.82,.85],[.5,.92],[.3,.8],[.12,.86],[.22,.62],[.25,.3]];
+    poly(city,CITY);x.save();poly(city);x.clip();blocks(.55,.5,12,.065,.05,'#dcc08e',0);x.restore();
+    curve([[.6,1],[.55,.7],[.56,.45],[.58,.2],[.55,0]],SEA,s*.07);
+    poly([[.52,.2],[.56,.12],[.6,.2],[.57,.42],[.53,.38]],'#8fcf6a');
+    line([[.2,.82],[.55,.6]],'#fff',s*.025);
+    for(const[a,b,h]of[[.11,.92,.26],[.2,.94,.2],[.04,.97,.12]]){x.fillStyle='#d9b06a';x.strokeStyle='#1d3557';x.lineWidth=1.3;x.beginPath();x.moveTo((a-h*.55)*W,b*H);x.lineTo(a*W,(b-h)*H);x.lineTo((a+h*.55)*W,b*H);x.closePath();x.fill();x.stroke();x.fillStyle='#f6e7c1';x.beginPath();x.moveTo(a*W,(b-h)*H);x.lineTo((a+h*.55)*W,b*H);x.lineTo((a+h*.2)*W,b*H);x.closePath();x.fill()}
+    {const X=.53*W,Y=.42*H,h=s*.3;x.fillStyle='#c98f5f';x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillRect(X-h*.04,Y-h,h*.08,h);x.strokeRect(X-h*.04,Y-h,h*.08,h);x.beginPath();x.moveTo(X-h*.12,Y-h*.95);x.lineTo(X+h*.12,Y-h*.95);x.lineTo(X+h*.05,Y-h*.82);x.lineTo(X-h*.05,Y-h*.82);x.closePath();x.fill();x.stroke()}
+    rcI_dome(x,.78*W,.6*H,s*.06,'#8696a8');x.fillStyle='#ece2cc';x.fillRect(.78*W-s*.11,.6*H-s*.16,s*.02,s*.16);x.fillRect(.78*W+s*.09,.6*H-s*.16,s*.02,s*.16);
   }else{ // later cities: simple teaser
     x.fillStyle=LAND;x.fillRect(0,0,W,H);
     const kk=(RC_CITIES[i]?.plan)||'river';
