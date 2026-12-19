@@ -61,6 +61,15 @@ function rcPlan(i,x,W,H){const k=RC_CITIES[i]?.key;x.save();x.clearRect(0,0,W,H)
     for(const[a,b,h]of[[.11,.92,.26],[.2,.94,.2],[.04,.97,.12]]){x.fillStyle='#d9b06a';x.strokeStyle='#1d3557';x.lineWidth=1.3;x.beginPath();x.moveTo((a-h*.55)*W,b*H);x.lineTo(a*W,(b-h)*H);x.lineTo((a+h*.55)*W,b*H);x.closePath();x.fill();x.stroke();x.fillStyle='#f6e7c1';x.beginPath();x.moveTo(a*W,(b-h)*H);x.lineTo((a+h*.55)*W,b*H);x.lineTo((a+h*.2)*W,b*H);x.closePath();x.fill()}
     {const X=.53*W,Y=.42*H,h=s*.3;x.fillStyle='#c98f5f';x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillRect(X-h*.04,Y-h,h*.08,h);x.strokeRect(X-h*.04,Y-h,h*.08,h);x.beginPath();x.moveTo(X-h*.12,Y-h*.95);x.lineTo(X+h*.12,Y-h*.95);x.lineTo(X+h*.05,Y-h*.82);x.lineTo(X-h*.05,Y-h*.82);x.closePath();x.fill();x.stroke()}
     rcI_dome(x,.78*W,.6*H,s*.06,'#8696a8');x.fillStyle='#ece2cc';x.fillRect(.78*W-s*.11,.6*H-s*.16,s*.02,s*.16);x.fillRect(.78*W+s*.09,.6*H-s*.16,s*.02,s*.16);
+  }else if(k==='rome'){ // Rome: the old city inside its brick walls, the Tiber winding through, St Peter's to the west
+    x.fillStyle=LAND;x.fillRect(0,0,W,H);
+    const wall=[[.36,.12],[.62,.1],[.85,.3],[.9,.55],[.8,.82],[.55,.9],[.35,.85],[.22,.7],[.2,.45],[.24,.25]];
+    poly(wall,CITY,'#c0703f',s*.03);x.save();poly(wall);x.clip();blocks(.55,.5,12,.065,.2,'#e8a55c',0);x.restore();
+    dot(.55,.22,.08,'#5ea84a');dot(.1,.62,.08,'#4f9d3a');
+    curve([[.38,0],[.32,.2],[.36,.33],[.25,.42],[.33,.55],[.42,.62],[.35,.78],[.4,1]],SEA,s*.05);
+    {const X=.66*W,Y=.62*H,r=s*.1;x.fillStyle='#dcc39a';x.strokeStyle='#1d3557';x.lineWidth=1.4;x.beginPath();x.ellipse(X,Y,r,r*.78,0,0,7);x.fill();x.stroke();x.fillStyle='#e8cf9a';x.beginPath();x.ellipse(X,Y,r*.55,r*.42,0,0,7);x.fill();x.stroke();
+     x.fillStyle='#7a5a3e';for(let k=0;k<10;k++){const a=Math.PI*(.15+k*.07);x.fillRect(X+Math.cos(a)*r*.8-1,Y+Math.sin(a)*r*.62-2,2,4)}}
+    rcI_dome(x,.12*W,.45*H,s*.06,'#a9bccd');
   }else{ // later cities: simple teaser
     x.fillStyle=LAND;x.fillRect(0,0,W,H);
     const kk=(RC_CITIES[i]?.plan)||'river';
