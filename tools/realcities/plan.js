@@ -70,6 +70,18 @@ function rcPlan(i,x,W,H){const k=RC_CITIES[i]?.key;x.save();x.clearRect(0,0,W,H)
     {const X=.66*W,Y=.62*H,r=s*.1;x.fillStyle='#dcc39a';x.strokeStyle='#1d3557';x.lineWidth=1.4;x.beginPath();x.ellipse(X,Y,r,r*.78,0,0,7);x.fill();x.stroke();x.fillStyle='#e8cf9a';x.beginPath();x.ellipse(X,Y,r*.55,r*.42,0,0,7);x.fill();x.stroke();
      x.fillStyle='#7a5a3e';for(let k=0;k<10;k++){const a=Math.PI*(.15+k*.07);x.fillRect(X+Math.cos(a)*r*.8-1,Y+Math.sin(a)*r*.62-2,2,4)}}
     rcI_dome(x,.12*W,.45*H,s*.06,'#a9bccd');
+  }else if(k==='london'){ // London: the Thames snakes west to east, Big Ben, the London Eye and Tower Bridge
+    x.fillStyle=LAND;x.fillRect(0,0,W,H);
+    const city=[[.05,.15],[.4,.06],[.75,.1],[.95,.25],[.97,.75],[.8,.92],[.45,.95],[.12,.88],[.03,.6]];
+    poly(city,CITY);x.save();poly(city);x.clip();blocks(.5,.5,12,.065,0,'#d4a08a',0);x.restore();
+    dot(.17,.45,.09,'#5ea84a');dot(.3,.16,.07,'#5ea84a');
+    curve([[0,.8],[.15,.82],[.3,.74],[.36,.56],[.45,.48],[.6,.47],[.72,.53],[.8,.62],[.84,.82],[.92,.84],[.95,.62],[1,.56]],SEA,s*.05);
+    {const X=.33*W,Y=.6*H,h=s*.34;x.fillStyle='#d9b871';x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillRect(X-h*.07,Y-h*.8,h*.14,h*.8);x.strokeRect(X-h*.07,Y-h*.8,h*.14,h*.8);
+     x.fillStyle='#fff';x.beginPath();x.arc(X,Y-h*.68,h*.055,0,7);x.fill();x.stroke();x.fillStyle='#4a5a6a';x.beginPath();x.moveTo(X-h*.08,Y-h*.8);x.lineTo(X,Y-h);x.lineTo(X+h*.08,Y-h*.8);x.closePath();x.fill();x.stroke()}
+    {const X=.48*W,Y=.3*H,r=s*.11;x.strokeStyle='#ffffff';x.lineWidth=s*.022;x.beginPath();x.arc(X,Y,r,0,7);x.stroke();x.strokeStyle='#1d3557';x.lineWidth=1;x.beginPath();x.arc(X,Y,r+s*.013,0,7);x.stroke();
+     for(let k=0;k<8;k++){const a=k/8*Math.PI*2;x.beginPath();x.moveTo(X,Y);x.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r);x.stroke()}x.beginPath();x.moveTo(X-r*.5,Y+r*1.4);x.lineTo(X,Y);x.lineTo(X+r*.5,Y+r*1.4);x.stroke()}
+    {const X=.7*W,Y=.52*H,h=s*.2;x.fillStyle='#d9cfb8';x.strokeStyle='#1d3557';x.lineWidth=1.2;for(const o of[-.45,.45]){x.fillRect(X+o*h-h*.1,Y-h,h*.2,h);x.strokeRect(X+o*h-h*.1,Y-h,h*.2,h)}
+     x.fillStyle='#4aa3df';x.fillRect(X-h*.45,Y-h*.85,h*.9,h*.08);x.fillRect(X-h*.8,Y-h*.25,h*1.6,h*.08)}
   }else{ // later cities: simple teaser
     x.fillStyle=LAND;x.fillRect(0,0,W,H);
     const kk=(RC_CITIES[i]?.plan)||'river';
