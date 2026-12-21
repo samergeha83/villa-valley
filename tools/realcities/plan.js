@@ -82,6 +82,16 @@ function rcPlan(i,x,W,H){const k=RC_CITIES[i]?.key;x.save();x.clearRect(0,0,W,H)
      for(let k=0;k<8;k++){const a=k/8*Math.PI*2;x.beginPath();x.moveTo(X,Y);x.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r);x.stroke()}x.beginPath();x.moveTo(X-r*.5,Y+r*1.4);x.lineTo(X,Y);x.lineTo(X+r*.5,Y+r*1.4);x.stroke()}
     {const X=.7*W,Y=.52*H,h=s*.2;x.fillStyle='#d9cfb8';x.strokeStyle='#1d3557';x.lineWidth=1.2;for(const o of[-.45,.45]){x.fillRect(X+o*h-h*.1,Y-h,h*.2,h);x.strokeRect(X+o*h-h*.1,Y-h,h*.2,h)}
      x.fillStyle='#4aa3df';x.fillRect(X-h*.45,Y-h*.85,h*.9,h*.08);x.fillRect(X-h*.8,Y-h*.25,h*1.6,h*.08)}
+  }else if(k==='istanbul'){ // Istanbul: the Bosphorus splits Europe and Asia, the Golden Horn, the old city with its mosques
+    x.fillStyle=LAND;x.fillRect(0,0,W,H);
+    const city=[[.05,.1],[.6,.05],[.72,.1],[.55,.75],[.05,.8]];poly(city,CITY);x.save();poly(city);x.clip();blocks(.4,.4,12,.065,.1,'#e9c9a0',0);x.restore();
+    const asia=[[.92,.1],[1,.1],[1,.8],[.82,.78],[.78,.6]];poly(asia,CITY);x.save();poly(asia);x.clip();blocks(.9,.5,8,.065,0,'#e9c9a0',0);x.restore();
+    poly([[0,.8],[.3,.77],[.5,.72],[.56,.62],[.6,.52],[.68,.35],[.74,.15],[.76,0],[.9,0],[.88,.2],[.82,.4],[.74,.55],[.72,.66],[.8,.8],[1,.85],[1,1],[0,1]],SEA);
+    curve([[.62,.56],[.5,.5],[.4,.4],[.3,.28],[.22,.15]],SEA,s*.05);
+    line([[.7,.22],[.88,.28]],'#ffffff',s*.03);x.fillStyle='#d8dde3';for(const a of[.74,.84])x.fillRect(a*W-1.5,(.18+(a-.7)*.33)*H,3,s*.1);
+    {const X=.38*W,Y=.66*H,r=s*.07;rcI_dome(x,X,Y,r,'#7f9bbd');x.fillStyle='#ebe7df';x.strokeStyle='#1d3557';x.lineWidth=1;for(const o of[-1.7,-1.2,1.2,1.7]){x.fillRect(X+o*r-1.5,Y-r*1.9,3,r*2.8);x.beginPath();x.moveTo(X+o*r-2,Y-r*1.9);x.lineTo(X+o*r,Y-r*2.5);x.lineTo(X+o*r+2,Y-r*1.9);x.fill()}}
+    {const X=.56*W,Y=.42*H,h=s*.22;x.fillStyle='#d6c3a0';x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillRect(X-h*.1,Y-h*.75,h*.2,h*.75);x.strokeRect(X-h*.1,Y-h*.75,h*.2,h*.75);x.fillStyle='#5f7088';x.beginPath();x.moveTo(X-h*.13,Y-h*.75);x.lineTo(X,Y-h);x.lineTo(X+h*.13,Y-h*.75);x.closePath();x.fill();x.stroke()}
+    dot(.7,.6,.02,'#ffffff');
   }else{ // later cities: simple teaser
     x.fillStyle=LAND;x.fillRect(0,0,W,H);
     const kk=(RC_CITIES[i]?.plan)||'river';
