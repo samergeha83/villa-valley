@@ -92,6 +92,16 @@ function rcPlan(i,x,W,H){const k=RC_CITIES[i]?.key;x.save();x.clearRect(0,0,W,H)
     {const X=.38*W,Y=.66*H,r=s*.07;rcI_dome(x,X,Y,r,'#7f9bbd');x.fillStyle='#ebe7df';x.strokeStyle='#1d3557';x.lineWidth=1;for(const o of[-1.7,-1.2,1.2,1.7]){x.fillRect(X+o*r-1.5,Y-r*1.9,3,r*2.8);x.beginPath();x.moveTo(X+o*r-2,Y-r*1.9);x.lineTo(X+o*r,Y-r*2.5);x.lineTo(X+o*r+2,Y-r*1.9);x.fill()}}
     {const X=.56*W,Y=.42*H,h=s*.22;x.fillStyle='#d6c3a0';x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillRect(X-h*.1,Y-h*.75,h*.2,h*.75);x.strokeRect(X-h*.1,Y-h*.75,h*.2,h*.75);x.fillStyle='#5f7088';x.beginPath();x.moveTo(X-h*.13,Y-h*.75);x.lineTo(X,Y-h);x.lineTo(X+h*.13,Y-h*.75);x.closePath();x.fill();x.stroke()}
     dot(.7,.6,.02,'#ffffff');
+  }else if(k==='newyork'){ // New York: Manhattan between two rivers, Central Park, Liberty on her island
+    x.fillStyle=LAND;x.fillRect(0,0,W,H);x.fillStyle=SEA;poly([[.18,0],[.86,0],[.8,.22],[.68,.5],[.66,.68],[.54,.82],[.5,1],[.05,1],[.12,.6]],SEA);
+    const isl=[[.44,0],[.7,0],[.66,.2],[.56,.48],[.55,.62],[.43,.8],[.36,.76],[.36,.5]];poly(isl,CITY,'#f6e3a8',s*.02);x.save();poly(isl);x.clip();blocks(.5,.4,12,.06,.3,ROOF,0);x.restore();
+    const bk=[[1,.1],[.86,.22],[.74,.5],[.72,.7],[.6,.86],[.57,1],[1,1]];poly(bk,CITY);x.save();poly(bk);x.clip();blocks(.85,.7,9,.065,-.2,'#dcb394',0);x.restore();
+    poly([[.52,.04],[.6,.04],[.56,.26],[.485,.26]],'#4f9d3a');
+    line([[.45,.73],[.66,.8]],'#a9825a',s*.035);x.fillStyle='#8f6b45';for(const a of[.52,.59])x.fillRect(a*W-2,(.73+(a-.45)*.33)*H-s*.07,4,s*.1);
+    rcI_needle(x,.47*W,.6*H,s*.34);
+    {const X=.2*W,Y=.86*H,h=s*.34;x.fillStyle='#7ed957';x.beginPath();x.ellipse(X,Y,h*.42,h*.13,0,0,7);x.fill();x.strokeStyle='#1d3557';x.lineWidth=1.1;x.fillStyle='#d9cdb4';x.fillRect(X-h*.13,Y-h*.3,h*.26,h*.3);x.strokeRect(X-h*.13,Y-h*.3,h*.26,h*.3);
+      x.fillStyle='#6fbfa8';x.beginPath();x.moveTo(X-h*.12,Y-h*.3);x.lineTo(X-h*.07,Y-h*.72);x.lineTo(X-h*.17,Y-h*.98);x.lineTo(X-h*.1,Y-h);x.lineTo(X+h*.02,Y-h*.76);x.lineTo(X+h*.1,Y-h*.66);x.lineTo(X+h*.12,Y-h*.3);x.closePath();x.fill();x.stroke();
+      x.beginPath();x.arc(X+h*.02,Y-h*.82,h*.075,0,7);x.fill();x.stroke();for(let q=-2;q<=2;q++){x.beginPath();x.moveTo(X+h*.02+q*h*.03,Y-h*.88);x.lineTo(X+h*.02+q*h*.065,Y-h*(1-Math.abs(q)*.02));x.stroke()}x.fillStyle='#ffd23f';x.beginPath();x.arc(X-h*.135,Y-h*1.04,h*.055,0,7);x.fill();x.stroke()}
   }else{ // later cities: simple teaser
     x.fillStyle=LAND;x.fillRect(0,0,W,H);
     const kk=(RC_CITIES[i]?.plan)||'river';
