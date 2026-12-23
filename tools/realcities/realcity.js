@@ -109,6 +109,7 @@ const RC_LM={
  khan(g){const cols=['#e63946','#ffd23f','#4cc3ff','#7ed957','#ff6b35','#b56cff'];for(let i=0;i<5;i++)for(let j=0;j<3;j++){const x=i*4.5-9,z=j*5-5,h=3+((i+j)%3)*1.5;rcBox(g,'#e2cfa6',x,0,z,4,h,4);rcBox(g,cols[(i*3+j)%6],x,h-1.2,z+2.3,4,.2,1.4)}
    rcCyl(g,'#e2cfa6',-11,0,-9,1,16);rcCyl(g,'#b99a6a',-11,16,-9,1.3,.5);rcCone(g,'#b99a6a',-11,16.5,-9,.9,2.5);for(let k=0;k<6;k++)rcBall(g,cols[k],-8+k*3.2,5.6,9,.55,.8)},
  felucca(g){const sail=rcMat('#ffffff',{ds:1,r:.6});for(let k=0;k<5;k++){const b=new THREE.Group();b.position.set(k*9-18,0,(k%2)*7-3);b.rotation.y=k*.7;g.add(b);rcBox(b,['#2a9d8f','#e9c46a','#e76f51','#4c8dff','#ffffff'][k],0,0,0,6,1,2);rcBox(b,'#8a5a32',0,.9,0,6.1,.25,2.05);rcCyl(b,'#6b4423',.6,1,0,.12,6);
+   const sh=new THREE.Shape();sh.moveTo(-2.6,0);sh.lineTo(3.4,9.5);sh.lineTo(2.4,0);sh.closePath();const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),sail);m.position.set(-.2,1.8,0);b.add(m)}},
  // Rome
  colosseum(g){const c=new THREE.Group();c.scale.z=.83;g.add(c);const st=rcMat('#dcc39a',{ds:1,r:.9}),dk='#7a5a3e';
    const ring=(r1,r2,h,y,ts,tl,m)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,48,1,true,ts||0,tl||Math.PI*2),m);o.position.y=y;c.add(o);return o};
@@ -196,7 +197,6 @@ const RC_LM={
  redbus(g){const bus=z=>{rcBox(g,'#d7261e',0,.45,z,1.6,2.7,6.4);rcBox(g,'#1d2a38',0,1.15,z,1.64,.55,6.1);rcBox(g,'#1d2a38',0,2.3,z,1.64,.55,6.1);rcBox(g,'#f4efe0',0,3.15,z,1.62,.06,6.42);rcBox(g,'#ffd23f',0,2.95,z+3.21,1,.35,.04);
    for(const zz of[-2.2,2.2])for(const xx of[-.78,.78])rcBox(g,'#111111',xx,0,z+zz,.22,.85,.85)};bus(0);bus(9)},
  battersea(g){const b='#a8553a';rcBox(g,b,0,0,0,10,7,7);rcBox(g,'#934a33',0,7,0,6,2,7);for(const x of[-4.6,4.6])for(const z of[-3.2,3.2]){rcCyl(g,'#f4f1ea',x,7,z,.6,8);rcCyl(g,'#d9d4c8',x,14.6,z,.66,.4)}},
- // Istanbul
  hagiasophia(g){const w='#e9a985',d=rcMat('#8fa4b8',{m:.3,r:.5}),m='#efe6d6';
    rcBox(g,w,0,0,0,14,6,12);rcBox(g,w,-8.5,0,0,3,4.5,8);rcBox(g,w,0,6,0,9,2.2,9);rcCyl(g,w,0,8.2,0,4,1.2);rcBall(g,d,0,9.4,0,4.2,3.3);rcBox(g,'#ffd23f',0,12.6,0,.15,1.3,.15);
    for(const x of[-4.6,4.6])rcBall(g,d,x,6.1,0,2.8,2.2);for(const[x,z]of[[-4.5,-4.5],[4.5,-4.5],[-4.5,4.5],[4.5,4.5]])rcBall(g,d,x,6,z,1.4,1.2);
@@ -277,7 +277,51 @@ const RC_LM={
    for(const[x,z,c]of[[3,1.5,'#ffffff'],[-3.6,-1,'#ff6b35'],[2,-2.2,'#ffd23f']])rcBox(g,c,x,.24,z,1.2,.4,.5)},
  taxi(g){const t=(x,z)=>{rcBox(g,'#ffc81f',x,.35,z,1.7,.9,4);rcBox(g,'#1d2a38',x,1.25,z-.1,1.45,.7,2.1);rcBox(g,'#ffc81f',x,1.95,z-.1,1.45,.1,2);rcBox(g,'#ffffff',x,2.05,z,.7,.35,.4);for(const s of[-1,1])for(const q of[-1.2,1.2])rcBox(g,'#222222',x+s*.75,0,z+q,.3,.7,.7)};t(0,0);t(0,8);t(0,-7)},
  siferry(g){const b=z=>{rcBox(g,'#ff7a1a',0,0,z,5,2.4,14);rcBox(g,'#ffa14d',0,2.4,z,4.4,1.6,12);rcBox(g,rcMat('#bfe9ff',{t:.85}),0,2.8,z,4.5,.7,11);for(const q of[-4,4])rcBox(g,'#ffffff',0,4,z+q,2,1.1,1.8);rcCyl(g,'#1d3557',0,4,z,.7,1.8)};b(0)},
+ // Rio de Janeiro
+ christ(g){const w='#f4f1e8',sh='#dcd7c8',M=[[21,0],[17.5,6],[12.5,14],[8,23],[5,30],[3.4,34],[0,34.4]];rcLathe(g,'#4f9d3a',0,0,0,M);
+   for(let k=0;k<5;k++){const a=k*1.3+.4;rcBall(g,k%2?'#8a8378':'#9a9388',Math.cos(a)*7.5,20+k%3,Math.sin(a)*7.5,3,5.5)}for(let k=0;k<26;k++){const a=k*2.4,t=(k%6)/6,r=19.5-t*11;rcBall(g,['#3f8a36','#5fb04a','#6cc24a'][k%3],Math.cos(a)*r,2.5+t*17,Math.sin(a)*r,2.3,1.8)}
+   rcCyl(g,'#cfc8b8',0,33.6,0,5.4,.9);rcBox(g,'#5b5f66',0,34.5,0,4.6,2.6,4.6);const c=new THREE.Group();c.position.y=37.1;c.scale.setScalar(1.7);g.add(c);
+   rcTap(c,w,0,0,0,1.55,1.05,8.6,14);for(let k=0;k<5;k++)rcBox(c,sh,-.9+k*.45,.3,1.02+(k===2?.14:0),.14,6.4,.3);rcBox(c,w,0,7.4,0,3.2,2,1.7);
+   for(const q of[-1,1]){rcBeam(c,w,[q*1,8.6,0],[q*6.6,8.5,0],.62);rcTap(c,w,q*4.6,6.5,0,.35,.95,1.7,10);rcBeam(c,w,[q*6.4,8.5,0],[q*7.8,8.5,.1],.32)}
+   rcCyl(c,w,0,9.2,0,.45,.9);rcBall(c,w,0,10.9,.05,.85,1.1);rcBall(c,sh,0,10.8,-.3,.92,1.15)},
+ sugarloaf(g){const r='#8b7d70',gr='#4f9d3a';rcLathe(g,gr,0,0,0,[[15,0],[13,3],[10.5,5.5],[9,6]]);rcLathe(g,r,0,3,0,[[10.6,0],[10.2,6],[9.2,14],[7.6,21],[5.2,26.5],[2.6,29.2],[0,30]],1,.82);
+   rcBall(g,gr,0,31.4,0,3.6,1.6);rcBox(g,'#f4f1e8',0,32,0,4,1.6,3);rcBox(g,'#e63946',0,33.6,0,4.3,.3,3.3);
+   rcLathe(g,gr,-29,0,1,[[12,0],[11,5],[8.5,10],[5,13],[0,14]],1,.75);rcBall(g,r,-26,6,6.4,5,5.5);rcBox(g,'#f4f1e8',-29,13.4,1,4,1.6,3);rcBox(g,'#e63946',-29,15,1,4.3,.3,3.3);
+   const A=[-27,15.8,1],B=[-2,33.4,0],at=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t-8*t*(1-t),A[2]+(B[2]-A[2])*t];for(const z of[-.5,.5])for(let k=0;k<10;k++){const a=at(k/10),b=at((k+1)/10);a[2]+=z;b[2]+=z;rcBeam(g,'#2b3440',a,b,.13)}
+   for(const[t,c]of[[.33,'#ffd23f'],[.7,'#ff6b35']]){const q=at(t);rcBeam(g,'#2b3440',[q[0],q[1]-1.3,q[2]],q,.15);rcBox(g,c,q[0],q[1]-3.4,q[2],3.2,2.2,2.2);rcBox(g,'#bfe9ff',q[0],q[1]-2.6,q[2],3.26,.9,2.26)}},
+ copacabana(g){const w='#fbf8f0';rcBox(g,w,0,0,-11,20,8,5);rcBox(g,w,0,8,-11,9,2,5);rcBox(g,'#c9b98f',0,10,-11,9.4,.4,5.4);rcBox(g,'#c9b98f',0,7.9,-11,20.4,.4,5.4);for(let k=0;k<9;k++)for(const y of[1.2,3.6,5.8])rcBox(g,'#4f6b8a',-8.6+k*2.15,y,-8.46,.9,1.4,.08);rcBox(g,rcMat('#4cc3ff'),0,0,-6.2,8,.35,2.6);
+   rcBox(g,w,0,.05,-1.6,34,.3,3.2);const wv=(x0,c)=>{for(let k=0;k<6;k++){const a=k/6,b=(k+1)/6,f=t=>[x0+Math.sin(t*Math.PI*2)*.55,.22,-3.1+t*3];rcBeam(g,c,f(a),f(b),.2)}};for(let k=0;k<21;k++)wv(-16+k*1.6,'#22262c');
+   rcBox(g,'#f6e2ab',0,.02,4,34,.2,8);['#e63946','#ffd23f','#4cc3ff','#7ed957','#ff6b35','#b56cff','#ff4f7b'].forEach((c,k)=>{const x=-14+k*4.6,z=3+(k%3)*1.9;rcCyl(g,'#ffffff',x,.2,z,.1,2.3);rcCone(g,c,x,2.1,z,1.5,.9);rcBox(g,c,x+1.3,.2,z+.4,.8,.2,1.8)});
+   for(let k=0;k<6;k++)rcPalm(g,-15+k*6,.8,6.5+(k%2));rcBox(g,'#ffffff',9,1.6,6.6,.06,.9,3.4);for(const z of[4.9,8.3])rcCyl(g,'#e63946',9,.2,z,.1,2.4)},
+ maracana(g){const el=(r1,r2,h,y,c)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,h,44,1,true),rcMat(c,{ds:1}));o.position.y=y+h/2;o.scale.z=.84;g.add(o)};el(14.5,15,5,0,'#e9e4d8');el(15.1,15.1,.5,5,'#4f8fd6');for(let k=0;k<30;k++){const a=k/30*Math.PI*2;rcBox(g,'#c9c2b2',Math.cos(a)*15,0,Math.sin(a)*12.6,.5,5.2,.5).rotation.y=-a}
+   el(9.2,14.2,4.6,.4,'#ffd23f');el(11,14.4,1.4,3.7,'#3f7fd0');const rf=new THREE.Mesh(new THREE.RingGeometry(10,15.6,44),rcMat('#ffffff',{ds:1,r:.5}));rf.rotation.x=-Math.PI/2;rf.scale.y=.84;rf.position.y=6.4;g.add(rf);
+   rcBox(g,'#4fae44',0,.2,0,15,.3,10);for(let k=0;k<5;k++)rcBox(g,'#5fc452',-6+k*3,.21,0,1.5,.32,10);for(const x of[-7.2,0,7.2])rcBox(g,'#ffffff',x,.24,0,.2,.34,9.6);for(const z of[-4.7,4.7])rcBox(g,'#ffffff',0,.24,z,14.6,.34,.2);for(const x of[-7.2,7.2]){rcBox(g,'#ffffff',x,.5,0,.2,1.6,2.8)}rcBall(g,'#ffffff',1.6,1.1,1,.55)},
+ lapa(g){const w='#fbfaf4';for(let k=0;k<12;k++){const x=-13.75+k*2.5;for(const y of[0,4.6])rcBox(g,w,x,y,0,.75,3.4,1.9)}
+   const sh=new THREE.Shape();sh.moveTo(-1.25,0);sh.lineTo(-.9,0);sh.absarc(0,0,.9,Math.PI,0,true);sh.lineTo(1.25,0);sh.lineTo(1.25,1.3);sh.lineTo(-1.25,1.3);sh.closePath();const ge=new THREE.ExtrudeGeometry(sh,{depth:1.9,bevelEnabled:false,curveSegments:8});
+   for(let k=0;k<11;k++)for(const y of[3.3,7.9]){const o=rcMk(ge,w,-12.5+k*2.5,y,-.95);g.add(o)}rcBox(g,'#e9e4d6',0,9.1,0,28.6,.4,2.3);
+   rcBox(g,'#ffd23f',2,9.9,0,5,.8,1.5);rcBox(g,'#7a4a24',2,9.6,0,5.4,.3,1.6);for(const q of[-2.3,-.8,.8,2.3])for(const z of[-.65,.65])rcCyl(g,'#ffd23f',2+q,10.7,z,.1,1.3);rcBox(g,'#ffd23f',2,12,0,5.6,.35,1.8);rcBox(g,'#2b6fd6',2,10.2,.78,3.2,.3,.06)},
+ riocathedral(g){rcTap(g,'#a79f92',0,0,0,8,3.4,17,28);for(let k=0;k<11;k++){const t=k/11,r=8-4.6*t;const o=rcCyl(g,k%2?'#8a8276':'#bdb5a6',0,.4+k*1.5,0,r+.12,.5)}
+   ['#ff4f7b','#ffd23f','#4cc3ff','#7ed957'].forEach((c,k)=>{const a=k*Math.PI/2+.4,d=new THREE.Vector3(Math.cos(a),0,Math.sin(a));rcBeam(g,rcMat(c,{e:c}),[d.x*7.9,1.2,d.z*7.9],[d.x*3.6,16.6,d.z*3.6],.75)});rcCyl(g,'#dfe9f2',0,17,0,3.3,.3);rcBox(g,'#ffffff',0,17.3,0,.3,.3,4);rcBox(g,'#ffffff',0,17.3,0,4,.3,.3)},
+ selaron(g){const cs=['#e63946','#ffd23f','#2a9d5c','#2b6fd6','#ff6b35','#ffffff'];for(let k=0;k<12;k++){rcBox(g,cs[0],0,0,5-k,4.4,.45*(k+1),1);for(let i=0;i<6;i++)rcBox(g,cs[(i*5+k*2)%6],-1.85+i*.74,.45*k+.05,5.52-k,.55,.34,.06)}
+   for(const q of[-1,1])for(let k=0;k<3;k++){rcBox(g,['#4cc3ff','#ff8fab','#ffd98a','#7ed9a0','#ffb26b','#c9a2ff'][k+(q>0?3:0)],q*4.1,k*1.6,3.6-k*3.8,3.4,5.5,3.4);rcBox(g,'#b5532f',q*4.1,k*1.6+5.5,3.6-k*3.8,3.7,.5,3.7);for(const z of[-.8,.8])rcBox(g,'#4f6b8a',q*2.36,k*1.6+3,3.6-k*3.8+z,.06,1.3,.8)}},
+ sambadrome(g){rcBox(g,'#cfd3d8',0,.1,0,5,.15,30);for(const q of[-1,1])for(let k=0;k<5;k++){const z=-11.6+k*5.4;for(let i=0;i<4;i++)rcBox(g,['#f4f1e8','#ffd23f','#f4f1e8','#4cc3ff'][i],q*(3.4+i*1.1),0,z,1.1,1.2+i*1.1,4.6)}
+   for(const q of[-1,1])rcBeam(g,'#ffffff',[q*3.4,0,-16.5],[q*1.9,10,-16.5],.6);for(let k=0;k<8;k++){const f=t=>[Math.cos(t*Math.PI)*-1.9,10-Math.sin(t*Math.PI)*2.6,-16.5];rcBeam(g,'#ffffff',f(k/8),f((k+1)/8),.5)}
+   [['#ff4f7b','#ffd23f',-6],['#7ed957','#b56cff',2],['#4cc3ff','#ff6b35',9.5]].forEach(([a,b,z])=>{rcBox(g,a,0,.25,z,3.4,1.5,5);rcBox(g,b,0,1.75,z-.8,2.6,1,2.8);for(let k=0;k<7;k++){const t=(k-3)*.4;rcBeam(g,k%2?a:b,[0,2.6,z-1.4],[Math.sin(t)*3.2,2.6+Math.cos(t)*3.4,z-1.7],.24)}rcBall(g,'#ffe08a',0,3.6,z-.4,.8)})},
+ tomorrow(g){const w='#ffffff';rcBox(g,'#d9d4c8',0,.02,0,12,.6,34);rcBox(g,RC_WATER,0,.3,0,10.6,.4,32);rcBox(g,'#e9eef3',0,.6,1,5.4,3,22);rcBox(g,rcMat('#8fd3ff',{t:.85,m:.3,r:.15}),0,1.4,1,5.5,1.6,21);
+   const sh=new THREE.Shape();sh.moveTo(-17,5.2);sh.quadraticCurveTo(-4,7.6,17,5.6);sh.quadraticCurveTo(-2,4.6,-17,5.2);const ge=new THREE.ExtrudeGeometry(sh,{depth:4.6,bevelEnabled:false,curveSegments:10});ge.rotateY(Math.PI/2);ge.translate(-2.3,0,0);g.add(new THREE.Mesh(ge,rcMat(w)));
+   for(let k=0;k<15;k++){const z=-14+k*2,l=3.2+Math.sin(k/14*Math.PI)*3.2;for(const q of[-1,1]){const o=rcBox(g,w,q*(1.6+l/2),6.1,z,l,.2,.9);o.rotation.z=q*.26}}for(let k=0;k<9;k++)for(const q of[-1,1])rcBeam(g,w,[q*2.8,.6,-7+k*2],[q*2.1,5.4,-6+k*2],.17)},
+ doisirmaos(g){const r='#7d7468',gr='#4f9d3a';rcLathe(g,gr,0,0,0,[[21,0],[17,5],[11,9],[0,11]],1,.8);rcLathe(g,r,-5,0,0,[[11,0],[9.5,12],[6.5,24],[3.4,31],[0,33.5]],1,.85);rcLathe(g,r,8,0,3,[[9.5,0],[8,10],[5.4,18],[2.6,22.5],[0,24]],1,.85);rcBall(g,gr,-5,31.8,0,3.6,2.4);rcBall(g,gr,8,22.6,3,3,2);
+   [['#ff4f7b','#ffd23f',4,38,10],['#4cc3ff','#ffffff',16,31,14],['#7ed957','#ff6b35',-9,28,17]].forEach(([a,b,x,y,z])=>{for(const q of[-1,1]){const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-1.6,0,0,1,q*4.2,.5,1.4],3));ge.computeVertexNormals();const o=new THREE.Mesh(ge,rcMat(q<0?a:b,{ds:1}));o.position.set(x,y,z);g.add(o)}rcBox(g,'#1d3557',x,y-1.3,z,.4,.4,1.8)})},
+ mac(g){rcCyl(g,RC_WATER,0,.1,0,5,.3);rcTap(g,'#ffffff',0,0,0,1.5,2.1,3,20);rcTap(g,'#ffffff',0,3,0,2.1,7,3.4,32);rcCyl(g,'#33506e',0,6.4,0,6.95,1);rcTap(g,'#ffffff',0,7.4,0,7.2,5.6,1.5,32);rcCyl(g,'#e9eef3',0,8.9,0,2.2,.4);
+   for(let k=0;k<14;k++){const a=k/14*5.4,b=(k+1)/14*5.4,R=t=>7.5-t*.35;rcBeam(g,'#e63946',[Math.cos(a)*R(a),.3+a*.62,Math.sin(a)*R(a)],[Math.cos(b)*R(b),.3+b*.62,Math.sin(b)*R(b)],.42)}},
+ niteroi(g,o){rcNit(g,0)},niteroimid(g){rcNit(g,1)},
+ sdu(g){rcBox(g,'#5f6b78',0,.08,0,3.2,.2,28);for(let k=0;k<9;k++)rcBox(g,'#ffffff',0,.12,-12+k*3,.25,.2,1.5);const p=new THREE.Group();p.position.set(0,7,-12);p.rotation.x=-.2;g.add(p);const w='#ffffff';const f=rcMk(RCG.cylc,w,0,0,0,1.5,8,1.5);f.rotation.x=Math.PI/2;p.add(f);rcBall(p,w,0,0,4,.75,.75);rcBall(p,'#2a9d5c',0,0,-4,.75,.75);rcBox(p,w,0,-.2,0,10,.2,1.7);rcBox(p,'#ffd23f',0,.4,-3.7,.2,2.3,1.4);rcBox(p,w,0,.4,-3.9,3.6,.16,1);for(const q of[-2.4,2.4])rcBox(p,'#2b6fd6',q,-.9,.4,.7,.7,1.6);rcBox(g,'#e9eef3',5,0,3,3.4,2.4,12);rcCyl(g,'#e9eef3',5,2.4,-4,.6,4);rcCyl(g,'#33506e',5,6.4,-4,1.1,1)},
 };
+function rcNit(g,mid){const L=32.4,y=7,c='#dfe4e8';rcBox(g,c,0,y,0,L,1.1,2.6);rcBox(g,'#5f6b78',0,y+1.1,0,L,.08,2.2);for(const x of mid?[-13,13]:[-12,-4,4,12]){for(const z of[-.8,.8])rcCyl(g,'#c3cad1',x,0,z,.55,y);rcBox(g,c,x,y-.7,0,1.4,.8,2.6)}
+  ['#e63946','#ffd23f','#4cc3ff','#ffffff'].forEach((k,i)=>rcBox(g,k,-12+i*7.6,y+1.15,i%2?.55:-.55,1.8,.7,.75))}
+function rcLathe(g,c,x,y,z,pts,sx=1,sz=1){const o=new THREE.Mesh(new THREE.LatheGeometry(rcSmoothY(pts),26),rcMat(c,{ds:1}));o.position.set(x,y,z);o.scale.set(sx,1,sz);o.receiveShadow=true;g.add(o);return o}
+const rcSmoothY=p=>new THREE.SplineCurve(p.map(([a,b])=>new THREE.Vector2(a,b))).getPoints(p.length*3).map(v=>new THREE.Vector2(Math.max(0,v.x),v.y));
+function rcPalm(g,x,z,h){rcBeam(g,'#9a7448',[x,0,z],[x+.5,h,z],.22);for(let k=0;k<7;k++){const a=k/7*Math.PI*2;rcBeam(g,k%2?'#3f9a3a':'#58b84c',[x+.5,h,z],[x+.5+Math.cos(a)*2.1,h-.6,z+Math.sin(a)*2.1],.24)}}
 function rcBeam(g,c,a,b,r){const A=new THREE.Vector3(...a),d=new THREE.Vector3(...b).sub(A),L=d.length();const o=rcMk(RCG.cyl,c,A.x,A.y,A.z,r*2,L,r*2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(o);return o}
 function rcTap(g,c,x,y,z,r1,r2,h,n=16){let ge=new THREE.CylinderGeometry(r2,r1,h,n);if(n===4)ge.rotateY(Math.PI/4);ge.translate(0,h/2,0);if(n===4){ge=ge.toNonIndexed();ge.computeVertexNormals()}const o=rcMk(ge,c,x,y,z);g.add(o);return o}
 
@@ -295,7 +339,7 @@ const RC_CITIES=[
   trees:[[[-4.0,-2.3],[-2.1,-1.42],.1]],
   lm:[['eiffel',[-4.1,-.45],.35,'Eiffel Tower'],['arc',[-4.0,-2.3],-.5,'Arc de Triomphe'],['notre',[.02,.02],.55,'Notre-Dame'],['louvre',[-1.0,-.92],.42,'Louvre'],['sacre',[-.5,-3.8],0,'Sacré-Cœur'],['invalides',[-2.85,-.15],0],['montp',[-1.8,1.6],.3],['obelisk',[-2.1,-1.42],0],['column',[1.35,-.15],0],['pantheon',[-.25,.85],0],['opera',[-1.4,-2.0],.6],['towers',[-9.4,-3.2],0,'La Défense'],['grandearche',[-8.9,-2.9],.3]],
   blocks:{step:.21,size:[.15,.18],h:[6,8.5],walls:['#f3e7c9','#efe0bd','#f6edd6','#ead9b2'],roofs:['#6f8299','#7d8fa6','#66788f'],roofH:1.8,angle:'road',suburb:['#ffd9a8','#ffc2c2','#cfe7ff','#fff1a8'],subRoof:'#c8553d'}},
- {key:'barcelona',n:'Barcelona',c:'Spain',lon:2.17,lat:41.39,col:'#ff4f7b',desc:'Beaches, square blocks with cut corners, the Sagrada Família and Montjuïc hill',d:[-1.6,-1.3],ov:[-.5,-.4],ground:'grass',
+ {key:'barcelona',lbl:'below',n:'Barcelona',c:'Spain',lon:2.17,lat:41.39,col:'#ff4f7b',desc:'Beaches, square blocks with cut corners, the Sagrada Família and Montjuïc hill',d:[-1.6,-1.3],ov:[-.5,-.4],ground:'grass',
   sea:[[[-4,6.5],[-1.5,4.2],[.2,2.4],[.7,1.35],[1.5,1.25],[1.8,.8],[2.6,0],[3.8,-1.2],[5.3,-2.8],[7.5,-5],[12,-5],[12,12],[-6,12],[-6,6.5]]],beach:[[1.5,1.25],[1.8,.8],[2.6,0],[3.8,-1.2],[5.3,-2.8],[6.5,-4]],
   hills:[[[-1.0,2.55],1.1,.9,30,'#6fbf55'],[[-5.5,-2.8],2.2,1.6,46,'#4f9d3a'],[[-3.2,-4.6],2.2,1.5,52,'#4f9d3a'],[[-.5,-5.8],2.4,1.4,44,'#4f9d3a']],
   roads:[[[-5,.2],[-2.25,-.67],.12],[[-2.25,-.67],[4.2,-2.55],.12],[[0,0],[.65,1.25],.08],[[-4.5,2.2],[4.5,-3.3],.12],[[0,0],[-.9,-2.3],.1],[[.65,1.25],[2.5,0],.1],[[-3.5,3],[-.4,.2],.1]],
@@ -312,7 +356,7 @@ const RC_CITIES=[
   parks:[[[-2.35,-.35],.45,.2,0,1],[[-.9,1.6],.3,.25,0,1]],
   lm:[['mosque',[.1,.15],0,'Al-Amin Mosque'],['martyrs',[-.05,-.25],0,"Martyrs' Square"],['rocks',[-3.5,.85],.4,'Pigeon Rocks'],['lighthouse',[-3.0,-.2],0,'Manara'],['clocktower',[-2.35,-.35],0,'AUB'],['hotel',[-1.06,-.2],0],['port',[1.4,-1.25],0,'Port of Beirut'],['ship',[1.6,-2.05],0],['marina',[-.75,-.6],0,'Zaitunay Bay']],
   blocks:{step:.16,size:[.1,.13],h:[6,14],tall:.06,tallH:[20,34],glass:['#d8d2c4','#c9c3b5','#e4ddd0','#9fb8cc'],walls:['#f4efe4','#ebe1cc','#f7f3ea','#e4d6bb','#efe6d6'],roofs:['#cfc8bb','#d9d2c4','#b8b0a2'],roofH:.6,angle:.1,suburb:['#f4efe4','#ebe1cc','#e4d6bb'],subRoof:'#b84a30'}},
- {key:'dubai',n:'Dubai',c:'UAE',lon:55.27,lat:25.2,col:'#ffb000',desc:'Desert and sea: the Palm island, Burj Al Arab, Burj Khalifa and the Creek',d:[-2.0,1.8],ov:[-1.6,.2],ground:'sand',
+ {key:'dubai',lbl:'below',n:'Dubai',c:'UAE',lon:55.27,lat:25.2,col:'#ffb000',desc:'Desert and sea: the Palm island, Burj Al Arab, Burj Khalifa and the Creek',d:[-2.0,1.8],ov:[-1.6,.2],ground:'sand',
   sea:[[[-12,5.5],[-10,4.2],[-6.5,1.8],[-3.5,-.3],[-1,-2.0],[1.8,-3.6],[3.2,-4.3],[5,-5.3],[8,-7],[10,-8.2],[10,-14],[-12,-14]]],beach:[[-10,4.2],[-6.5,1.8],[-3.5,-.3],[-1,-2.0],[1.8,-3.6],[3.2,-4.3]],
   rivers:[{pts:[[3.2,-4.4],[3.8,-3.6],[4.2,-2.5],[5.0,-1.6],[6.5,-.8],[8.5,.6]],w:.35}],
   palm:{at:[-7.4,2.6],dir:[-.53,-.85],len:2.4},islandsLand:[[[-4.0,-.8],.13],[[-8.0,1.7],.35]],
@@ -381,6 +425,21 @@ const RC_CITIES=[
       ['chrysler',[0.88,-0.39],-.506,'Chrysler'],['timessquare',[-.02,-1.02],-.26,'Times Square'],['flatiron',[-.1,.98],2.6,'Flatiron'],['cpark',[1.16,-2.84],-.506,'Central Park'],['guggenheim',[2.43,-3.74],1.06,'Guggenheim'],
       ['unhq',[1.57,-0.05],-.506],['steelbridge',[1.18,3.86],-.57],['steelbridge',[2.7,-.95],-.56],['siferry',[-3.2,7.6],.4],['taxi',[0.77,-1.23],-.506],['taxi',[-0.79,-0.14],-.506],['taxi',[-1.0,2.35],-.51],['taxi',[0.61,0.62],-.506]],
   blocks:{step:.18,size:[.12,.155],h:[6,11],tall:.05,tallH:[20,40],tallNear:[[[-2.35,3.7],[-1.7,4.8]],[[-0.43,-0.29],[1.13,-1.48]],[[0.72,0.11],[1.68,-1.64]],[[-.3,5.9],[.4,6.1]],[[2.8,.3],[3.4,-.3]]],walls:['#b5654a','#c98a5e','#e0cba6','#a5573f','#d9d2c4','#c7a27a','#efe3cc'],roofs:['#8a8f99','#a39a8c','#7a808a'],roofH:.6,angle:'road',suburb:['#c98a5e','#b5654a','#e0cba6'],subRoof:'#7a808a',glass:['#8fb8de','#6e9cc8','#a7c7e7','#b9d3ea','#7fa8c4']}},
+ {key:'rio',n:'Rio de Janeiro',c:'Brazil',lon:-43.19,lat:-22.94,col:'#009c3b',desc:'Christ the Redeemer on his mountain, the Sugarloaf cable car, Copacabana beach and the Maracanã football stadium',d:[-.1,-1.6],ov:[.45,-1.25,1.55],ground:'grass',
+  outline:[[-6.6,-5.4],[-2.6,-6.6],[1.4,-6.3],[3.5,-4.6],[2.9,-2.0],[3.4,.5],[2.7,2.4],[1.0,4.7],[-1.2,5.1],[-3.9,5.1],[-4.4,3.7],[-3.5,2.0],[-2.9,.1],[-3.5,-1.1],[-5.6,-1.7],[-6.9,-3.4]],
+  sea:[[[-12,5.7],[-7,5.5],[-5.6,5.4],[-4.6,5.15],[-3.9,4.78],[-2.7,4.6],[-1.5,4.62],[-.75,4.72],[-.35,4.95],[.1,4.8],[.32,4.5],[.36,4.1],[.5,3.5],[.9,2.85],[1.5,2.32],[2.1,2.1],[2.45,1.85],[2.6,1.3],[3.3,1.25],[4.05,.95],[4.2,.45],[3.8,.02],[2.9,0],[2.5,-.15],[2.2,.15],[2.1,.52],[1.7,.72],[1.2,.62],[.97,.3],[1.25,-.08],[1.75,-.42],[1.95,-.8],[1.86,-1.4],[1.95,-2.0],[2.05,-2.6],[2.3,-3.0],[3.05,-3.15],[3.15,-4.5],[2.4,-4.6],[2.0,-4.95],[1.5,-5.5],[.9,-5.7],[0,-5.6],[-1.0,-5.5],[-1.8,-6.0],[-2.2,-7.0],[-2.4,-9],[-2,-14],
+    [8,-14],[7.2,-9],[6.8,-7],[6.3,-5.4],[6.6,-4.7],[6.1,-4.4],[6.05,-3.8],[6.9,-3.1],[7.0,-2.2],[6.4,-1.3],[5.9,-.6],[6.2,.4],[7.2,1.1],[9,1.6],[14,1.9],[14,14],[-12,14]]],
+  beach:[[-3.9,4.78],[-2.7,4.6],[-1.5,4.62],[-.75,4.72],[-.35,4.95],[.1,4.8],[.32,4.5],[.36,4.1],[.5,3.5],[.9,2.85],[1.5,2.32],[2.1,2.1]],
+  corniche:[[1.95,1.86],[1.38,2.08],[.72,2.66],[.28,3.4],[.12,4.1],[-.1,4.45],[-.8,4.42],[-1.5,4.36],[-2.7,4.33],[-3.8,4.45]],
+  hills:[[[-4.1,.35],1.25,1.3,50,'#5ea84a'],[[-5.7,1.5],1.7,1.5,66,'#4f9d3a'],[[-6.6,-.7],1.5,1.2,56,'#4a9238'],[[-.35,2.4],.62,.5,42,'#5ea84a'],[[1.75,1.38],.55,.36,41,'#5ea84a'],[[-.35,.72],.6,.62,26,'#7fc35a'],[[8.6,-.6],1.3,1.1,46,'#4f9d3a'],[[8.2,-5.8],.9,.8,30,'#5ea84a']],
+  roads:[[[1.3,-4.95],[-2.4,-4.1],.13],[[1.15,-5.35],[1.75,-3.4],.1],[[1.75,-3.4],[1.6,-2.3],.09],[[1.6,-2.3],[1.45,-.7],.09],[[1.45,-.7],[.8,.05],.09],[[.8,.05],[.95,.9],.09],[[.95,.9],[1.2,1.95],.08],[[.8,.35],[-1.0,1.55],.09],[[-1.0,1.55],[-1.0,4.2],.08],[[1.5,1.95],[.1,3.5],.08],[[.1,3.5],[-1.0,4.0],.08],[[-1.0,4.1],[-3.7,4.15],.08],[[-3.45,2.2],[-3.4,4.2],.08],
+    [[-2.4,-4.1],[-3.3,-3.3],.1],[[-3.3,-3.3],[-3.2,-2.4],.08],[[-3.2,-2.4],[-5.8,-2.1],.09],[[-2.4,-4.1],[-2.3,-5.8],.1],[[-2.4,-4.1],[-5.0,-4.7],.09],[[-2.3,-5.6],[.9,-5.4],.08],[[-1.7,-3.3],[-2.4,-4.1],.08],[[-1.7,-3.3],[1.4,-3.25],.08],[[-4.0,-4.45],[-4.9,-2.2],.08],[[7.1,-6.8],[7.4,-2.6],.09],[[7.4,-2.6],[6.7,-.6],.08]],
+  parks:[[[-2.2,3.0],1.75,1.6,0,3],[[1.68,-1.75],.24,1.1,0,1],[[-3.9,2.6],.6,.7,0,1],[[-3.1,-5.0],.75,.55,0,1],[[-2.1,2.02],1.0,.25,0,1]],
+  trees:[[[1.3,-4.95],[-2.4,-4.1],.1],[[-1.0,4.1],[-3.7,4.15],.1]],
+  lm:[['christ',[-2.1,.9],.75,'Christ the Redeemer'],['sugarloaf',[3.6,.55],.2,'Sugarloaf'],['copacabana',[.9,2.85],.88,'Copacabana'],['maracana',[-4.12,-3.64],.3,'Maracanã'],['lapa',[.75,-3.72],-.1,'Lapa Arches'],['selaron',[1.72,-2.92],-.5],
+      ['riocathedral',[.35,-4.35],0],['sambadrome',[-1.0,-3.95],.2,'Carnival'],['tomorrow',[.75,-5.95],.1,'Museum of Tomorrow'],['doisirmaos',[-5.0,4.55],0,'Two Brothers'],['mac',[6.35,-4.15],0,'MAC Niterói'],['sdu',[2.72,-3.85],0],
+      ['niteroi',[-1.9,-7.3],0],['niteroi',[-0.722,-7.3],0],['niteroi',[0.456,-7.3],0],['niteroimid',[1.634,-7.3],0,'Rio-Niterói Bridge'],['niteroi',[2.812,-7.3],0],['niteroi',[3.99,-7.3],0],['niteroi',[5.168,-7.3],0],['niteroi',[6.346,-7.3],0],['felucca',[4.4,-1.6],.6],['felucca',[2.6,3.5],-.5]],
+  blocks:{step:.18,size:[.115,.155],h:[6,11],tall:.05,tallH:[20,38],tallNear:[[[1.45,-4.5],[1.75,-3.9]],[[1.0,-.4],[.7,.6]]],walls:['#f7f3ea','#ffe0a8','#f4efe4','#ffc9b0','#bfe6dc','#f7f3ea','#ffd1dc','#fff0b8'],roofs:['#c4683f','#d9d2c4','#b5532f','#cfc8bb'],roofH:.7,angle:'road',suburb:['#ff9f80','#ffd36b','#8fd6c2','#9cc9f2','#f7a8c0'],subRoof:'#b5532f',glass:['#8fb8de','#6e9cc8','#a7c7e7','#b9d3ea']}},
 ];
 const RC_BY={};RC_CITIES.forEach((c,i)=>{c.i=i;RC_BY[c.key]=c});
 const RC_OLD=['valley','river','lake','island','desert','snow'];          // old lands: an old city in level k now shows real city k

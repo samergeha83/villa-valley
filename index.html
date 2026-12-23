@@ -249,9 +249,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(42,1,.1,1600);camera.position.set(0,80,95);
+const camera=new THREE.PerspectiveCamera(42,1,.1,2000);camera.position.set(0,80,95);
 const controls=new OrbitControls(camera,canvas);
-controls.enableDamping=true;controls.dampingFactor=.12;controls.zoomToCursor=true;controls.zoomSpeed=1.1;controls.rotateSpeed=.7;controls.maxPolarAngle=1.3;controls.minDistance=2.5;controls.maxDistance=800;
+controls.enableDamping=true;controls.dampingFactor=.12;controls.zoomToCursor=true;controls.zoomSpeed=1.1;controls.rotateSpeed=.7;controls.maxPolarAngle=1.3;controls.minDistance=2.5;controls.maxDistance=1000;
 controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
 // ---------- smooth zoom (mouse wheel and the + / - buttons); pinch on phones stays with OrbitControls ----------
 // One authoritative goal distance. The camera scales toward a fixed point (the spot under the pointer), so the
@@ -657,7 +657,51 @@ const RC_LM={
    for(const[x,z,c]of[[3,1.5,'#ffffff'],[-3.6,-1,'#ff6b35'],[2,-2.2,'#ffd23f']])rcBox(g,c,x,.24,z,1.2,.4,.5)},
  taxi(g){const t=(x,z)=>{rcBox(g,'#ffc81f',x,.35,z,1.7,.9,4);rcBox(g,'#1d2a38',x,1.25,z-.1,1.45,.7,2.1);rcBox(g,'#ffc81f',x,1.95,z-.1,1.45,.1,2);rcBox(g,'#ffffff',x,2.05,z,.7,.35,.4);for(const s of[-1,1])for(const q of[-1.2,1.2])rcBox(g,'#222222',x+s*.75,0,z+q,.3,.7,.7)};t(0,0);t(0,8);t(0,-7)},
  siferry(g){const b=z=>{rcBox(g,'#ff7a1a',0,0,z,5,2.4,14);rcBox(g,'#ffa14d',0,2.4,z,4.4,1.6,12);rcBox(g,rcMat('#bfe9ff',{t:.85}),0,2.8,z,4.5,.7,11);for(const q of[-4,4])rcBox(g,'#ffffff',0,4,z+q,2,1.1,1.8);rcCyl(g,'#1d3557',0,4,z,.7,1.8)};b(0)},
+ // Rio de Janeiro
+ christ(g){const w='#f4f1e8',sh='#dcd7c8',M=[[21,0],[17.5,6],[12.5,14],[8,23],[5,30],[3.4,34],[0,34.4]];rcLathe(g,'#4f9d3a',0,0,0,M);
+   for(let k=0;k<5;k++){const a=k*1.3+.4;rcBall(g,k%2?'#8a8378':'#9a9388',Math.cos(a)*7.5,20+k%3,Math.sin(a)*7.5,3,5.5)}for(let k=0;k<26;k++){const a=k*2.4,t=(k%6)/6,r=19.5-t*11;rcBall(g,['#3f8a36','#5fb04a','#6cc24a'][k%3],Math.cos(a)*r,2.5+t*17,Math.sin(a)*r,2.3,1.8)}
+   rcCyl(g,'#cfc8b8',0,33.6,0,5.4,.9);rcBox(g,'#5b5f66',0,34.5,0,4.6,2.6,4.6);const c=new THREE.Group();c.position.y=37.1;c.scale.setScalar(1.7);g.add(c);
+   rcTap(c,w,0,0,0,1.55,1.05,8.6,14);for(let k=0;k<5;k++)rcBox(c,sh,-.9+k*.45,.3,1.02+(k===2?.14:0),.14,6.4,.3);rcBox(c,w,0,7.4,0,3.2,2,1.7);
+   for(const q of[-1,1]){rcBeam(c,w,[q*1,8.6,0],[q*6.6,8.5,0],.62);rcTap(c,w,q*4.6,6.5,0,.35,.95,1.7,10);rcBeam(c,w,[q*6.4,8.5,0],[q*7.8,8.5,.1],.32)}
+   rcCyl(c,w,0,9.2,0,.45,.9);rcBall(c,w,0,10.9,.05,.85,1.1);rcBall(c,sh,0,10.8,-.3,.92,1.15)},
+ sugarloaf(g){const r='#8b7d70',gr='#4f9d3a';rcLathe(g,gr,0,0,0,[[15,0],[13,3],[10.5,5.5],[9,6]]);rcLathe(g,r,0,3,0,[[10.6,0],[10.2,6],[9.2,14],[7.6,21],[5.2,26.5],[2.6,29.2],[0,30]],1,.82);
+   rcBall(g,gr,0,31.4,0,3.6,1.6);rcBox(g,'#f4f1e8',0,32,0,4,1.6,3);rcBox(g,'#e63946',0,33.6,0,4.3,.3,3.3);
+   rcLathe(g,gr,-29,0,1,[[12,0],[11,5],[8.5,10],[5,13],[0,14]],1,.75);rcBall(g,r,-26,6,6.4,5,5.5);rcBox(g,'#f4f1e8',-29,13.4,1,4,1.6,3);rcBox(g,'#e63946',-29,15,1,4.3,.3,3.3);
+   const A=[-27,15.8,1],B=[-2,33.4,0],at=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t-8*t*(1-t),A[2]+(B[2]-A[2])*t];for(const z of[-.5,.5])for(let k=0;k<10;k++){const a=at(k/10),b=at((k+1)/10);a[2]+=z;b[2]+=z;rcBeam(g,'#2b3440',a,b,.13)}
+   for(const[t,c]of[[.33,'#ffd23f'],[.7,'#ff6b35']]){const q=at(t);rcBeam(g,'#2b3440',[q[0],q[1]-1.3,q[2]],q,.15);rcBox(g,c,q[0],q[1]-3.4,q[2],3.2,2.2,2.2);rcBox(g,'#bfe9ff',q[0],q[1]-2.6,q[2],3.26,.9,2.26)}},
+ copacabana(g){const w='#fbf8f0';rcBox(g,w,0,0,-11,20,8,5);rcBox(g,w,0,8,-11,9,2,5);rcBox(g,'#c9b98f',0,10,-11,9.4,.4,5.4);rcBox(g,'#c9b98f',0,7.9,-11,20.4,.4,5.4);for(let k=0;k<9;k++)for(const y of[1.2,3.6,5.8])rcBox(g,'#4f6b8a',-8.6+k*2.15,y,-8.46,.9,1.4,.08);rcBox(g,rcMat('#4cc3ff'),0,0,-6.2,8,.35,2.6);
+   rcBox(g,w,0,.05,-1.6,34,.3,3.2);const wv=(x0,c)=>{for(let k=0;k<6;k++){const a=k/6,b=(k+1)/6,f=t=>[x0+Math.sin(t*Math.PI*2)*.55,.22,-3.1+t*3];rcBeam(g,c,f(a),f(b),.2)}};for(let k=0;k<21;k++)wv(-16+k*1.6,'#22262c');
+   rcBox(g,'#f6e2ab',0,.02,4,34,.2,8);['#e63946','#ffd23f','#4cc3ff','#7ed957','#ff6b35','#b56cff','#ff4f7b'].forEach((c,k)=>{const x=-14+k*4.6,z=3+(k%3)*1.9;rcCyl(g,'#ffffff',x,.2,z,.1,2.3);rcCone(g,c,x,2.1,z,1.5,.9);rcBox(g,c,x+1.3,.2,z+.4,.8,.2,1.8)});
+   for(let k=0;k<6;k++)rcPalm(g,-15+k*6,.8,6.5+(k%2));rcBox(g,'#ffffff',9,1.6,6.6,.06,.9,3.4);for(const z of[4.9,8.3])rcCyl(g,'#e63946',9,.2,z,.1,2.4)},
+ maracana(g){const el=(r1,r2,h,y,c)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,h,44,1,true),rcMat(c,{ds:1}));o.position.y=y+h/2;o.scale.z=.84;g.add(o)};el(14.5,15,5,0,'#e9e4d8');el(15.1,15.1,.5,5,'#4f8fd6');for(let k=0;k<30;k++){const a=k/30*Math.PI*2;rcBox(g,'#c9c2b2',Math.cos(a)*15,0,Math.sin(a)*12.6,.5,5.2,.5).rotation.y=-a}
+   el(9.2,14.2,4.6,.4,'#ffd23f');el(11,14.4,1.4,3.7,'#3f7fd0');const rf=new THREE.Mesh(new THREE.RingGeometry(10,15.6,44),rcMat('#ffffff',{ds:1,r:.5}));rf.rotation.x=-Math.PI/2;rf.scale.y=.84;rf.position.y=6.4;g.add(rf);
+   rcBox(g,'#4fae44',0,.2,0,15,.3,10);for(let k=0;k<5;k++)rcBox(g,'#5fc452',-6+k*3,.21,0,1.5,.32,10);for(const x of[-7.2,0,7.2])rcBox(g,'#ffffff',x,.24,0,.2,.34,9.6);for(const z of[-4.7,4.7])rcBox(g,'#ffffff',0,.24,z,14.6,.34,.2);for(const x of[-7.2,7.2]){rcBox(g,'#ffffff',x,.5,0,.2,1.6,2.8)}rcBall(g,'#ffffff',1.6,1.1,1,.55)},
+ lapa(g){const w='#fbfaf4';for(let k=0;k<12;k++){const x=-13.75+k*2.5;for(const y of[0,4.6])rcBox(g,w,x,y,0,.75,3.4,1.9)}
+   const sh=new THREE.Shape();sh.moveTo(-1.25,0);sh.lineTo(-.9,0);sh.absarc(0,0,.9,Math.PI,0,true);sh.lineTo(1.25,0);sh.lineTo(1.25,1.3);sh.lineTo(-1.25,1.3);sh.closePath();const ge=new THREE.ExtrudeGeometry(sh,{depth:1.9,bevelEnabled:false,curveSegments:8});
+   for(let k=0;k<11;k++)for(const y of[3.3,7.9]){const o=rcMk(ge,w,-12.5+k*2.5,y,-.95);g.add(o)}rcBox(g,'#e9e4d6',0,9.1,0,28.6,.4,2.3);
+   rcBox(g,'#ffd23f',2,9.9,0,5,.8,1.5);rcBox(g,'#7a4a24',2,9.6,0,5.4,.3,1.6);for(const q of[-2.3,-.8,.8,2.3])for(const z of[-.65,.65])rcCyl(g,'#ffd23f',2+q,10.7,z,.1,1.3);rcBox(g,'#ffd23f',2,12,0,5.6,.35,1.8);rcBox(g,'#2b6fd6',2,10.2,.78,3.2,.3,.06)},
+ riocathedral(g){rcTap(g,'#a79f92',0,0,0,8,3.4,17,28);for(let k=0;k<11;k++){const t=k/11,r=8-4.6*t;const o=rcCyl(g,k%2?'#8a8276':'#bdb5a6',0,.4+k*1.5,0,r+.12,.5)}
+   ['#ff4f7b','#ffd23f','#4cc3ff','#7ed957'].forEach((c,k)=>{const a=k*Math.PI/2+.4,d=new THREE.Vector3(Math.cos(a),0,Math.sin(a));rcBeam(g,rcMat(c,{e:c}),[d.x*7.9,1.2,d.z*7.9],[d.x*3.6,16.6,d.z*3.6],.75)});rcCyl(g,'#dfe9f2',0,17,0,3.3,.3);rcBox(g,'#ffffff',0,17.3,0,.3,.3,4);rcBox(g,'#ffffff',0,17.3,0,4,.3,.3)},
+ selaron(g){const cs=['#e63946','#ffd23f','#2a9d5c','#2b6fd6','#ff6b35','#ffffff'];for(let k=0;k<12;k++){rcBox(g,cs[0],0,0,5-k,4.4,.45*(k+1),1);for(let i=0;i<6;i++)rcBox(g,cs[(i*5+k*2)%6],-1.85+i*.74,.45*k+.05,5.52-k,.55,.34,.06)}
+   for(const q of[-1,1])for(let k=0;k<3;k++){rcBox(g,['#4cc3ff','#ff8fab','#ffd98a','#7ed9a0','#ffb26b','#c9a2ff'][k+(q>0?3:0)],q*4.1,k*1.6,3.6-k*3.8,3.4,5.5,3.4);rcBox(g,'#b5532f',q*4.1,k*1.6+5.5,3.6-k*3.8,3.7,.5,3.7);for(const z of[-.8,.8])rcBox(g,'#4f6b8a',q*2.36,k*1.6+3,3.6-k*3.8+z,.06,1.3,.8)}},
+ sambadrome(g){rcBox(g,'#cfd3d8',0,.1,0,5,.15,30);for(const q of[-1,1])for(let k=0;k<5;k++){const z=-11.6+k*5.4;for(let i=0;i<4;i++)rcBox(g,['#f4f1e8','#ffd23f','#f4f1e8','#4cc3ff'][i],q*(3.4+i*1.1),0,z,1.1,1.2+i*1.1,4.6)}
+   for(const q of[-1,1])rcBeam(g,'#ffffff',[q*3.4,0,-16.5],[q*1.9,10,-16.5],.6);for(let k=0;k<8;k++){const f=t=>[Math.cos(t*Math.PI)*-1.9,10-Math.sin(t*Math.PI)*2.6,-16.5];rcBeam(g,'#ffffff',f(k/8),f((k+1)/8),.5)}
+   [['#ff4f7b','#ffd23f',-6],['#7ed957','#b56cff',2],['#4cc3ff','#ff6b35',9.5]].forEach(([a,b,z])=>{rcBox(g,a,0,.25,z,3.4,1.5,5);rcBox(g,b,0,1.75,z-.8,2.6,1,2.8);for(let k=0;k<7;k++){const t=(k-3)*.4;rcBeam(g,k%2?a:b,[0,2.6,z-1.4],[Math.sin(t)*3.2,2.6+Math.cos(t)*3.4,z-1.7],.24)}rcBall(g,'#ffe08a',0,3.6,z-.4,.8)})},
+ tomorrow(g){const w='#ffffff';rcBox(g,'#d9d4c8',0,.02,0,12,.6,34);rcBox(g,RC_WATER,0,.3,0,10.6,.4,32);rcBox(g,'#e9eef3',0,.6,1,5.4,3,22);rcBox(g,rcMat('#8fd3ff',{t:.85,m:.3,r:.15}),0,1.4,1,5.5,1.6,21);
+   const sh=new THREE.Shape();sh.moveTo(-17,5.2);sh.quadraticCurveTo(-4,7.6,17,5.6);sh.quadraticCurveTo(-2,4.6,-17,5.2);const ge=new THREE.ExtrudeGeometry(sh,{depth:4.6,bevelEnabled:false,curveSegments:10});ge.rotateY(Math.PI/2);ge.translate(-2.3,0,0);g.add(new THREE.Mesh(ge,rcMat(w)));
+   for(let k=0;k<15;k++){const z=-14+k*2,l=3.2+Math.sin(k/14*Math.PI)*3.2;for(const q of[-1,1]){const o=rcBox(g,w,q*(1.6+l/2),6.1,z,l,.2,.9);o.rotation.z=q*.26}}for(let k=0;k<9;k++)for(const q of[-1,1])rcBeam(g,w,[q*2.8,.6,-7+k*2],[q*2.1,5.4,-6+k*2],.17)},
+ doisirmaos(g){const r='#7d7468',gr='#4f9d3a';rcLathe(g,gr,0,0,0,[[21,0],[17,5],[11,9],[0,11]],1,.8);rcLathe(g,r,-5,0,0,[[11,0],[9.5,12],[6.5,24],[3.4,31],[0,33.5]],1,.85);rcLathe(g,r,8,0,3,[[9.5,0],[8,10],[5.4,18],[2.6,22.5],[0,24]],1,.85);rcBall(g,gr,-5,31.8,0,3.6,2.4);rcBall(g,gr,8,22.6,3,3,2);
+   [['#ff4f7b','#ffd23f',4,38,10],['#4cc3ff','#ffffff',16,31,14],['#7ed957','#ff6b35',-9,28,17]].forEach(([a,b,x,y,z])=>{for(const q of[-1,1]){const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-1.6,0,0,1,q*4.2,.5,1.4],3));ge.computeVertexNormals();const o=new THREE.Mesh(ge,rcMat(q<0?a:b,{ds:1}));o.position.set(x,y,z);g.add(o)}rcBox(g,'#1d3557',x,y-1.3,z,.4,.4,1.8)})},
+ mac(g){rcCyl(g,RC_WATER,0,.1,0,5,.3);rcTap(g,'#ffffff',0,0,0,1.5,2.1,3,20);rcTap(g,'#ffffff',0,3,0,2.1,7,3.4,32);rcCyl(g,'#33506e',0,6.4,0,6.95,1);rcTap(g,'#ffffff',0,7.4,0,7.2,5.6,1.5,32);rcCyl(g,'#e9eef3',0,8.9,0,2.2,.4);
+   for(let k=0;k<14;k++){const a=k/14*5.4,b=(k+1)/14*5.4,R=t=>7.5-t*.35;rcBeam(g,'#e63946',[Math.cos(a)*R(a),.3+a*.62,Math.sin(a)*R(a)],[Math.cos(b)*R(b),.3+b*.62,Math.sin(b)*R(b)],.42)}},
+ niteroi(g,o){rcNit(g,0)},niteroimid(g){rcNit(g,1)},
+ sdu(g){rcBox(g,'#5f6b78',0,.08,0,3.2,.2,28);for(let k=0;k<9;k++)rcBox(g,'#ffffff',0,.12,-12+k*3,.25,.2,1.5);const p=new THREE.Group();p.position.set(0,7,-12);p.rotation.x=-.2;g.add(p);const w='#ffffff';const f=rcMk(RCG.cylc,w,0,0,0,1.5,8,1.5);f.rotation.x=Math.PI/2;p.add(f);rcBall(p,w,0,0,4,.75,.75);rcBall(p,'#2a9d5c',0,0,-4,.75,.75);rcBox(p,w,0,-.2,0,10,.2,1.7);rcBox(p,'#ffd23f',0,.4,-3.7,.2,2.3,1.4);rcBox(p,w,0,.4,-3.9,3.6,.16,1);for(const q of[-2.4,2.4])rcBox(p,'#2b6fd6',q,-.9,.4,.7,.7,1.6);rcBox(g,'#e9eef3',5,0,3,3.4,2.4,12);rcCyl(g,'#e9eef3',5,2.4,-4,.6,4);rcCyl(g,'#33506e',5,6.4,-4,1.1,1)},
 };
+function rcNit(g,mid){const L=32.4,y=7,c='#dfe4e8';rcBox(g,c,0,y,0,L,1.1,2.6);rcBox(g,'#5f6b78',0,y+1.1,0,L,.08,2.2);for(const x of mid?[-13,13]:[-12,-4,4,12]){for(const z of[-.8,.8])rcCyl(g,'#c3cad1',x,0,z,.55,y);rcBox(g,c,x,y-.7,0,1.4,.8,2.6)}
+  ['#e63946','#ffd23f','#4cc3ff','#ffffff'].forEach((k,i)=>rcBox(g,k,-12+i*7.6,y+1.15,i%2?.55:-.55,1.8,.7,.75))}
+function rcLathe(g,c,x,y,z,pts,sx=1,sz=1){const o=new THREE.Mesh(new THREE.LatheGeometry(rcSmoothY(pts),26),rcMat(c,{ds:1}));o.position.set(x,y,z);o.scale.set(sx,1,sz);o.receiveShadow=true;g.add(o);return o}
+const rcSmoothY=p=>new THREE.SplineCurve(p.map(([a,b])=>new THREE.Vector2(a,b))).getPoints(p.length*3).map(v=>new THREE.Vector2(Math.max(0,v.x),v.y));
+function rcPalm(g,x,z,h){rcBeam(g,'#9a7448',[x,0,z],[x+.5,h,z],.22);for(let k=0;k<7;k++){const a=k/7*Math.PI*2;rcBeam(g,k%2?'#3f9a3a':'#58b84c',[x+.5,h,z],[x+.5+Math.cos(a)*2.1,h-.6,z+Math.sin(a)*2.1],.24)}}
 function rcBeam(g,c,a,b,r){const A=new THREE.Vector3(...a),d=new THREE.Vector3(...b).sub(A),L=d.length();const o=rcMk(RCG.cyl,c,A.x,A.y,A.z,r*2,L,r*2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(o);return o}
 function rcTap(g,c,x,y,z,r1,r2,h,n=16){let ge=new THREE.CylinderGeometry(r2,r1,h,n);if(n===4)ge.rotateY(Math.PI/4);ge.translate(0,h/2,0);if(n===4){ge=ge.toNonIndexed();ge.computeVertexNormals()}const o=rcMk(ge,c,x,y,z);g.add(o);return o}
 
@@ -761,6 +805,21 @@ const RC_CITIES=[
       ['chrysler',[0.88,-0.39],-.506,'Chrysler'],['timessquare',[-.02,-1.02],-.26,'Times Square'],['flatiron',[-.1,.98],2.6,'Flatiron'],['cpark',[1.16,-2.84],-.506,'Central Park'],['guggenheim',[2.43,-3.74],1.06,'Guggenheim'],
       ['unhq',[1.57,-0.05],-.506],['steelbridge',[1.18,3.86],-.57],['steelbridge',[2.7,-.95],-.56],['siferry',[-3.2,7.6],.4],['taxi',[0.77,-1.23],-.506],['taxi',[-0.79,-0.14],-.506],['taxi',[-1.0,2.35],-.51],['taxi',[0.61,0.62],-.506]],
   blocks:{step:.18,size:[.12,.155],h:[6,11],tall:.05,tallH:[20,40],tallNear:[[[-2.35,3.7],[-1.7,4.8]],[[-0.43,-0.29],[1.13,-1.48]],[[0.72,0.11],[1.68,-1.64]],[[-.3,5.9],[.4,6.1]],[[2.8,.3],[3.4,-.3]]],walls:['#b5654a','#c98a5e','#e0cba6','#a5573f','#d9d2c4','#c7a27a','#efe3cc'],roofs:['#8a8f99','#a39a8c','#7a808a'],roofH:.6,angle:'road',suburb:['#c98a5e','#b5654a','#e0cba6'],subRoof:'#7a808a',glass:['#8fb8de','#6e9cc8','#a7c7e7','#b9d3ea','#7fa8c4']}},
+ {key:'rio',n:'Rio de Janeiro',c:'Brazil',lon:-43.19,lat:-22.94,col:'#009c3b',desc:'Christ the Redeemer on his mountain, the Sugarloaf cable car, Copacabana beach and the Maracanã football stadium',d:[-.1,-1.6],ov:[.45,-1.25,1.55],ground:'grass',
+  outline:[[-6.6,-5.4],[-2.6,-6.6],[1.4,-6.3],[3.5,-4.6],[2.9,-2.0],[3.4,.5],[2.7,2.4],[1.0,4.7],[-1.2,5.1],[-3.9,5.1],[-4.4,3.7],[-3.5,2.0],[-2.9,.1],[-3.5,-1.1],[-5.6,-1.7],[-6.9,-3.4]],
+  sea:[[[-12,5.7],[-7,5.5],[-5.6,5.4],[-4.6,5.15],[-3.9,4.78],[-2.7,4.6],[-1.5,4.62],[-.75,4.72],[-.35,4.95],[.1,4.8],[.32,4.5],[.36,4.1],[.5,3.5],[.9,2.85],[1.5,2.32],[2.1,2.1],[2.45,1.85],[2.6,1.3],[3.3,1.25],[4.05,.95],[4.2,.45],[3.8,.02],[2.9,0],[2.5,-.15],[2.2,.15],[2.1,.52],[1.7,.72],[1.2,.62],[.97,.3],[1.25,-.08],[1.75,-.42],[1.95,-.8],[1.86,-1.4],[1.95,-2.0],[2.05,-2.6],[2.3,-3.0],[3.05,-3.15],[3.15,-4.5],[2.4,-4.6],[2.0,-4.95],[1.5,-5.5],[.9,-5.7],[0,-5.6],[-1.0,-5.5],[-1.8,-6.0],[-2.2,-7.0],[-2.4,-9],[-2,-14],
+    [8,-14],[7.2,-9],[6.8,-7],[6.3,-5.4],[6.6,-4.7],[6.1,-4.4],[6.05,-3.8],[6.9,-3.1],[7.0,-2.2],[6.4,-1.3],[5.9,-.6],[6.2,.4],[7.2,1.1],[9,1.6],[14,1.9],[14,14],[-12,14]]],
+  beach:[[-3.9,4.78],[-2.7,4.6],[-1.5,4.62],[-.75,4.72],[-.35,4.95],[.1,4.8],[.32,4.5],[.36,4.1],[.5,3.5],[.9,2.85],[1.5,2.32],[2.1,2.1]],
+  corniche:[[1.95,1.86],[1.38,2.08],[.72,2.66],[.28,3.4],[.12,4.1],[-.1,4.45],[-.8,4.42],[-1.5,4.36],[-2.7,4.33],[-3.8,4.45]],
+  hills:[[[-4.1,.35],1.25,1.3,50,'#5ea84a'],[[-5.7,1.5],1.7,1.5,66,'#4f9d3a'],[[-6.6,-.7],1.5,1.2,56,'#4a9238'],[[-.35,2.4],.62,.5,42,'#5ea84a'],[[1.75,1.38],.55,.36,41,'#5ea84a'],[[-.35,.72],.6,.62,26,'#7fc35a'],[[8.6,-.6],1.3,1.1,46,'#4f9d3a'],[[8.2,-5.8],.9,.8,30,'#5ea84a']],
+  roads:[[[1.3,-4.95],[-2.4,-4.1],.13],[[1.15,-5.35],[1.75,-3.4],.1],[[1.75,-3.4],[1.6,-2.3],.09],[[1.6,-2.3],[1.45,-.7],.09],[[1.45,-.7],[.8,.05],.09],[[.8,.05],[.95,.9],.09],[[.95,.9],[1.2,1.95],.08],[[.8,.35],[-1.0,1.55],.09],[[-1.0,1.55],[-1.0,4.2],.08],[[1.5,1.95],[.1,3.5],.08],[[.1,3.5],[-1.0,4.0],.08],[[-1.0,4.1],[-3.7,4.15],.08],[[-3.45,2.2],[-3.4,4.2],.08],
+    [[-2.4,-4.1],[-3.3,-3.3],.1],[[-3.3,-3.3],[-3.2,-2.4],.08],[[-3.2,-2.4],[-5.8,-2.1],.09],[[-2.4,-4.1],[-2.3,-5.8],.1],[[-2.4,-4.1],[-5.0,-4.7],.09],[[-2.3,-5.6],[.9,-5.4],.08],[[-1.7,-3.3],[-2.4,-4.1],.08],[[-1.7,-3.3],[1.4,-3.25],.08],[[-4.0,-4.45],[-4.9,-2.2],.08],[[7.1,-6.8],[7.4,-2.6],.09],[[7.4,-2.6],[6.7,-.6],.08]],
+  parks:[[[-2.2,3.0],1.75,1.6,0,3],[[1.68,-1.75],.24,1.1,0,1],[[-3.9,2.6],.6,.7,0,1],[[-3.1,-5.0],.75,.55,0,1],[[-2.1,2.02],1.0,.25,0,1]],
+  trees:[[[1.3,-4.95],[-2.4,-4.1],.1],[[-1.0,4.1],[-3.7,4.15],.1]],
+  lm:[['christ',[-2.1,.9],.75,'Christ the Redeemer'],['sugarloaf',[3.6,.55],.2,'Sugarloaf'],['copacabana',[.9,2.85],.88,'Copacabana'],['maracana',[-4.12,-3.64],.3,'Maracanã'],['lapa',[.75,-3.72],-.1,'Lapa Arches'],['selaron',[1.72,-2.92],-.5],
+      ['riocathedral',[.35,-4.35],0],['sambadrome',[-1.0,-3.95],.2,'Carnival'],['tomorrow',[.75,-5.95],.1,'Museum of Tomorrow'],['doisirmaos',[-5.0,4.55],0,'Two Brothers'],['mac',[6.35,-4.15],0,'MAC Niterói'],['sdu',[2.72,-3.85],0],
+      ['niteroi',[-1.9,-7.3],0],['niteroi',[-0.722,-7.3],0],['niteroi',[0.456,-7.3],0],['niteroimid',[1.634,-7.3],0,'Rio-Niterói Bridge'],['niteroi',[2.812,-7.3],0],['niteroi',[3.99,-7.3],0],['niteroi',[5.168,-7.3],0],['niteroi',[6.346,-7.3],0],['felucca',[4.4,-1.6],.6],['felucca',[2.6,3.5],-.5]],
+  blocks:{step:.18,size:[.115,.155],h:[6,11],tall:.05,tallH:[20,38],tallNear:[[[1.45,-4.5],[1.75,-3.9]],[[1.0,-.4],[.7,.6]]],walls:['#f7f3ea','#ffe0a8','#f4efe4','#ffc9b0','#bfe6dc','#f7f3ea','#ffd1dc','#fff0b8'],roofs:['#c4683f','#d9d2c4','#b5532f','#cfc8bb'],roofH:.7,angle:'road',suburb:['#ff9f80','#ffd36b','#8fd6c2','#9cc9f2','#f7a8c0'],subRoof:'#b5532f',glass:['#8fb8de','#6e9cc8','#a7c7e7','#b9d3ea']}},
 ];
 const RC_BY={};RC_CITIES.forEach((c,i)=>{c.i=i;RC_BY[c.key]=c});
 const RC_OLD=['valley','river','lake','island','desert','snow'];          // old lands: an old city in level k now shows real city k
@@ -952,6 +1011,17 @@ function rcPlan(i,x,W,H){const k=RC_CITIES[i]?.key;x.save();x.clearRect(0,0,W,H)
     {const X=.2*W,Y=.86*H,h=s*.34;x.fillStyle='#7ed957';x.beginPath();x.ellipse(X,Y,h*.42,h*.13,0,0,7);x.fill();x.strokeStyle='#1d3557';x.lineWidth=1.1;x.fillStyle='#d9cdb4';x.fillRect(X-h*.13,Y-h*.3,h*.26,h*.3);x.strokeRect(X-h*.13,Y-h*.3,h*.26,h*.3);
       x.fillStyle='#6fbfa8';x.beginPath();x.moveTo(X-h*.12,Y-h*.3);x.lineTo(X-h*.07,Y-h*.72);x.lineTo(X-h*.17,Y-h*.98);x.lineTo(X-h*.1,Y-h);x.lineTo(X+h*.02,Y-h*.76);x.lineTo(X+h*.1,Y-h*.66);x.lineTo(X+h*.12,Y-h*.3);x.closePath();x.fill();x.stroke();
       x.beginPath();x.arc(X+h*.02,Y-h*.82,h*.075,0,7);x.fill();x.stroke();for(let q=-2;q<=2;q++){x.beginPath();x.moveTo(X+h*.02+q*h*.03,Y-h*.88);x.lineTo(X+h*.02+q*h*.065,Y-h*(1-Math.abs(q)*.02));x.stroke()}x.fillStyle='#ffd23f';x.beginPath();x.arc(X-h*.135,Y-h*1.04,h*.055,0,7);x.fill();x.stroke()}
+  }else if(k==='rio'){ // Rio: green mountains, Guanabara bay, the curved beaches, Christ and the Sugarloaf
+    x.fillStyle=LAND;x.fillRect(0,0,W,H);
+    const city=[[.06,.04],[.62,.03],[.74,.2],[.66,.4],[.66,.58],[.56,.74],[.44,.88],[.12,.88],[.2,.6],[.06,.36]];poly(city,CITY);x.save();poly(city);x.clip();blocks(.4,.45,12,.065,.15,'#f0b79a',0);x.restore();
+    poly([[.6,0],[.66,.12],[.73,.2],[.67,.36],[.66,.46],[.6,.52],[.64,.58],[.7,.54],[.8,.54],[.82,.62],[.7,.68],[.58,.73],[.5,.82],[.46,.9],[.3,.89],[0,.93],[0,1],[1,1],[1,.62],[.92,.5],[.95,.3],[.9,0]],SEA);
+    curve([[.03,.92],[.3,.88],[.45,.89],[.5,.81],[.58,.725],[.69,.68]],'#f6e2ab',s*.035);
+    dot(.3,.74,.065,SEA);dot(.09,.62,.13,'#4f9d3a');dot(.2,.56,.11,'#5ea84a');dot(.05,.78,.08,'#5ea84a');
+    {const X=.3*W,Y=.6*H,h=s*.44;x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillStyle='#4f9d3a';x.beginPath();x.moveTo(X-h*.42,Y);x.quadraticCurveTo(X-h*.12,Y-h*.12,X-h*.07,Y-h*.45);x.lineTo(X+h*.07,Y-h*.45);x.quadraticCurveTo(X+h*.12,Y-h*.12,X+h*.42,Y);x.closePath();x.fill();x.stroke();
+      x.fillStyle='#ffffff';x.beginPath();x.moveTo(X-h*.055,Y-h*.45);x.lineTo(X-h*.05,Y-h*.75);x.lineTo(X-h*.3,Y-h*.76);x.lineTo(X-h*.3,Y-h*.83);x.lineTo(X+h*.3,Y-h*.83);x.lineTo(X+h*.3,Y-h*.76);x.lineTo(X+h*.05,Y-h*.75);x.lineTo(X+h*.055,Y-h*.45);x.closePath();x.fill();x.stroke();x.beginPath();x.arc(X,Y-h*.9,h*.06,0,7);x.fill();x.stroke()}
+    {const X=.78*W,Y=.63*H,h=s*.32;x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillStyle='#8b7d70';x.beginPath();x.moveTo(X-h*.33,Y);x.bezierCurveTo(X-h*.3,Y-h*.7,X-h*.18,Y-h,X,Y-h);x.bezierCurveTo(X+h*.2,Y-h,X+h*.28,Y-h*.6,X+h*.36,Y);x.closePath();x.fill();x.stroke();
+      const U=X-h*.95;x.fillStyle='#5ea84a';x.beginPath();x.moveTo(U-h*.3,Y);x.quadraticCurveTo(U,Y-h*.9,U+h*.34,Y);x.closePath();x.fill();x.stroke();x.beginPath();x.moveTo(U,Y-h*.45);x.lineTo(X,Y-h);x.stroke();x.fillStyle='#ffd23f';x.fillRect(X-h*.58,Y-h*.7,h*.2,h*.14);x.strokeRect(X-h*.58,Y-h*.7,h*.2,h*.14)}
+    rcI_sail(x,.88*W,.32*H,s*.12);
   }else{ // later cities: simple teaser
     x.fillStyle=LAND;x.fillRect(0,0,W,H);
     const kk=(RC_CITIES[i]?.plan)||'river';
@@ -978,7 +1048,7 @@ function rcI_needle(x,X,Y,h){x.fillStyle='#b9c7d8';x.strokeStyle='#1d3557';x.lin
 const RCW={x:0,y:0,z:300};
 const rcMx=lon=>lon*Math.PI/180,rcMy=lat=>-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
 // first view: the part of the world around the player's newest open level (far cities are reached with the arrow pills at the edge)
-function rcWorldFit(f=0){const L=RC_CITIES.filter(l=>Math.abs(l.lon-RC_CITIES[f].lon)<60);let a=1e9,b=-1e9,c=1e9,d=-1e9;L.forEach(l=>{a=Math.min(a,rcMx(l.lon));b=Math.max(b,rcMx(l.lon));c=Math.min(c,rcMy(l.lat));d=Math.max(d,rcMy(l.lat))});RCW.x=(a+b)/2;RCW.y=(c+d)/2;return[b-a,d-c]}
+function rcWorldFit(f=0){const L=RC_CITIES.filter(l=>Math.abs(l.lon-RC_CITIES[f].lon)<60&&Math.abs(l.lat-RC_CITIES[f].lat)<45);let a=1e9,b=-1e9,c=1e9,d=-1e9;L.forEach(l=>{a=Math.min(a,rcMx(l.lon));b=Math.max(b,rcMx(l.lon));c=Math.min(c,rcMy(l.lat));d=Math.max(d,rcMy(l.lat))});RCW.x=(a+b)/2;RCW.y=(c+d)/2;return[b-a,d-c]}
 // opts: {open:n levels open, info:i=>'' small line, mine:i=>bool, pick:i=>{}}
 function rcWorld(cv,opts){const draw=()=>{const W=cv.clientWidth||320,H=cv.clientHeight||300,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=W*dpr;cv.height=H*dpr}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);const S=(lon,lat)=>[W/2+(rcMx(lon)-RCW.x)*RCW.z,H/2+(rcMy(lat)-RCW.y)*RCW.z];
@@ -999,10 +1069,10 @@ function rcWorld(cv,opts){const draw=()=>{const W=cv.clientWidth||320,H=cv.clien
     x.fillStyle=open?'#ffd23f':'#fff';x.strokeStyle='#1d3557';x.lineWidth=2.5;x.beginPath();x.roundRect(bx,by,tw,22,11);x.fill();x.stroke();x.fillStyle='#1d3557';x.fillText(t,bx+tw/2,by+11.5);
     cv._hits.push({i,x:px,y:py,r:r+12});busy.push([px-r,py-r,r*2,r*2],[bx,by,tw,22])});
   // a city outside the picture: an arrow pill at that edge, tap it to go there
-  for(const s of[-1,1]){let b=-1,m=1e9;pts.forEach(([px],i)=>{const o=s<0?-px:px-W;if(o>0&&o<m){m=o;b=i}});if(b<0)continue;
-    const l=RC_CITIES[b],t=s<0?`◀ ${b+1} ${l.n}`:`${b+1} ${l.n} ▶`;x.font='700 13px Fredoka,sans-serif';const tw=x.measureText(t).width+18,bx=s<0?6:W-6-tw,y0=Math.max(8,Math.min(H-34,pts[b][1]-13));
-    let by=y0;for(let k=0;k<30;k++){const y=y0+(k%2?-1:1)*Math.ceil(k/2)*12;if(y<8||y>H-34)continue;if(!busy.some(([a,c,w,h])=>a<bx+tw+4&&a+w>bx-4&&c<y+30&&c+h>y-4)){by=y;break}}
-    x.fillStyle=l.col;x.strokeStyle='#1d3557';x.lineWidth=2.5;x.beginPath();x.roundRect(bx,by,tw,26,13);x.fill();x.stroke();x.fillStyle='#fff';x.fillText(t,bx+tw/2,by+13.5);cv._hits.unshift({i:b,go:1,x:bx+tw/2,y:by+13,r:Math.max(26,tw/2)})}};
+  for(const[sx,sy]of[[-1,0],[1,0],[0,-1],[0,1]]){const off=pts.map(([px,py],i)=>({i,o:sx?(sx<0?-px:px-W):px<0||px>W?-1:sy<0?-py:py-H})).filter(q=>q.o>0).sort((a,b)=>a.o-b.o).slice(0,2);
+    for(const{i:b}of off){const l=RC_CITIES[b],t=sx<0?`◀ ${b+1} ${l.n}`:sx?`${b+1} ${l.n} ▶`:`${sy<0?'▲':'▼'} ${b+1} ${l.n}`;x.font='700 13px Fredoka,sans-serif';const tw=x.measureText(t).width+18,cl=(v,m)=>Math.max(8,Math.min(m,v)),x0=sx?(sx<0?6:W-6-tw):cl(pts[b][0]-tw/2,W-8-tw),y0=sx?cl(pts[b][1]-13,H-34):sy<0?8:H-34;
+      let bx=x0,by=y0;for(let k=0;k<50;k++){const d=(k%2?-1:1)*Math.ceil(k/2)*12,X=sx?x0:x0+d,Y=sx?y0+d:y0;if(Y<8||Y>H-34||X<6||X>W-6-tw)continue;if(!busy.some(([a,c,w,h])=>a<X+tw+4&&a+w>X-4&&c<Y+30&&c+h>Y-4)){bx=X;by=Y;break}}
+      x.fillStyle=l.col;x.strokeStyle='#1d3557';x.lineWidth=2.5;x.beginPath();x.roundRect(bx,by,tw,26,13);x.fill();x.stroke();x.fillStyle='#fff';x.fillText(t,bx+tw/2,by+13.5);cv._hits.unshift({i:b,go:1,x:bx+tw/2,y:by+13,r:Math.max(26,tw/2)});busy.push([bx,by,tw,26])}}};
   if(!cv._rcInit){cv._rcInit=1;const P=new Map();let moved=0,pinch=0;
     const zoom=f=>{RCW.z=Math.max(110,Math.min(2400,RCW.z*f));RCW.y=Math.max(rcMy(72),Math.min(rcMy(-50),RCW.y))};
     cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(P.size===2){const[a,b]=[...P.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
