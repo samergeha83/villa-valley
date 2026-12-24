@@ -113,6 +113,17 @@ function rcPlan(i,x,W,H){const k=RC_CITIES[i]?.key;x.save();x.clearRect(0,0,W,H)
     {const X=.78*W,Y=.63*H,h=s*.32;x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillStyle='#8b7d70';x.beginPath();x.moveTo(X-h*.33,Y);x.bezierCurveTo(X-h*.3,Y-h*.7,X-h*.18,Y-h,X,Y-h);x.bezierCurveTo(X+h*.2,Y-h,X+h*.28,Y-h*.6,X+h*.36,Y);x.closePath();x.fill();x.stroke();
       const U=X-h*.95;x.fillStyle='#5ea84a';x.beginPath();x.moveTo(U-h*.3,Y);x.quadraticCurveTo(U,Y-h*.9,U+h*.34,Y);x.closePath();x.fill();x.stroke();x.beginPath();x.moveTo(U,Y-h*.45);x.lineTo(X,Y-h);x.stroke();x.fillStyle='#ffd23f';x.fillRect(X-h*.58,Y-h*.7,h*.2,h*.14);x.strokeRect(X-h*.58,Y-h*.7,h*.2,h*.14)}
     rcI_sail(x,.88*W,.32*H,s*.12);
+  }else if(k==='tokyo'){ // Tokyo: the bay, the Sumida river, Mount Fuji, Tokyo Tower, a pagoda and cherry trees
+    x.fillStyle=LAND;x.fillRect(0,0,W,H);
+    const city=[[.26,.06],[.6,.02],[.95,.08],[.98,.6],[.76,.66],[.6,.62],[.52,.76],[.48,1],[.3,1],[.24,.6]];poly(city,CITY);x.save();poly(city);x.clip();blocks(.6,.4,13,.06,.08,'#c3ccd6',0);x.restore();
+    poly([[.5,1],[.53,.78],[.6,.62],[.68,.66],[.8,.7],[1,.72],[1,1]],SEA);curve([[.7,0],[.8,.16],[.74,.34],[.7,.48],[.62,.64]],SEA,s*.05);
+    poly([[.64,.82],[.78,.8],[.8,.9],[.66,.92]],CITY,'#f6e3a8',s*.02);line([[.52,.8],[.67,.86]],'#ffffff',s*.035);for(const a of[.56,.63]){x.fillStyle='#ffffff';x.fillRect(a*W-1.5,(.8+(a-.52)*.4)*H-s*.09,3,s*.1)}
+    {const X=.13*W,Y=.8*H,h=s*.42;x.strokeStyle='#1d3557';x.lineWidth=1.2;x.fillStyle='#5f86b0';x.beginPath();x.moveTo(X-h*.75,Y);x.quadraticCurveTo(X-h*.25,Y-h*.3,X-h*.12,Y-h);x.lineTo(X+h*.12,Y-h);x.quadraticCurveTo(X+h*.25,Y-h*.3,X+h*.75,Y);x.closePath();x.fill();x.stroke();
+      x.fillStyle='#ffffff';x.beginPath();x.moveTo(X-h*.12,Y-h);x.lineTo(X+h*.12,Y-h);x.lineTo(X+h*.23,Y-h*.6);x.lineTo(X+h*.1,Y-h*.7);x.lineTo(X,Y-h*.56);x.lineTo(X-h*.1,Y-h*.7);x.lineTo(X-h*.23,Y-h*.6);x.closePath();x.fill();x.stroke()}
+    dot(.5,.36,.1,SEA);dot(.5,.36,.075,'#5fb04a');
+    {const X=.43*W,Y=.76*H,h=s*.5;x.strokeStyle='#e8482a';x.lineWidth=s*.022;x.beginPath();x.moveTo(X-h*.24,Y);x.quadraticCurveTo(X-h*.06,Y-h*.4,X,Y-h);x.quadraticCurveTo(X+h*.06,Y-h*.4,X+h*.24,Y);x.moveTo(X-h*.13,Y-h*.24);x.lineTo(X+h*.13,Y-h*.24);x.moveTo(X-h*.19,Y-h*.1);x.lineTo(X+h*.12,Y-h*.26);x.moveTo(X+h*.19,Y-h*.1);x.lineTo(X-h*.12,Y-h*.26);x.stroke();x.fillStyle='#ffffff';x.strokeStyle='#1d3557';x.lineWidth=1.1;x.fillRect(X-h*.11,Y-h*.5,h*.22,h*.09);x.strokeRect(X-h*.11,Y-h*.5,h*.22,h*.09)}
+    {const X=.88*W,Y=.56*H,h=s*.44;x.strokeStyle='#1d3557';x.lineWidth=1.1;for(let q=0;q<4;q++){const y=Y-q*h*.2,a=h*(.17-q*.025);x.fillStyle='#d8392b';x.fillRect(X-a,y-h*.13,a*2,h*.13);x.strokeRect(X-a,y-h*.13,a*2,h*.13);x.fillStyle='#5d6b7a';x.beginPath();x.moveTo(X-a*1.9,y-h*.12);x.quadraticCurveTo(X-a,y-h*.14,X-a*.7,y-h*.21);x.lineTo(X+a*.7,y-h*.21);x.quadraticCurveTo(X+a,y-h*.14,X+a*1.9,y-h*.12);x.closePath();x.fill();x.stroke()}x.beginPath();x.moveTo(X,Y-h*.8);x.lineTo(X,Y-h);x.stroke()}
+    for(const[a,b]of[[.3,.16],[.35,.22],[.29,.28],[.6,.2],[.57,.14],[.33,.92],[.39,.9]])dot(a,b,.035,'#ff9cc2');
   }else{ // later cities: simple teaser
     x.fillStyle=LAND;x.fillRect(0,0,W,H);
     const kk=(RC_CITIES[i]?.plan)||'river';
