@@ -9,5 +9,9 @@ How to add a city:
    - `ov`: centre of the "City" fly-over view.
    - `sea` polygons, `rivers`, `beach`, `hills`, `roads`, `parks`, `lm` (landmarks), `blocks` (building style).
 2. Add landmark builders to `RC_LM` if needed (built in landmark units, scaled by RC_LS).
+   - Optional: `beaches` (several beach lines), `routes` (moving ferries: points in the sea and `n` boats), `span`, `treeCols`. A route can name its boat with `lm` (a builder in `RC_LM`).
+   - `lbl`: where the name goes on the world map ('right', 'left', 'above', 'below' or `[dx, dy]` in pixels).
 3. Add a little plan picture branch in `rcPlan` (keyed by the city key).
 4. Old lands (`RC_OLD`) map by level number: an old city in level k shows real city k once it exists.
+
+Cities so far (level = position in RC_CITIES): 1 Paris, 2 Barcelona, 3 Beirut, 4 Dubai, 5 Cairo, 6 Rome, 7 London, 8 Istanbul, 9 New York, 10 Rio de Janeiro, 11 Tokyo, 12 Sydney, 13 Athens.
