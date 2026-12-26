@@ -19,7 +19,7 @@ function rcWorld(cv,opts){const draw=()=>{const W=cv.clientWidth||320,H=cv.clien
     x.fillStyle=open?l.col:'#dfe6ee';x.strokeStyle='#1d3557';x.lineWidth=3;x.beginPath();x.arc(px,py,r,0,7);x.fill();x.stroke();
     x.fillStyle=open?'#fff':'#1d3557';x.font=`700 ${open?17:14}px Fredoka,sans-serif`;x.fillText(i+1,px,py+1);
     if(!open){x.save();x.translate(px+r*.8,py-r*.75);x.scale(.7,.7);x.fillStyle='#1d3557';x.beginPath();x.roundRect(-8,-3,16,13,3);x.fill();x.strokeStyle='#1d3557';x.lineWidth=3.5;x.beginPath();x.arc(0,-4,5.5,Math.PI,0);x.stroke();x.restore()}
-    x.font='700 13px Fredoka,sans-serif';const t=l.n,tw=x.measureText(t).width+16,pl=l.lbl||'right';const bx=pl==='right'?px+r+5:pl==='left'?px-r-5-tw:px-tw/2,by=pl==='below'?py+r+5:pl==='above'?py-r-27:py-11;
+    x.font='700 13px Fredoka,sans-serif';const t=l.n,tw=x.measureText(t).width+16,pl=l.lbl||'right';const bx=Array.isArray(pl)?px+pl[0]:pl==='right'?px+r+5:pl==='left'?px-r-5-tw:px-tw/2,by=Array.isArray(pl)?py+pl[1]:pl==='below'?py+r+5:pl==='above'?py-r-27:py-11;
     x.fillStyle=open?'#ffd23f':'#fff';x.strokeStyle='#1d3557';x.lineWidth=2.5;x.beginPath();x.roundRect(bx,by,tw,22,11);x.fill();x.stroke();x.fillStyle='#1d3557';x.fillText(t,bx+tw/2,by+11.5);
     cv._hits.push({i,x:px,y:py,r:r+12});busy.push([px-r,py-r,r*2,r*2],[bx,by,tw,22])});
   // a city outside the picture: an arrow pill at that edge, tap it to go there
