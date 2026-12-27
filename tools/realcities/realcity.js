@@ -730,7 +730,7 @@ const RC_CITIES=[
   trees:[[[-1.45,.9],[-2.3,3.0],.1],[[-1.5,.95],[-6.2,1.5],.1],[[1.5,1.35],[4.9,1.6],.1],[[-3.6,3.6],[1.4,3.75],.1]],treeCols:['#5bbf4e','#4f9d3a','#8fd05a','#3f9a3a'],
   lm:[['royalpalace',[-.08,.0],1.57,'Royal Palace'],['centraal',[.6,-.6],-.25,'Central Station'],['westerkerk',[-.93,-.2],0,'Anne Frank House'],['flowers',[-.06,.62],0],['rijks',[-.45,1.86],0,'Rijksmuseum'],['vangogh',[-.98,2.1],0,'Van Gogh Museum'],['vondel',[-1.95,2.0],.42,'Vondelpark'],
       ['magere',[.74,1.18],.55],['nemo',[1.45,-.3],-.35,'NEMO science ship'],['vocship',[1.75,.28],0,'Old sailing ship'],['artis',[1.72,.86],0,'Artis Zoo'],['gooyer',[2.98,.62],.3,'Windmill'],['eyefilm',[.12,-1.92],-.7,'EYE film museum'],['adamtower',[.95,-1.55],0,"A'DAM swing tower"],
-      ['cruise',[3.2,-.74],.03],['cruijff',[3.35,6.4],.4,'Football arena'],['olympic1928',[-2.7,3.1],-.3,'Olympic Stadium 1928'],['zaanse',[-4.4,-6.6],.15,'Zaanse Schans windmills (far away)'],['tulipfields',[-6.6,5.6],.12,'Tulip fields (far away)']],
+      ['cruise',[3.2,-.74],.03],['cruijff',[3.35,6.4],.4,'Football arena'],['olympic1928',[-2.7,3.1],-.3,'Olympic Stadium 1928'],['zaanse',[-4.4,-6.6],.15,'Windmills (far away)'],['tulipfields',[-6.6,5.6],.12,'Tulip fields (far away)']],
   blocks:{step:.175,size:[.105,.145],h:[4,7],tall:.05,tallH:[16,30],tallNear:[[[-1.9,3.95],[.2,4.0]],[[2.9,5.4],[2.6,6.9]]],walls:['#d9775a','#c9654a','#f0c890','#e8a24f','#fff0d0','#b5563f','#f3d9a0','#dfe7ec'],roofs:['#d9633f','#8b98a5','#c9553a','#7f8f9f'],roofH:.9,angle:'road',suburb:['#d9775a','#f0c890','#fff0d0','#c9654a'],subRoof:'#d9633f'}}
 ];
 const RC_BY={};RC_CITIES.forEach((c,i)=>{c.i=i;RC_BY[c.key]=c});
