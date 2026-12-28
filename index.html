@@ -992,10 +992,12 @@ function roof(house,type){
 
 
 // ---------- furniture models (local units in metres, back of item at -z) ----------
+const F3D={ready:false,loading:false,m:{}}; // v48 Blender furniture, filled by furnLoad()
 function bedM(g,w,l,frame,cover){const zc=-.75+l/2;B(g,frame,0,0,zc,w,.35,l);B(g,frame,0,0,-.75,w,1.0,.08);B(g,'#fafafa',0,.35,zc+.02,w-.1,.2,l-.12);B(g,cover,0,.55,zc+.28,w-.06,.07,l*.6);
   const n=w>1.2?2:1,pw=w>1.8?.75:w>1.2?.6:.6;for(let q=0;q<n;q++)B(g,'#ffffff',n>1?(q?1:-1)*w/4:0,.55,-.5,pw,.13,.34)}
 function wardM(g,w,doors){const d=.65,h=2.2;B(g,'#9a6a3c',0,0,-.75+d/2,w,h,d);const fz=-.75+d+.01;for(let q=1;q<doors*2;q+=2){const x=-w/2+q*w/(doors*2);B(g,'#e6c35a',x-.05,1.05,fz,.03,.22,.03);B(g,'#e6c35a',x+.05,1.05,fz,.03,.22,.03)}for(let q=1;q<doors;q++)B(g,'#5a3a1c',-w/2+q*w/doors,.05,fz,.02,h-.1,.02);B(g,'#5a3a1c',0,.05,fz,.02,h-.1,.02)}
 function furn(t,c){if(c||(window.__BPN&&window.__BPN[t]))return furnC(t,c);const g=new THREE.Group();const C=CS*.92;
+  if(F3D.ready&&GFX!=='simple'&&F3D.m[t]){g.add(F3D.m[t].clone());g.userData.f3d=1;return g}
   switch(t){
   case 'single':bedM(g,1.0,2.05,'#c8945a','#7ed957');break;
   case 'bed':bedM(g,1.6,2.1,'#7a5230','#4c8dff');break;
@@ -1660,7 +1662,7 @@ function applyCity(d){if(!d||!S)return;const before=stageIdx();CDATA=d;
   if(stageIdx()!==before)buildGifts();hud();if(view==='city')actUI()}
 async function enterCity(cid){const d=await DB.get(`cities/${cid}`);if(!d||!d.members||!d.members[USER])return worldMap('That city is not open to you.');
   CITY=cid;CDATA=d;const m=d.members[USER];for(const k in synced)delete synced[k];seenOffers=new Set(inbox().map(o=>o.id));
-  buildTerrain(d.shape);buildLamps();realLoad();
+  buildTerrain(d.shape);buildLamps();realLoad();furnLoad();
   S={name:d.name,shape:d.shape,mode:m.mode||ME.mode||'easy',money:m.money??START_MONEY,sold:m.sold||0,pop:m.pop||0,plots:loadPlots(d)};synced.me=canon(m);
   try{localStorage.setItem('villaValley.lastCity.'+USER,cid)}catch(e){}
   $('start').style.display='none';clearCity();renderAll();hud();engUI();goCity();
@@ -1931,6 +1933,16 @@ function realCar(col,kind){const K=CAR_KINDS[kind],G2=carGeos(kind),car=new THRE
   box(trimMat,.06,.22,K.W-.5,nose+.08,.52,0);box(chromeMat,.03,.03,K.W-.6,nose+.11,.62,0);box(trimMat,.06,.2,K.W-.3,tail-.08,.45,0);box(new THREE.MeshStandardMaterial({color:'#f2f2f2'}),.02,.13,.5,tail-.12,.5,0);
   const beam=new THREE.Mesh(new THREE.PlaneGeometry(5,K.W+1.2),beamMat);beam.rotation.x=-Math.PI/2;beam.position.set(nose+2.6,.08,0);inner.add(beam);
   inner.rotation.y=-Math.PI/2;car.userData.wheels=wheels;car.userData.real=1;return car}
+// ---------- v48: furniture modelled in Blender (tools/blender/furniture.py -> assets/furniture.glb) ----------
+// Material names carry the game's colour key ('#rrggbb'), so the colour picker (tintItem) still finds the right part.
+async function furnLoad(){if(F3D.loading||F3D.ready||GFX==='simple')return;F3D.loading=true;
+  try{const g=await new GLTFLoader().loadAsync('assets/furniture.glb');
+    g.scene.children.slice().forEach(o=>{o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;const n=m.material.name||'';
+      if(n==='glass'){m.material=MT.glass;m.castShadow=false}else if(n==='water'){m.material=MT.water;m.castShadow=false}
+      else{if(/^#[0-9a-f]{6}$/i.test(n))m.material.color.set(n);if(n==='screen'){m.material.emissive.set('#0b1a2e')}m.material.userData.keep=1}});
+      o.position.set(0,0,0);F3D.m[o.name]=o});
+    F3D.ready=true;furnRefresh()}catch(e){console.warn('furniture models',e);F3D.loading=false}}
+function furnRefresh(){Object.keys(iconCache).forEach(k=>delete iconCache[k]);try{S.plots.forEach(renderPlot)}catch(e){}if(typeof toolsUI==='function'&&view==='build')toolsUI()}
 // ---------- loading the real assets ----------
 async function realLoad(){if(REAL.loading||REAL.ready||GFX!=='real')return;REAL.loading=true;
   try{const L=new GLTFLoader();const get=f=>L.loadAsync('assets/'+f);
@@ -1992,7 +2004,7 @@ function dayNightMenu(){const opt=(id,k,t,s)=>`<button class="btn ${k===(id==='d
   modal(`<h2>Day and night</h2><p>Now: <b>${fmtHour(gameHour)}</b></p><div class="btns">${opt('dn','auto','Day and night','30 min day, 3 min sunset, 15 min night')}${opt('dn','clock','Real time','Same time as your clock')}${opt('dn','day','Always day','Sun all the time')}${opt('dn','night','Always night','Lights and stars')}</div>
    <h3>Graphics</h3><div class="btns">${opt('gx','real','Real','Real people, cars and trees')}${opt('gx','simple','Simple','Toy look, for older phones')}</div><div class="btns"><button class="btn" id="dnC">Close</button></div>`,el=>{
     el.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{DN=b.dataset.dn;lsSet(DN_KEY,DN);if(DN==='auto'&&(gameHour<6||gameHour>21))gameHour=6.5;dnAcc=1;dayNightMenu()});
-    el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{GFX=b.dataset.gx;lsSet(GFX_KEY,GFX);if(GFX==='real')realLoad();realApply();dayNightMenu()});$('dnC').onclick=closeModal})}
+    el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{GFX=b.dataset.gx;lsSet(GFX_KEY,GFX);if(GFX==='real')realLoad();realApply();if(F3D.ready)furnRefresh();else furnLoad();dayNightMenu()});$('dnC').onclick=closeModal})}
 if(DN==='clock')gameHour=hourNow();
 $('clock').onclick=()=>dayNightMenu();
 window.__real={setHour:h=>{gameHour=h;dnAcc=1},get hour(){return gameHour},R:REAL};
