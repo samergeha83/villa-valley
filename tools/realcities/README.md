@@ -13,7 +13,8 @@ How to add a city:
    - `lbl`: where the name goes on the world map ('right', 'left', 'above', 'below' or `[dx, dy]` in pixels).
    - Optional: `canals` (lines of canals; each gets rows of gabled houses, arch bridges and houseboats). A landmark part with `userData.spin` turns by itself, such as windmill sails (`rcMill`).
    - Optional: `walls` and `wallCol` (town wall lines with towers, open where a road crosses). A `routes` entry can also fly: `airballoon` is a hot air balloon.
+   - `turn:1` turns the whole city so north is nearest to the camera (Cape Town: Table Mountain stands behind the city and gets the sun). Coordinates stay x = east, z = south; landmark fronts then face z-. `rcRock` makes rocky or flat-topped mountains. A part with `userData.ride={a,b,t,v}` travels to and fro between two points (cable cars).
 3. Add a little plan picture branch in `rcPlan` (keyed by the city key).
 4. Old lands (`RC_OLD`) map by level number: an old city in level k shows real city k once it exists.
 
-Cities so far (level = position in RC_CITIES): 1 Paris, 2 Barcelona, 3 Beirut, 4 Dubai, 5 Cairo, 6 Rome, 7 London, 8 Istanbul, 9 New York, 10 Rio de Janeiro, 11 Tokyo, 12 Sydney, 13 Athens, 14 Amsterdam, 15 Marrakech.
+Cities so far (level = position in RC_CITIES): 1 Paris, 2 Barcelona, 3 Beirut, 4 Dubai, 5 Cairo, 6 Rome, 7 London, 8 Istanbul, 9 New York, 10 Rio de Janeiro, 11 Tokyo, 12 Sydney, 13 Athens, 14 Amsterdam, 15 Marrakech, 16 Cape Town.

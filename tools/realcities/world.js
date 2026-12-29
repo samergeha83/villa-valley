@@ -25,7 +25,7 @@ function rcWorld(cv,opts){const draw=()=>{const W=cv.clientWidth||320,H=cv.clien
   // a city outside the picture: an arrow pill at that edge, tap it to go there
   for(const[sx,sy]of[[-1,0],[1,0],[0,-1],[0,1]]){const off=pts.map(([px,py],i)=>({i,o:sx?(sx<0?-px:px-W):px<0||px>W?-1:sy<0?-py:py-H})).filter(q=>q.o>0).sort((a,b)=>a.o-b.o).slice(0,2);
     for(const{i:b}of off){const l=RC_CITIES[b],t=sx<0?`◀ ${b+1} ${l.n}`:sx?`${b+1} ${l.n} ▶`:`${sy<0?'▲':'▼'} ${b+1} ${l.n}`;x.font='700 13px Fredoka,sans-serif';const tw=x.measureText(t).width+18,cl=(v,m)=>Math.max(8,Math.min(m,v)),x0=sx?(sx<0?6:W-6-tw):cl(pts[b][0]-tw/2,W-8-tw),y0=sx?cl(pts[b][1]-13,H-34):sy<0?8:H-34;
-      let bx=x0,by=y0;for(let k=0;k<50;k++){const d=(k%2?-1:1)*Math.ceil(k/2)*12,X=sx?x0:x0+d,Y=sx?y0+d:y0;if(Y<8||Y>H-34||X<6||X>W-6-tw)continue;if(!busy.some(([a,c,w,h])=>a<X+tw+4&&a+w>X-4&&c<Y+30&&c+h>Y-4)){bx=X;by=Y;break}}
+      let bx=x0,by=y0;for(let q=0;q<100;q++){const k=q%50,d=(k%2?-1:1)*Math.ceil(k/2)*12,X=sx?x0:x0+d,Y=sx?y0+d:y0-(q>49?sy*31:0);if(Y<8||Y>H-34||X<6||X>W-6-tw)continue;if(!busy.some(([a,c,w,h])=>a<X+tw+4&&a+w>X-4&&c<Y+30&&c+h>Y-4)){bx=X;by=Y;break}}
       x.fillStyle=l.col;x.strokeStyle='#1d3557';x.lineWidth=2.5;x.beginPath();x.roundRect(bx,by,tw,26,13);x.fill();x.stroke();x.fillStyle='#fff';x.fillText(t,bx+tw/2,by+13.5);cv._hits.unshift({i:b,go:1,x:bx+tw/2,y:by+13,r:Math.max(26,tw/2)});busy.push([bx,by,tw,26])}}};
   if(!cv._rcInit){cv._rcInit=1;const P=new Map();let moved=0,pinch=0;
     const zoom=f=>{RCW.z=Math.max(110,Math.min(2400,RCW.z*f));RCW.y=Math.max(rcMy(72),Math.min(rcMy(-50),RCW.y))};
